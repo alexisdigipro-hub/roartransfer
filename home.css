@@ -1081,3 +1081,5 @@ html.branded .sw.on i { background: var(--red); box-shadow: 0 0 12px rgba(var(--
 body:has(#tabs:not([hidden])) .top .more.studio { display: none; }
 @media (max-width: 560px) { .tabs a.tab-studio { padding: 8px 10px; font-size: 13px; } .tabs a.tab-studio span { display: none; } }
 @media (max-width: 560px) { .tabs { gap: 1px; padding: 3px; margin-left: 10px; margin-right: 10px; max-width: calc(100% - 20px); } .tabs button, .tabs a.tab-studio { padding: 8px 8px; font-size: 12.5px; } }
+/* who sent it on one line, "sent you" under it, centred (Alex, 29 Nov) */
+#get-sub { white-space: pre-line; text-align: center; }
