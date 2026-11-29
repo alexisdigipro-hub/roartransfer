@@ -1088,3 +1088,9 @@ body:has(#tabs:not([hidden])) .top .more.studio { display: none; }
 #v-get .brand-top:not([hidden]) + #get-sub { margin-top: -26px !important; }
 #get-sub .gs-tml { font-family: Jost, var(--disp); font-weight: 300; letter-spacing: .12em; text-transform: uppercase; }
 #get-sub .gs-tml b { font-weight: 800; }
+/* MyBrand's preview as the real page (Alex, 29 Nov): the logo larger, the name then "sent you" under it, close to the logo */
+.brp-top img { max-height: 58px; max-width: 190px; }
+.brp-from { white-space: pre-line; font-size: 14px; line-height: 1.35; }
+.brp-from.near { margin-top: -6px; }
+.brp-from .gs-tml { font-family: Jost, var(--disp); font-weight: 300; letter-spacing: .12em; text-transform: uppercase; }
+.brp-from .gs-tml b { font-weight: 800; }
