@@ -1083,3 +1083,8 @@ body:has(#tabs:not([hidden])) .top .more.studio { display: none; }
 @media (max-width: 560px) { .tabs { gap: 1px; padding: 3px; margin-left: 10px; margin-right: 10px; max-width: calc(100% - 20px); } .tabs button, .tabs a.tab-studio { padding: 8px 8px; font-size: 12.5px; } }
 /* who sent it on one line, "sent you" under it, centred (Alex, 29 Nov) */
 #get-sub { white-space: pre-line; text-align: center; }
+/* the sender's logo larger, the name half as far under it; THEMADLIONS as its wordmark (Alex, 29 Nov) */
+#v-get .brand-top img { max-height: 78px; max-width: 240px; }
+#v-get .brand-top:not([hidden]) + #get-sub { margin-top: -26px !important; }
+#get-sub .gs-tml { font-family: Jost, var(--disp); font-weight: 300; letter-spacing: .12em; text-transform: uppercase; }
+#get-sub .gs-tml b { font-weight: 800; }
