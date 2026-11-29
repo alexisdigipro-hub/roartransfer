@@ -1888,6 +1888,12 @@
     return held
   }
   try { var kept = JSON.parse(localStorage.getItem('rt-bgs') || 'null'); if (Array.isArray(kept) && kept.length) siteBgs = kept } catch (e) {}
+  // who sent it, then "sent you" under it; THEMADLIONS written as its wordmark, MAD bold (Alex, 29 Nov)
+  function subSet(t) {
+    var el = $('get-sub'), i = t.indexOf('\n'), first = i < 0 ? t : t.slice(0, i)
+    if (/^themadlions$/i.test(first.trim())) el.innerHTML = '<span class="gs-tml">THE<b>MAD</b>LIONS</span>' + esc(i < 0 ? '' : t.slice(i))
+    else el.textContent = t
+  }
   function useBrand(brand, where) {
     var b = brand || null
     // the sender's look (Brand, 27 Nov): their colour, glass and titles on the page their link opens
@@ -2145,7 +2151,7 @@
     $('get-pwf').hidden = !locked
     if (locked) {
       ;['get-ic', 'get-h', 'get-n', 'get-list', 'get-exp', 'get-go', 'get-vid', 'get-img', 'get-aud'].forEach(function (id) { $(id).hidden = true })
-      $('get-sub').hidden = !got.from; $('get-sub').textContent = got.from ? w('gFrom')(got.from) : ''
+      $('get-sub').hidden = !got.from; subSet(got.from ? w('gFrom')(got.from) : '')
       $('get-pwh').textContent = w('gLocked'); $('get-pw').placeholder = w('gPw'); $('get-pwgo').querySelector('span').textContent = w('gOpen')
       $('get-pwe').hidden = !got.wrong && !got.slow; $('get-pwe').textContent = got.slow ? w('gSlow') : w('gWrong')
       return
@@ -2160,7 +2166,7 @@
       ;['get-ic', 'get-h', 'get-n', 'get-grace', 'get-last', 'get-exp', 'get-go', 'get-vid', 'get-img', 'get-aud'].forEach(function (id) { $(id).hidden = true })
       var pf = got.files || []
       $('get-sub').hidden = !got.from
-      $('get-sub').textContent = got.from ? w('gFrom')(got.from) + (pf.length > 1 ? ' ' + pf.length + ' ' + w('files') + ' · ' + size(pf.reduce(function (n, f) { return n + Number(f.size || 0) }, 0)) : '') : ''
+      subSet(got.from ? w('gFrom')(got.from) + (pf.length > 1 ? ' ' + pf.length + ' ' + w('files') + ' · ' + size(pf.reduce(function (n, f) { return n + Number(f.size || 0) }, 0)) : '') : '')
       $('get-list').hidden = !pf.length
       $('get-list').innerHTML = pf.map(function (f) {
         return '<li><span class="fi"><svg><use href="#' + icon(f.type || '') + '"/></svg></span><span class="ft"><b>' + esc(f.name || 'file') + '</b><small>' + size(f.size) + '</small></span><span class="lk" aria-hidden="true"><svg><use href="#i-lock"/></svg></span></li>'
@@ -2196,9 +2202,9 @@
     var firstAud = gotFiles.filter(function (f) { return isAud(f) && f.view && !f.used })[0]
     if (firstAud && !gotFiles.some(isCur)) audLoad(firstAud, false)
     if (!firstAud) audStop()
-    $('get-sub').textContent = got.from
+    subSet(got.from
       ? w('gFrom')(got.from) + (gotFiles.length > 1 ? ' ' + gotFiles.length + ' ' + w('files') + ' · ' + size(gotFiles.reduce(function (n, f) { return n + Number(f.size || 0) }, 0)) : '')
-      : gotFiles.length > 1 ? w('gSubMany')(gotFiles.length, size(gotFiles.reduce(function (n, f) { return n + Number(f.size || 0) }, 0))) : w('gSubOne')
+      : gotFiles.length > 1 ? w('gSubMany')(gotFiles.length, size(gotFiles.reduce(function (n, f) { return n + Number(f.size || 0) }, 0))) : w('gSubOne'))
     $('get-list').innerHTML = gotFiles.map(function (f, n) {
       return '<li' + (f.used ? ' class="used"' : '') + '><span class="fi"><svg><use href="#' + icon(f.type || '') + '"/></svg></span><span class="ft"><b>' + esc(f.name || 'file') + '</b><small>' + size(f.size) + (f.used ? ' · ' + w('gUsed') : f.left != null ? ' · ' + w('gLeft')(Number(f.left) || 0) : '') + '</small></span>'
         + (gotFiles.length > 1 && isAud(f) && f.view && !f.used ? '<button type="button" class="getpl' + (isCur(f) ? ' on' : '') + '" data-n="' + n + '" aria-label="Play"><svg viewBox="0 0 24 24"><path d="' + (isCur(f) && !$('aud-el').paused ? AUD_PAUSE : AUD_PLAY) + '" fill="currentColor"/></svg></button>' : '')
