@@ -1749,7 +1749,7 @@
       + (bg ? '<img class="brp-bg" src="' + esc(bg) + '" alt="">' : '') + '<i class="brp-veil"></i>'
       + '<div class="brp-card">'
       + '<div class="brp-top">' + (br.logo ? '<img src="' + esc(br.logo) + '" alt="">' : '<b>' + esc(nm) + '</b>') + '</div>'
-      + '<small class="brp-from">' + esc(bw('pvFrom')(nm)) + '</small>'
+      + '<small class="brp-from' + (br.logo ? ' near' : '') + '">' + subHtml(w('gFrom')(nm)) + '</small>'
       + '<b class="brp-h">Night Ferry</b>'
       + '<span class="brp-row"><i></i><span><b>Final grade v2.mov</b><small>' + esc(bw('pvFiles')) + '</small></span></span>'
       + '<span class="brp-exp">' + esc(bw('pvExp')) + '</span>'
@@ -1889,11 +1889,11 @@
   }
   try { var kept = JSON.parse(localStorage.getItem('rt-bgs') || 'null'); if (Array.isArray(kept) && kept.length) siteBgs = kept } catch (e) {}
   // who sent it, then "sent you" under it; THEMADLIONS written as its wordmark, MAD bold (Alex, 29 Nov)
-  function subSet(t) {
-    var el = $('get-sub'), i = t.indexOf('\n'), first = i < 0 ? t : t.slice(0, i)
-    if (/^themadlions$/i.test(first.trim())) el.innerHTML = '<span class="gs-tml">THE<b>MAD</b>LIONS</span>' + esc(i < 0 ? '' : t.slice(i))
-    else el.textContent = t
+  function subHtml(t) {
+    var i = t.indexOf('\n'), first = i < 0 ? t : t.slice(0, i)
+    return /^themadlions$/i.test(first.trim()) ? '<span class="gs-tml">THE<b>MAD</b>LIONS</span>' + esc(i < 0 ? '' : t.slice(i)) : esc(t)
   }
+  function subSet(t) { $('get-sub').innerHTML = subHtml(t) }
   function useBrand(brand, where) {
     var b = brand || null
     // the sender's look (Brand, 27 Nov): their colour, glass and titles on the page their link opens
