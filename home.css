@@ -1094,3 +1094,40 @@ body:has(#tabs:not([hidden])) .top .more.studio { display: none; }
 .brp-from.near { margin-top: -6px; }
 .brp-from .gs-tml { font-family: Jost, var(--disp); font-weight: 300; letter-spacing: .12em; text-transform: uppercase; }
 .brp-from .gs-tml b { font-weight: 800; }
+/* DriveMode as a drive (Alex, 30 Nov): Upload, New transfer, New folder as wide as the column; folders in the column and
+   at the top of My files; a small box at the foot while files go up; a menu at the pointer on a right click */
+.dv-acts3 { display: grid; gap: 8px; }
+.dv-acts3 .dv-new { align-self: stretch; width: 100%; justify-content: flex-start; height: 46px; padding: 0 18px; border-radius: 15px; font-size: 14.5px; }
+.dv-acts3 .dv-new.dv-sec { background: rgba(255,255,255,.07); color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); border: 1px solid var(--line); }
+.dv-acts3 .dv-new.dv-sec:hover { background: rgba(255,255,255,.12); filter: none; }
+.dv-acts3 .dv-new svg { width: 19px; height: 19px; }
+.dv-nav-k { display: block; margin: 12px 14px 4px; font: 600 10.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); opacity: .8; }
+.dv-nav button.dv-drop, .dv-ftr.dv-drop, .dv-ftile.dv-drop { background: rgba(var(--acc-rgb, 212,0,0), .22) !important; color: var(--text); box-shadow: inset 0 0 0 1.5px rgba(var(--acc-rgb, 212,0,0), .6); }
+.dv-ic.dv-fic { --kc: #f5b942; }
+.dv-ftr { cursor: pointer; }
+.dv-fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.dv-ftile { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 16px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid var(--line); cursor: pointer; transition: background .15s; }
+.dv-ftile:hover { background: rgba(255,255,255,.1); }
+.dv-ftile svg { width: 20px; height: 20px; color: #f5b942; flex: none; }
+.dv-ftile b { flex: 1; min-width: 0; font: 500 14px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-ftile em { font: 12px var(--mono); font-style: normal; opacity: .55; }
+.dv-tr[draggable="true"], .dv-tile[draggable="true"] { -webkit-user-drag: element; }
+.dv-menu hr { border: 0; height: 1px; background: var(--line); margin: 5px 8px; }
+.dv-ask { display: grid; gap: 10px; padding: 14px; min-width: 260px; }
+.dv-ask b { font: 600 14px var(--sans); }
+.dv-ask .in { height: 42px; }
+.dv-ask-row { display: flex; justify-content: flex-end; gap: 8px; }
+.dv-ask-row .pill { width: auto; height: 36px; display: inline-flex; justify-content: center; }
+.dv-upbox { position: fixed; z-index: 190; right: 22px; bottom: 22px; width: min(340px, calc(100vw - 28px)); display: grid; gap: 6px; padding: 14px 16px; border-radius: 18px; background: rgba(28,30,36,.96); border: 1px solid var(--line-2); box-shadow: 0 24px 60px rgba(0,0,0,.5); color: var(--text); animation: dv-pop .2s var(--ease) both; }
+.dv-upbox[hidden] { display: none; }
+.dv-up-h { display: flex; align-items: center; gap: 10px; }
+.dv-up-h b { flex: 1; font: 600 14px var(--sans); }
+.dv-up-h .pill { width: auto; height: 30px; padding: 0 14px; display: inline-flex; }
+.dv-upbox small { font: 12px var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-upbox .dv-up-err { color: #ff8a80; white-space: normal; }
+.dv-up-x { width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(255,255,255,.08); color: var(--text); cursor: pointer; }
+.dv-up-x svg { width: 15px; height: 15px; }
+@media (max-width: 560px) {
+  .dv-upbox { left: 14px; right: 14px; width: auto; bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .dv-fgrid { grid-template-columns: 1fr 1fr; }
+}
