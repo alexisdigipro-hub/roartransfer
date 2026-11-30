@@ -960,6 +960,7 @@
       again: 'Send again', det: 'Details', del: 'Delete', list: 'List', grid: 'Grid', classic: 'Classic view', none: 'Nothing here.',
       fav: 'Add to Favorites', unfav: 'Remove from Favorites', favs: 'Favorites', linkT: 'Get link', linkF: function (n) { return 'Link to "' + n + '"' },
       linkFNote: 'It always shows what is in the folder now.', shareT: 'Share', dlT: 'Download', closeT: 'Close', noPv: 'No preview for this file.',
+      stu: 'Studio Delivery', stuNone: 'No projects in the Studio yet.', openStu: 'Open in the Studio',
       up: 'Upload', newF: 'New folder', folders: 'Folders', move: 'Move to folder', ren: 'Rename', delF: 'Delete folder', openF: 'Open',
       mailT: 'Send by email', cancel: 'Cancel', saveT: 'Save', busyUp: 'Another upload is running. Wait for it to finish.', upStop: 'Stop', upNone: 'Nothing was uploaded',
       upping: function (a, b) { return 'Uploading ' + a + ' of ' + b }, upped: function (n) { return n === 1 ? '1 file uploaded' : n + ' files uploaded' },
@@ -972,6 +973,7 @@
       again: 'Στείλε ξανά', det: 'Λεπτομέρειες', del: 'Διαγραφή', list: 'Λίστα', grid: 'Πλέγμα', classic: 'Κανονική προβολή', none: 'Τίποτα εδώ.',
       fav: 'Στα Αγαπημένα', unfav: 'Αφαίρεση από τα Αγαπημένα', favs: 'Αγαπημένα', linkT: 'Link φακέλου', linkF: function (n) { return 'Link για "' + n + '"' },
       linkFNote: 'Δείχνει πάντα ό,τι έχει ο φάκελος τώρα.', shareT: 'Κοινοποίηση', dlT: 'Λήψη', closeT: 'Κλείσιμο', noPv: 'Δεν υπάρχει προεπισκόπηση για αυτό το αρχείο.',
+      stu: 'Studio Delivery', stuNone: 'Δεν έχεις ακόμα projects στο Studio.', openStu: 'Άνοιγμα στο Studio',
       up: 'Ανέβασμα', newF: 'Νέος φάκελος', folders: 'Φάκελοι', move: 'Μετακίνηση σε φάκελο', ren: 'Μετονομασία', delF: 'Διαγραφή φακέλου', openF: 'Άνοιγμα',
       mailT: 'Αποστολή με email', cancel: 'Άκυρο', saveT: 'Αποθήκευση', busyUp: 'Ανεβαίνει ήδη κάτι. Περίμενε να τελειώσει.', upStop: 'Διακοπή', upNone: 'Δεν ανέβηκε τίποτα',
       upping: function (a, b) { return 'Ανεβαίνει ' + a + ' από ' + b }, upped: function (n) { return n === 1 ? 'Ανέβηκε 1 αρχείο' : 'Ανέβηκαν ' + n + ' αρχεία' },
@@ -1064,7 +1066,7 @@
     // Received (Alex, 27 Nov: "a folder with what they send me"): what came in through the Pro page roartransfer.com/u/<name>
     var got = pro && pro.received ? pro.received : null
     if (dvs.nav === 'got' && !got) dvs.nav = 'all'
-    if (dvs.nav.indexOf('f:') === 0 ? !dvFolder(dvs.nav.slice(2)) : dvs.nav !== 'got' && !DV_NAV.some(function (n) { return n[0] === dvs.nav })) dvs.nav = 'all'
+    if (dvs.nav.indexOf('f:') === 0 ? !dvFolder(dvs.nav.slice(2)) : dvs.nav !== 'got' && dvs.nav !== 'studio' && !DV_NAV.some(function (n) { return n[0] === dvs.nav })) dvs.nav = 'all'
     var navBtn = function (key, ic, label, c) { return '<button type="button" data-nav="' + key + '"' + (dvs.nav === key ? ' class="on"' : '') + '>' + sv(ic) + '<span>' + esc(label) + '</span><em>' + c + '</em></button>' }
     $('dv-nav').innerHTML = DV_NAV.map(function (n, i) {
       var c = all.filter(function (m) { return inNav(m, n[0]) }).length
@@ -1073,7 +1075,7 @@
       + (dvF.list.length ? '<span class="dv-nav-k">' + esc(dv('folders')) + '</span>' : '')
       + dvF.list.map(function (f) {
         var c = all.filter(function (m) { return inNav(m, 'f:' + f.id) }).length
-        return '<button type="button" data-nav="f:' + f.id + '" data-fold="' + f.id + '"' + (dvs.nav === 'f:' + f.id ? ' class="on"' : '') + '>' + sv(f.kind === 'fav' ? DV_STAR : DV_FOLD) + '<span>' + esc(f.kind === 'fav' ? dv('favs') : f.name) + '</span><em>' + c + '</em></button>'
+        return '<button type="button" data-nav="f:' + f.id + '" data-fold="' + f.id + '"' + (dvs.nav === 'f:' + f.id ? ' class="on"' : '') + '>' + sv(f.kind === 'fav' ? DV_STAR : DV_FOLD) + '<span>' + esc(f.kind === 'fav' ? dv('favs') : f.name) + '</span><em>' + c + '</em></button>' + (f.kind === 'fav' ? navBtn('studio', DV_STU, dv('stu'), stu.p ? stu.p.length : '') : '')
       }).join('')
     // what is kept
     var act = all.filter(live), actSz = sum(act, 'size'), allSz = sum(all, 'size')
@@ -1084,6 +1086,12 @@
     var inF = dvs.nav.indexOf('f:') === 0 ? dvFolder(dvs.nav.slice(2)) : null
     $('dv-title').textContent = inF ? (inF.kind === 'fav' ? dv('favs') : inF.name) : dvs.nav === 'got' ? dv('got') : dv((DV_NAV.filter(function (n) { return n[0] === dvs.nav })[0] || DV_NAV[0])[2])
     if (dvs.nav === 'got') { $('dv-chips').innerHTML = ''; paintGot(got); return true }
+    if (dvs.nav === 'studio') {
+      loadStudio()
+      $('dv-title').innerHTML = (dvs.sp ? '<button type="button" class="dv-up-back" id="dv-stu-up" aria-label="Back">' + sv('<path d="m14.5 6-6 6 6 6"/>') + '</button>' : '') + esc(stuTitle())
+      $('dv-chips').innerHTML = ''; $('dv-sortbtn').hidden = true; $('dv-flink').hidden = true
+      paintStudio(); return true
+    }
     $('dv-new').querySelector('span').textContent = dv('newT')
     $('dv-up').querySelector('span').textContent = dv('up')
     $('dv-newf').querySelector('span').textContent = dv('newF')
@@ -1146,6 +1154,9 @@
     var p = $('dv-pop')
     if (!p.hidden && dvPopFor === key && !at) { dvPopClose(); return }
     dvPopFor = key; dvPop.at = at || null; p.innerHTML = html; p.hidden = false
+    var mid = html.indexOf('dv-ask') >= 0
+    p.classList.toggle('mid', mid)
+    if (mid) { p.style.left = p.style.top = ''; return }
     var r = at ? { left: at.x, right: at.x, top: at.y, bottom: at.y } : anchor.getBoundingClientRect(), pw2 = p.offsetWidth, ph = p.offsetHeight
     var x = Math.min(Math.max(8, r.right - pw2 > 8 && key.indexOf('more') === 0 ? r.right - pw2 : r.left), innerWidth - pw2 - 8)
     var y = r.bottom + 6 + ph > innerHeight - 8 ? Math.max(8, r.top - ph - 6) : r.bottom + 6
@@ -1228,13 +1239,17 @@
     })
   })
   $('dv-q').addEventListener('input', paintMine)
-  $('dv-nav').addEventListener('click', function (e) { var b = e.target.closest('[data-nav]'); if (!b) return; dvs.nav = b.dataset.nav; paintMine() })
+  $('dv-nav').addEventListener('click', function (e) { var b = e.target.closest('[data-nav]'); if (!b) return; dvs.nav = b.dataset.nav; dvs.sp = dvs.sf = ''; if (dvs.nav === 'studio') loadStudio(true); paintMine() })
+  $('dv-title').addEventListener('click', function (e) { if (e.target.closest('#dv-stu-up')) stuUp() })
   $('dv-views').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (!b) return; dvs.view = b.dataset.v; dvKeep(); paintMine() })
   $('dv-chips').addEventListener('click', function (e) { var b = e.target.closest('[data-chip]'); if (b) chipMenu(b) })
   $('dv-body').addEventListener('click', function (e) {
     var s = e.target.closest('[data-sort]'); if (s) { var k = s.dataset.sort; if (dvs.sort === k) dvs.dir = -dvs.dir; else { dvs.sort = k; dvs.dir = k === 'name' ? 1 : -1 } dvKeep(); paintMine(); return }
     var st = e.target.closest('[data-star]'); if (st) { favToggle(mine[+st.dataset.star]); return }
     var mo = e.target.closest('[data-more]'); if (mo) { moreMenu(mo); return }
+    var sp = e.target.closest('[data-sp]'); if (sp) { dvs.sp = sp.dataset.sp; dvs.sf = ''; paintMine(); return }
+    var sfo = e.target.closest('[data-sf]'); if (sfo) { dvs.sf = sfo.dataset.sf; paintMine(); return }
+    var svv = e.target.closest('[data-sv]'); if (svv) { stuPreview(svv.dataset.sv); return }
     var fm = e.target.closest('[data-fmore]'); if (fm) { folderMenu(fm, fm.dataset.fmore); return }
     var fo = e.target.closest('[data-fold]'); if (fo) { dvs.nav = 'f:' + fo.dataset.fold; paintMine(); return }
     var t = e.target.closest('[data-dn]'); if (t) dvPreview(+t.dataset.dn)
@@ -1280,7 +1295,7 @@
       loadMine()
     }
   })
-  document.addEventListener('click', function (e) { if (!$('dv-pop').hidden && e.target.isConnected && !e.target.closest('#dv-flink, .dv-pv-acts, #dv-pop, [data-chip], [data-more], [data-fmore], #dv-sortbtn, #dv-newf, .dv-fab')) dvPopClose() })
+  document.addEventListener('click', function (e) { if (!$('dv-pop').hidden && e.target === $('dv-pop')) { dvPopClose(); return } if (!$('dv-pop').hidden && e.target.isConnected && !e.target.closest('#dv-flink, .dv-pv-acts, #dv-pop, [data-chip], [data-more], [data-fmore], #dv-sortbtn, #dv-newf, .dv-fab')) dvPopClose() })
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dvPopClose() })
   window.addEventListener('resize', dvPopClose)
   $('dv').addEventListener('scroll', dvPopClose, true)
@@ -1415,7 +1430,7 @@
     if (pvEl.hidden) return
     try { audStop() } catch (e) {}
     var a = $('get-aud'); if (audHome && a && a.parentNode !== audHome.p) audHome.p.insertBefore(a, audHome.n)
-    pvEl.hidden = true; pvEl.innerHTML = ''; pv = { m: null, files: [], i: 0, d: null }
+    pvEl.hidden = true; pvEl.innerHTML = ''; pv = { m: null, stu: null, files: [], i: 0, d: null }
     document.documentElement.classList.remove('dv-pv-on')
   }
   async function dvPreview(n) {
@@ -1484,6 +1499,140 @@
     if (pvEl.hidden) return
     if (e.key === 'Escape' && $('dv-pop').hidden) pvClose()
     if (pv.files.length > 1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName || '')) { pv.i = (pv.i + (e.key === 'ArrowRight' ? 1 : pv.files.length - 1)) % pv.files.length; pvPaint() }
+  })
+  // ---- Studio Delivery in MyDrive (Alex, 30 Nov: "a folder Studio Delivery with everything I have there, grouped as
+  // it is there, only plainer"): the projects one is in, their folders and files (each file's newest version); a file
+  // previews here and can be sent by link or email, downloaded, or opened in the Studio. Read straight from the
+  // roarstudio_* tables (the Studio's own rules decide what one sees); addresses and links come from its function. ----
+  var STU = 'https://studio.roartransfer.com/'
+  var stu = { p: null, f: [], t: [], v: {}, at: 0, busy: false }
+  var DV_STU = '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'
+  function loadStudio(force) {
+    if (!user || stu.busy || (!force && stu.p && Date.now() - stu.at < 60e3)) return
+    stu.busy = true
+    Promise.all([
+      sb.from('roarstudio_projects').select('id, title, artist, cover, owner, updated_at').order('updated_at', { ascending: false }),
+      sb.from('roarstudio_folders').select('id, project_id, parent_id, name, position').order('position'),
+      sb.from('roarstudio_tracks').select('id, project_id, folder_id, title, position').order('position')
+    ]).then(function (rs) {
+      stu.p = rs[0].data || []; stu.f = rs[1].data || []; stu.t = rs[2].data || []
+      var ids = stu.t.map(function (t) { return t.id })
+      if (!ids.length) return { data: [] }
+      return sb.from('roarstudio_versions').select('id, track_id, project_id, n, label, file_name, size, mime, created_at').in('track_id', ids.slice(0, 1000)).order('n', { ascending: false })
+    }).then(function (r) {
+      stu.v = {}
+      ;((r && r.data) || []).forEach(function (v) { if (!stu.v[v.track_id]) stu.v[v.track_id] = v })
+      stu.at = Date.now()
+    }).catch(function () {}).then(function () { stu.busy = false; if (drive) paintMine() })
+  }
+  async function stuApi(action, body) {
+    var hd = { apikey: KEY, 'Content-Type': 'application/json' }
+    try { var s0 = (await sb.auth.getSession()).data.session; if (s0) hd.Authorization = 'Bearer ' + s0.access_token } catch (e) {}
+    var r = await fetch(URL_ + '/functions/v1/roarstudio', { method: 'POST', headers: hd, body: JSON.stringify(Object.assign({ action: action }, body || {})) })
+    var d = await r.json().catch(function () { return { error: 'Error ' + r.status } })
+    if (d.error) throw new Error(d.error)
+    return d
+  }
+  function stuKind(v) { return v ? kindOfName({ type: v.mime, name: v.file_name }) : 'other' }
+  function paintStudio() {
+    var q = ($('dv-q').value || '').trim().toLowerCase()
+    var row = function (attrs, ic, kc, name, sub, cls) { return '<div class="dv-tr dv-stu' + (cls ? ' ' + cls : '') + '" ' + attrs + ' role="button" tabindex="0"><span class="c-name"><span class="dv-ic" style="--kc:' + kc + '">' + sv(ic) + '</span><span class="dv-nm"><b>' + esc(name) + '</b><small>' + esc(sub) + '</small></span></span></div>' }
+    if (!stu.p) { $('dv-body').innerHTML = '<p class="dv-empty"><span class="wait"></span></p>'; return }
+    var pr = dvs.sp ? stu.p.filter(function (x) { return x.id === dvs.sp })[0] : null
+    if (dvs.sp && !pr) { dvs.sp = ''; dvs.sf = '' }
+    var h = ''
+    if (!pr) {
+      var ps = stu.p.filter(function (x) { return !q || [x.title, x.artist].some(function (s) { return (s || '').toLowerCase().indexOf(q) >= 0 }) })
+      h = ps.map(function (x) {
+        var n = stu.t.filter(function (t) { return t.project_id === x.id }).length
+        return row('data-sp="' + x.id + '"', DV_FOLD, '#a78bfa', x.title || 'Untitled', [x.artist, dv('nFiles')(n)].filter(Boolean).join(' · '))
+      }).join('')
+      $('dv-body').innerHTML = h ? '<div class="dv-table dv-stu-t">' + h + '</div>' : '<p class="dv-empty">' + sv(DV_STU) + '<span>' + esc(stu.p.length ? dv('none') : dv('stuNone')) + '</span></p>'
+      return
+    }
+    var fid = dvs.sf || null
+    var folds = stu.f.filter(function (f) { return f.project_id === pr.id && (f.parent_id || null) === fid })
+    var tracks = stu.t.filter(function (t) { return t.project_id === pr.id && (t.folder_id || null) === fid })
+    if (q) { folds = folds.filter(function (f) { return f.name.toLowerCase().indexOf(q) >= 0 }); tracks = tracks.filter(function (t) { return (t.title || '').toLowerCase().indexOf(q) >= 0 }) }
+    h = folds.map(function (f) {
+      var n = stu.t.filter(function (t) { return t.folder_id === f.id }).length
+      return row('data-sf="' + f.id + '"', DV_FOLD, '#a78bfa', f.name, dv('nFiles')(n))
+    }).join('') + tracks.map(function (t) {
+      var v = stu.v[t.id], k = stuKind(v)
+      return row(v ? 'data-sv="' + v.id + '"' : '', DV_IC[k], KC[k], t.title || (v && v.file_name) || 'Untitled', v ? (hideNum(v)) + sz(v.size) : dv('noPv'), v ? '' : 'off')
+    }).join('')
+    $('dv-body').innerHTML = h ? '<div class="dv-table dv-stu-t">' + h + '</div>' : '<p class="dv-empty">' + sv(DV_FOLD) + '<span>' + esc(dv('none')) + '</span></p>'
+  }
+  function hideNum(v) { return 'v' + v.n + (v.label ? ' · ' + v.label : '') + ' · ' }
+  function stuTitle() {
+    var pr = dvs.sp && stu.p ? stu.p.filter(function (x) { return x.id === dvs.sp })[0] : null
+    if (!pr) return dv('stu')
+    var f = dvs.sf ? stu.f.filter(function (x) { return x.id === dvs.sf })[0] : null
+    return f ? f.name : (pr.title || 'Untitled')
+  }
+  function stuUp() {
+    if (dvs.sf) { var f = stu.f.filter(function (x) { return x.id === dvs.sf })[0]; dvs.sf = f && f.parent_id ? f.parent_id : '' }
+    else dvs.sp = ''
+    paintMine()
+  }
+  // a Studio file's preview: the same window, its own buttons
+  async function stuPreview(vid) {
+    var v = null; for (var k in stu.v) if (stu.v[k].id === vid) v = stu.v[k]
+    if (!v) return
+    var t = stu.t.filter(function (x) { return x.id === v.track_id })[0] || {}
+    pv = { m: null, stu: v, files: [], i: 0, d: 'wait' }
+    pvEl.hidden = false; document.documentElement.classList.add('dv-pv-on'); stuPaint(t)
+    try {
+      var d = await stuApi('url', { version: v.id })
+      if (pv.stu !== v) return
+      pv.d = null; pv.files = [{ name: v.file_name, size: v.size, type: v.mime, view: d.url }]
+    } catch (e) { if (pv.stu === v) pv.d = { error: e.message } }
+    stuPaint(t)
+  }
+  function stuPaint(t) {
+    var v = pv.stu; if (!v) return
+    try { audStop() } catch (e) {}
+    var a0 = $('get-aud'); if (audHome && a0 && a0.parentNode !== audHome.p) audHome.p.insertBefore(a0, audHome.n)
+    var f = pv.files[0], k = stuKind(v), stage = ''
+    if (pv.d === 'wait') stage = '<span class="wait"></span>'
+    else if (!f) stage = '<p class="dv-pv-none">' + sv(DV_IC.other) + '<span>' + esc(pv.d && pv.d.error || dv('noPv')) + '</span></p>'
+    else if (k === 'image') stage = '<img src="' + esc(f.view) + '" alt="">'
+    else if (k === 'video') stage = '<video src="' + esc(f.view) + '" controls playsinline preload="metadata"></video>'
+    else if (k === 'audio') stage = '<div class="dv-pv-aud" id="dv-pv-aud"></div>'
+    else stage = '<p class="dv-pv-none">' + sv(DV_IC.other) + '<span>' + esc(v.file_name || '') + '</span><small>' + esc(size(Number(v.size || 0))) + '</small></p>'
+    var rb = function (a, ic, label) { return '<button type="button" class="dv-pv-b" data-sa="' + a + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + sv(ic) + '</button>' }
+    pvEl.innerHTML = '<div class="dv-pv-veil" data-pv="close"></div><div class="dv-pv-card">'
+      + '<div class="dv-pv-top"><span class="dv-pv-name"><b>' + esc(t.title || v.file_name) + '</b><small>' + esc('v' + v.n + ' · ' + sz(v.size) + ' · ' + dv('stu')) + '</small></span>'
+      + '<button type="button" class="dv-pv-b" data-pv="close" aria-label="' + esc(dv('closeT')) + '">' + sv('<path d="M6 6l12 12M18 6 6 18"/>') + '</button></div>'
+      + '<div class="dv-pv-stage k-' + k + '">' + stage + '</div>'
+      + '<div class="dv-pv-acts">'
+      + rb('link', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', dv('copy'))
+      + rb('mail', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>', dv('mailT'))
+      + rb('dl', '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>', dv('dlT'))
+      + rb('open', '<path d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>', dv('openStu'))
+      + '</div></div>'
+    if (k === 'audio' && f) {
+      var a = $('get-aud'), host = $('dv-pv-aud')
+      if (a && host) { if (!audHome) audHome = { p: a.parentNode, n: a.nextSibling }; host.appendChild(a); audLoad(f, true) }
+    }
+  }
+  // a share link of this file in the Studio (listen, comment, download), made once a visit and kept
+  var stuLinks = {}
+  async function stuLink(v) {
+    if (stuLinks[v.track_id]) return stuLinks[v.track_id]
+    var d = await stuApi('share-create', { project: v.project_id, kind: 'review', track: v.track_id, comment: true, download: true })
+    return (stuLinks[v.track_id] = STU + '?s=' + d.token)
+  }
+  pvEl.addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-sa]'); if (!b || !pv.stu) return
+    var v = pv.stu, a = b.dataset.sa
+    try {
+      if (a === 'open') { window.open(STU + '#t/' + v.track_id, '_blank', 'noopener'); return }
+      if (a === 'dl') { var d = await stuApi('url', { version: v.id, download: true }); var l = document.createElement('a'); l.href = d.url; l.download = v.file_name || ''; document.body.appendChild(l); l.click(); l.remove(); return }
+      var u = await stuLink(v)
+      if (a === 'link') { await navigator.clipboard.writeText(u); b.classList.add('ok'); setTimeout(function () { b.classList.remove('ok') }, 1400) }
+      if (a === 'mail') { var t = stu.t.filter(function (x) { return x.id === v.track_id })[0] || {}; location.href = 'mailto:?subject=' + encodeURIComponent(t.title || v.file_name || '') + '&body=' + encodeURIComponent(u) }
+    } catch (x) { window.alert(x.message) }
   })
   // ---- Upload: the files go up as they are, each its own link, 30 days, no window; a small box at the foot shows it ----
   var dvUp = null
