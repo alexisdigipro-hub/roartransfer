@@ -169,6 +169,63 @@
         .catch(function (e) { toast(e.message); return new Promise(function () {}) })
     })
   }
+  // From RoarTransfer (Alex, 30 Nov: "all the files I have uploaded, to use them as deliveries"): the person's own live
+  // RoarTransfer files, ticked and copied into this project (the function copies them inside the storage, so they stay
+  // when the RoarTransfer link ends); then each copy is read here once for its waveform, loudness, size and still.
+  function fromTransfer(project, folder) {
+    modal('<div class="spread"><h2>From RoarTransfer</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><input class="in" id="ft-q" type="search" placeholder="Search your files" autocomplete="off"><div class="ft-list" id="ft-list"><div class="spin"></div></div><div class="row end"><span class="muted grow" id="ft-st"></span><button class="btn" data-x>Cancel</button><button class="btn main" id="ft-go" disabled>Copy here</button></div>', function (m) {
+      var rows = [], picked = {}
+      var paint = function () {
+        var q = ($('#ft-q', m).value || '').trim().toLowerCase()
+        var list = rows.filter(function (r) { return !q || String(r.name || '').toLowerCase().indexOf(q) >= 0 })
+        $('#ft-list', m).innerHTML = list.length ? list.map(function (r) {
+          return '<label class="ft-row"><input type="checkbox" data-t="' + esc(r.token) + '"' + (picked[r.token] ? ' checked' : '') + '><span class="ft-n"><b>' + esc(r.name || 'file') + '</b><small>' + size(r.size) + ' · ' + new Date(r.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</small></span></label>'
+        }).join('') : '<p class="muted">' + (rows.length ? 'Nothing matches.' : 'No live files on RoarTransfer yet.') + '</p>'
+        var n = Object.keys(picked).length
+        $('#ft-go', m).disabled = !n; $('#ft-go', m).textContent = n ? 'Copy ' + n + ' here' : 'Copy here'
+      }
+      $('#ft-q', m).oninput = paint
+      $('#ft-list', m).onchange = function (e) { var t = e.target.dataset.t; if (!t) return; if (e.target.checked) picked[t] = 1; else delete picked[t]; paint() }
+      sb.rpc('roar_my_transfers').then(function (r) {
+        rows = (r.data || []).filter(function (x) { return x.token && !x.stopped && !x.deleted && new Date(x.expires).getTime() > Date.now() && /^(free|week|pro)\//.test(x.path || '') })
+          .sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at) })
+        paint()
+      })
+      $('#ft-go', m).onclick = function () {
+        var btn = this, toks = Object.keys(picked), done = 0, made = []
+        btn.disabled = true; $('#ft-q', m).disabled = true
+        var next = function (i) {
+          if (i >= toks.length) {
+            toast(done ? (done === 1 ? '1 file copied' : done + ' files copied') : 'Nothing was copied')
+            close(); render()
+            made.forEach(readCopy)
+            return
+          }
+          $('#ft-st', m).textContent = 'Copying ' + (i + 1) + ' of ' + toks.length + '…'
+          rtApi('import', { project: project, token: toks[i], folder: folder }).then(function (d) {
+            if (d.error) toast(d.error); else { done++; made.push(d.version) }
+            next(i + 1)
+          })
+        }
+        next(0)
+      }
+    })
+  }
+  // a copied file read once, quietly: the same reading as an upload, sent with version-meta
+  function rtApi(action, body) {
+    var h = { apikey: KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }
+    return fetch(URL_ + '/functions/v1/roarstudio-transfer', { method: 'POST', headers: h, body: JSON.stringify(Object.assign({ action: action }, body || {})) })
+      .then(function (r) { return r.json().catch(function () { return { error: 'Error ' + r.status } }) })
+  }
+  function readCopy(v) {
+    if (!v || !v.id || kindOf(v) === 'file' || Number(v.size) > 400 * 1024 * 1024) return
+    api('url', { version: v.id }).then(function (d) {
+      if (!d.url) return
+      return fetch(d.url).then(function (r) { return r.blob() }).then(function (bl) {
+        return analyseAny(new File([bl], v.file_name || 'file', { type: v.mime || bl.type }))
+      }).then(function (meta) { if (meta) return rtApi('meta', { version: v.id, meta: meta }) })
+    }).catch(function () {})
+  }
   function fileType(v) { var e = (String((v && (v.file_name || v.name)) || '').split('.').pop() || '').toLowerCase(); return /^(mid|midi|kar)$/.test(e) ? 'MIDI file' : e && e.length <= 6 ? e.toUpperCase() + ' file' : 'File' }
   function hideV() { var st = share ? share.data && share.data.studio : null; return !!(st && st.hide_versions) }
   function vname(v) {
@@ -883,10 +940,12 @@
     modal('<div class="spread"><h2>Create a new item</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="newgrid">' +
       '<button class="newcard glass" id="nb-f"><span>' + ic('file') + '</span><b>New file</b><small>Audio, video, a picture, MIDI or any file</small></button>' +
       '<button class="newcard glass" id="nb-s"><span>' + ic('music') + '</span><b>From Suno or Spotify</b><small>Paste a link: it plays here</small></button>' +
+      '<button class="newcard glass" id="nb-rt"><span>' + ic('file') + '</span><b>From RoarTransfer</b><small>Files you have on RoarTransfer, copied here</small></button>' +
       (folder ? '' : '<button class="newcard glass" id="nb-p"><span>' + ic('list') + '</span><b>New playlist</b><small>Audio or video, in order</small></button>' +
       '<button class="newcard glass" id="nb-d"><span>' + ic('fplus') + '</span><b>New folder</b><small>Keep files together</small></button>') + '</div>', function (m) {
       $('#nb-f', m).onclick = function () { close(); $('#files').click() }
       $('#nb-s', m).onclick = function () { close(); addSuno(c.project.id, null, folder ? folder.id : null, function (d) { go('#t/' + d.track) }) }
+      $('#nb-rt', m).onclick = function () { fromTransfer(c.project.id, folder ? folder.id : null) }
       if ($('#nb-p', m)) $('#nb-p', m).onclick = function () { prompt1('New playlist', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_playlists').insert({ project_id: c.project.id, title: v, created_by: session.user.id }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#l/' + r.data.id) }) }) }
       if ($('#nb-d', m)) $('#nb-d', m).onclick = function () { prompt1('New folder', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_folders').insert({ project_id: c.project.id, name: v, position: (c.folders || []).length, created_by: session.user.id }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#d/' + r.data.id) }) }) }
     })

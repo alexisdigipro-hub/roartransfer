@@ -1441,3 +1441,11 @@ body.noscroll { overflow: hidden }
 .play.buf { position: relative }
 .play.buf::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid rgba(196,181,253,.25); border-top-color: #c4b5fd; animation: rsSpin .8s linear infinite; pointer-events: none }
 @keyframes rsSpin { to { transform: rotate(360deg) } }
+/* From RoarTransfer (Alex, 30 Nov): one's RoarTransfer files to copy into a project */
+.ft-list { display: grid; gap: 6px; max-height: min(52vh, 460px); overflow: auto; margin: 12px 0 }
+.ft-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); cursor: pointer }
+.ft-row:hover { background: rgba(255,255,255,.09) }
+.ft-row input { width: 18px; height: 18px; accent-color: #a78bfa; flex: none }
+.ft-n { display: grid; min-width: 0 }
+.ft-n b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ft-n small { color: var(--muted, #9aa); font-size: 12px }
