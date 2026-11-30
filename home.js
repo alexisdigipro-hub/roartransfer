@@ -958,6 +958,8 @@
       any: 'Any time', today: 'Today', d7: 'Last 7 days', d30: 'Last 30 days', year: 'This year', linkOnly: 'Link only, no email',
       name: 'Name', to: 'Sent to', sent: 'Sent', exp: 'Expires', size: 'Size', dls: 'Downloads', open: 'Open the page', copy: 'Copy link',
       again: 'Send again', det: 'Details', del: 'Delete', list: 'List', grid: 'Grid', classic: 'Classic view', none: 'Nothing here.',
+      fav: 'Add to Favorites', unfav: 'Remove from Favorites', favs: 'Favorites', linkT: 'Get link', linkF: function (n) { return 'Link to "' + n + '"' },
+      linkFNote: 'It always shows what is in the folder now.', shareT: 'Share', dlT: 'Download', closeT: 'Close', noPv: 'No preview for this file.',
       up: 'Upload', newF: 'New folder', folders: 'Folders', move: 'Move to folder', ren: 'Rename', delF: 'Delete folder', openF: 'Open',
       mailT: 'Send by email', cancel: 'Cancel', saveT: 'Save', busyUp: 'Another upload is running. Wait for it to finish.', upStop: 'Stop', upNone: 'Nothing was uploaded',
       upping: function (a, b) { return 'Uploading ' + a + ' of ' + b }, upped: function (n) { return n === 1 ? '1 file uploaded' : n + ' files uploaded' },
@@ -968,6 +970,8 @@
       any: 'Οποτεδήποτε', today: 'Σήμερα', d7: 'Τελευταίες 7 μέρες', d30: 'Τελευταίες 30 μέρες', year: 'Φέτος', linkOnly: 'Μόνο link, χωρίς email',
       name: 'Όνομα', to: 'Σε ποιον', sent: 'Στάλθηκε', exp: 'Λήγει', size: 'Μέγεθος', dls: 'Λήψεις', open: 'Άνοιγμα σελίδας', copy: 'Αντιγραφή link',
       again: 'Στείλε ξανά', det: 'Λεπτομέρειες', del: 'Διαγραφή', list: 'Λίστα', grid: 'Πλέγμα', classic: 'Κανονική προβολή', none: 'Τίποτα εδώ.',
+      fav: 'Στα Αγαπημένα', unfav: 'Αφαίρεση από τα Αγαπημένα', favs: 'Αγαπημένα', linkT: 'Link φακέλου', linkF: function (n) { return 'Link για "' + n + '"' },
+      linkFNote: 'Δείχνει πάντα ό,τι έχει ο φάκελος τώρα.', shareT: 'Κοινοποίηση', dlT: 'Λήψη', closeT: 'Κλείσιμο', noPv: 'Δεν υπάρχει προεπισκόπηση για αυτό το αρχείο.',
       up: 'Ανέβασμα', newF: 'Νέος φάκελος', folders: 'Φάκελοι', move: 'Μετακίνηση σε φάκελο', ren: 'Μετονομασία', delF: 'Διαγραφή φακέλου', openF: 'Άνοιγμα',
       mailT: 'Αποστολή με email', cancel: 'Άκυρο', saveT: 'Αποθήκευση', busyUp: 'Ανεβαίνει ήδη κάτι. Περίμενε να τελειώσει.', upStop: 'Διακοπή', upNone: 'Δεν ανέβηκε τίποτα',
       upping: function (a, b) { return 'Ανεβαίνει ' + a + ' από ' + b }, upped: function (n) { return n === 1 ? 'Ανέβηκε 1 αρχείο' : 'Ανέβηκαν ' + n + ' αρχεία' },
@@ -980,6 +984,7 @@
     ['expired', '<circle cx="12" cy="12" r="8"/><path d="m9 9 6 6M15 9l-6 6"/>', 'expired'],
     ['mailed', '<circle cx="17.5" cy="6" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="m8.7 10.8 6.6-3.6M8.7 13.2l6.6 3.6"/>', 'mailed']
   ]
+  var DV_STAR = '<path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>'
   var DV_FOLD = '<path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3.6l2 2H18a2.5 2.5 0 0 1 2.5 2.5V17A2.5 2.5 0 0 1 18 19.5H6A2.5 2.5 0 0 1 3.5 17z"/>'
   function sv(p, cls) { return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + p + '</g></svg>' }
   var DV_IC = {
@@ -999,7 +1004,7 @@
   function dvAll() { return (mine || []).filter(function (m) { return !m.stopped }) }
   function inNav(m, k) {
     var age = Date.now() - new Date(m.created_at).getTime(), left = new Date(m.expires).getTime() - Date.now()
-    if (k.indexOf('f:') === 0) return live(m) && dvFolderOf(m) === k.slice(2)
+    if (k.indexOf('f:') === 0) { var fv0 = dvFav(); return fv0 && k.slice(2) === fv0.id ? live(m) && isFav(m) : live(m) && dvFolderOf(m) === k.slice(2) }
     return k === 'all' ? live(m) && !dvFolderOf(m) : k === 'recent' ? age < 7 * 864e5 : k === 'active' ? live(m) : k === 'soon' ? live(m) && left < 864e5
       : k === 'expired' ? !live(m) : k === 'mailed' ? !!(m.sentTo && m.sentTo.length) : k === 'big' ? Number(m.size || 0) >= 1024 * 1024 * 1024 : true
   }
@@ -1068,7 +1073,7 @@
       + (dvF.list.length ? '<span class="dv-nav-k">' + esc(dv('folders')) + '</span>' : '')
       + dvF.list.map(function (f) {
         var c = all.filter(function (m) { return inNav(m, 'f:' + f.id) }).length
-        return '<button type="button" data-nav="f:' + f.id + '" data-fold="' + f.id + '"' + (dvs.nav === 'f:' + f.id ? ' class="on"' : '') + '>' + sv(DV_FOLD) + '<span>' + esc(f.name) + '</span><em>' + c + '</em></button>'
+        return '<button type="button" data-nav="f:' + f.id + '" data-fold="' + f.id + '"' + (dvs.nav === 'f:' + f.id ? ' class="on"' : '') + '>' + sv(f.kind === 'fav' ? DV_STAR : DV_FOLD) + '<span>' + esc(f.kind === 'fav' ? dv('favs') : f.name) + '</span><em>' + c + '</em></button>'
       }).join('')
     // what is kept
     var act = all.filter(live), actSz = sum(act, 'size'), allSz = sum(all, 'size')
@@ -1077,7 +1082,7 @@
       + '<small>' + esc(dv('allT')) + ' · ' + esc(sz(allSz)) + ' · ' + esc(w('dls')(sum(all, 'downloads'))) + '</small>'
     $('dv-q').placeholder = dv('search')
     var inF = dvs.nav.indexOf('f:') === 0 ? dvFolder(dvs.nav.slice(2)) : null
-    $('dv-title').textContent = inF ? inF.name : dvs.nav === 'got' ? dv('got') : dv((DV_NAV.filter(function (n) { return n[0] === dvs.nav })[0] || DV_NAV[0])[2])
+    $('dv-title').textContent = inF ? (inF.kind === 'fav' ? dv('favs') : inF.name) : dvs.nav === 'got' ? dv('got') : dv((DV_NAV.filter(function (n) { return n[0] === dvs.nav })[0] || DV_NAV[0])[2])
     if (dvs.nav === 'got') { $('dv-chips').innerHTML = ''; paintGot(got); return true }
     $('dv-new').querySelector('span').textContent = dv('newT')
     $('dv-up').querySelector('span').textContent = dv('up')
@@ -1095,10 +1100,12 @@
       + (dvs.type || dvs.who || dvs.when || dvs.src ? '<button type="button" class="dv-chip clr" data-chip="clear">' + esc(dv('clear')) + '</button>' : '')
     var list = dvList()
     var q2 = ($('dv-q').value || '').trim().toLowerCase()
-    var folds = dvs.nav === 'all' ? dvF.list.filter(function (f) { return !q2 || f.name.toLowerCase().indexOf(q2) >= 0 }) : []
+    var folds = dvs.nav === 'all' ? dvF.list.filter(function (f) { return f.kind !== 'fav' && (!q2 || f.name.toLowerCase().indexOf(q2) >= 0) }) : []
+    $('dv-flink').hidden = !inF; $('dv-flink').querySelector('span').textContent = dv('linkT')
     var fcount = function (f) { return all.filter(function (m) { return inNav(m, 'f:' + f.id) }).length }
     if (!list.length && !folds.length) { $('dv-body').innerHTML = '<p class="dv-empty">' + sv(inF ? DV_FOLD : DV_IC.many) + '<span>' + esc(inF ? dv('emptyF') : all.length ? dv('none') : w('noneYet')) + '</span></p>'; return true }
     var icon2 = function (m, k) { return '<span class="dv-ic" style="--kc:' + KC[k] + '">' + sv(m.files && m.files.length > 1 ? DV_IC.many : DV_IC[k]) + '</span>' }
+    var star = function (n) { var on = isFav(mine[n]); return live(mine[n]) ? '<button type="button" class="dv-star' + (on ? ' on' : '') + '" data-star="' + n + '" aria-label="' + esc(on ? dv('unfav') : dv('fav')) + '" title="' + esc(on ? dv('unfav') : dv('fav')) + '">' + sv(DV_STAR) + '</button>' : '' }
     var more = function (n) { return '<button type="button" class="dv-more" data-more="' + n + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button>' }
     if (dvs.view === 'list') {
       var th = function (k, label) { return '<button type="button" class="dv-th' + (k === 'date' ? ' col-s' : k === 'dl' ? ' col-dl' : '') + (dvs.sort === k ? ' on' : '') + '" data-sort="' + k + '">' + esc(label) + (dvs.sort === k ? sv(dvs.dir > 0 ? '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>' : '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>', 'dv-ar') : '') + '</button>' }
@@ -1117,7 +1124,7 @@
             + '<span class="c-d' + (on2 && left < 864e5 ? ' soon' : '') + '">' + esc(ex) + '</span>'
             + '<span class="c-d">' + esc(sz(m.size)) + '</span>'
             + '<span class="c-d col-dl">' + Number(m.downloads || 0) + '</span>'
-            + '<span class="c-m">' + more(n) + '</span></div>'
+            + '<span class="c-m">' + star(n) + more(n) + '</span></div>'
         }).join('') + '</div>'
     } else {
       $('dv-body').innerHTML = (folds.length ? '<div class="dv-fgrid">' + folds.map(function (f) {
@@ -1126,7 +1133,7 @@
         var n = mine.indexOf(m), k = dvKindOf(m), on2 = live(m), left = new Date(m.expires).getTime() - Date.now()
         var pic = on2 && m.cover ? '<img src="/og/' + esc(m.cover) + '.jpg" alt="" loading="lazy" onerror="this.remove()">' : ''
         return '<div class="dv-tile' + (on2 ? '' : ' off') + '" data-dn="' + n + '" role="button" tabindex="0" draggable="' + (on2 ? 'true' : 'false') + '">'
-          + '<span class="dv-tn">' + icon2(m, k) + '<b title="' + esc(m.name) + '">' + esc(m.name) + '</b>' + more(n) + '</span>'
+          + '<span class="dv-tn">' + icon2(m, k) + '<b title="' + esc(m.name) + '">' + esc(m.name) + '</b>' + star(n) + more(n) + '</span>'
           + '<span class="dv-pic" style="--kc:' + KC[k] + '">' + sv(DV_IC[k]) + pic + (m.files && m.files.length > 1 ? '<b class="dv-n">' + esc(dv('nFiles')(m.files.length)) + '</b>' : '') + '</span>'
           + '<small class="dv-meta">' + esc(sz(m.size)) + ' · ' + esc(m.deleted ? w('deleted') : on2 ? leftText(left) : w('expired')) + '</small></div>'
       }).join('') + '</div>'
@@ -1163,6 +1170,7 @@
     var on2 = live(m) && m.token, row = function (a, ic, label, red) { return '<button type="button" data-act="' + a + '" data-n="' + n + '"' + (red ? ' class="red"' : '') + '>' + sv(ic) + '<span>' + esc(label) + '</span></button>' }
     var h = (on2 ? row('copy', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', dv('copy'))
       + (m.source === 'link' ? row('again', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>', dv('mailT')) : '')
+      + row('fav', DV_STAR, isFav(m) ? dv('unfav') : dv('fav'))
       + row('move', DV_FOLD, dv('move'))
       + row('open', '<path d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>', dv('open'))
       + (m.source === 'link' ? row('ren', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', dv('ren')) : '') : '')
@@ -1225,17 +1233,21 @@
   $('dv-chips').addEventListener('click', function (e) { var b = e.target.closest('[data-chip]'); if (b) chipMenu(b) })
   $('dv-body').addEventListener('click', function (e) {
     var s = e.target.closest('[data-sort]'); if (s) { var k = s.dataset.sort; if (dvs.sort === k) dvs.dir = -dvs.dir; else { dvs.sort = k; dvs.dir = k === 'name' ? 1 : -1 } dvKeep(); paintMine(); return }
+    var st = e.target.closest('[data-star]'); if (st) { favToggle(mine[+st.dataset.star]); return }
     var mo = e.target.closest('[data-more]'); if (mo) { moreMenu(mo); return }
     var fm = e.target.closest('[data-fmore]'); if (fm) { folderMenu(fm, fm.dataset.fmore); return }
     var fo = e.target.closest('[data-fold]'); if (fo) { dvs.nav = 'f:' + fo.dataset.fold; paintMine(); return }
-    var t = e.target.closest('[data-dn]'); if (t) lmOpen(+t.dataset.dn)
+    var t = e.target.closest('[data-dn]'); if (t) dvPreview(+t.dataset.dn)
   })
-  $('dv-body').addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var t = e.target.closest('[data-dn]'); if (t && e.target === t) { e.preventDefault(); lmOpen(+t.dataset.dn) } })
+  $('dv-body').addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var t = e.target.closest('[data-dn]'); if (t && e.target === t) { e.preventDefault(); dvPreview(+t.dataset.dn) } })
+  $('dv-flink').addEventListener('click', function () { if (dvs.nav.indexOf('f:') === 0) folderLink($('dv-flink'), dvs.nav.slice(2)) })
   $('dv-pop').addEventListener('click', async function (e) {
     var so = e.target.closest('[data-srt]')
     if (so) { var k2 = so.dataset.srt; if (dvs.sort === k2) dvs.dir = -dvs.dir; else { dvs.sort = k2; dvs.dir = k2 === 'name' ? 1 : -1 } dvKeep(); dvPopClose(); paintMine(); return }
     var o = e.target.closest('[data-opt]')
     if (o) { var k = o.parentNode.dataset.for; dvs[k] = o.dataset.opt; dvPopClose(); paintMine(); return }
+    var lc = e.target.closest('[data-lcopy]'); if (lc) { try { await navigator.clipboard.writeText(lc.dataset.lcopy); lc.querySelector('span').textContent = w('copied') } catch (x) { var li = $('dv-link-in'); if (li) li.select() } return }
+    var ls = e.target.closest('[data-lshare]'); if (ls) { try { await navigator.share({ url: ls.dataset.lshare }) } catch (x) {} return }
     var ask = e.target.closest('[data-ask]'); if (ask) { if (ask.dataset.ask === 'ok') dvAskDone(); else dvPopClose(); return }
     if (e.target.closest('.dv-ask')) return
     var fa = e.target.closest('[data-fact]'); if (fa) { var fid = fa.dataset.fid, anc = $('dv-title'); dvPopClose(); folderAct(fa.dataset.fact, fid, anc); return }
@@ -1256,6 +1268,7 @@
     if (a.dataset.act === 'move') { moveMenu(a.closest('.dv-menu') || a, +a.dataset.n); return }
     var m = mine[+a.dataset.n], at1 = dvPop.at; dvPopClose(); if (!m) return
     if (a.dataset.act === 'ren') { renameFile($('dv-title'), m); return }
+    if (a.dataset.act === 'fav') { favToggle(m); return }
     if (a.dataset.act === 'open') window.open(PAGE + m.token, '_blank', 'noopener')
     if (a.dataset.act === 'copy') { try { await navigator.clipboard.writeText(PAGE + m.token) } catch (x) {} }
     if (a.dataset.act === 'det') lmOpen(+a.dataset.n)
@@ -1263,10 +1276,11 @@
     if (a.dataset.act === 'del') {
       if (!window.confirm(w('stopAsk')(m.name))) return
       try { await stopOne(m) } catch (x) { window.alert(x.message); return }
+      if (pv.m === m) pvClose()
       loadMine()
     }
   })
-  document.addEventListener('click', function (e) { if (!$('dv-pop').hidden && e.target.isConnected && !e.target.closest('#dv-pop, [data-chip], [data-more], [data-fmore], #dv-sortbtn, #dv-newf, .dv-fab')) dvPopClose() })
+  document.addEventListener('click', function (e) { if (!$('dv-pop').hidden && e.target.isConnected && !e.target.closest('#dv-flink, .dv-pv-acts, #dv-pop, [data-chip], [data-more], [data-fmore], #dv-sortbtn, #dv-newf, .dv-fab')) dvPopClose() })
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dvPopClose() })
   window.addEventListener('resize', dvPopClose)
   $('dv').addEventListener('scroll', dvPopClose, true)
@@ -1274,21 +1288,26 @@
   // (one level, roar_transfer_folders / roar_transfer_folder_items, supabase/transfer-folders.sql in roarme) in the
   // column; Upload puts files up quietly (each its own link, kept 30 days), a right click on a file gives its link,
   // email, folder, name. ----
-  var dvF = { list: [], of: {} }
-  function loadFolders() {
+  var dvF = { list: [], of: {}, fav: {} }, favMade = false
+  async function loadFolders() {
     if (!user) return
-    Promise.all([sb.from('roar_transfer_folders').select('id, name, created_at').order('name'), sb.from('roar_transfer_folder_items').select('token, folder')]).then(function (rs) {
+    if (!favMade) { favMade = true; try { await sb.rpc('roar_transfer_folders_init') } catch (e) {} }
+    Promise.all([sb.from('roar_transfer_folders').select('id, name, created_at, kind, share_token').order('name'), sb.from('roar_transfer_folder_items').select('token, folder')]).then(function (rs) {
       if (rs[0].error || rs[1].error) return
-      dvF.list = rs[0].data || []; dvF.of = {}
-      ;(rs[1].data || []).forEach(function (x) { dvF.of[x.token] = x.folder })
+      dvF.list = (rs[0].data || []).sort(function (a, b) { return (a.kind === 'fav' ? 0 : 1) - (b.kind === 'fav' ? 0 : 1) || a.name.localeCompare(b.name, loc()) })
+      dvF.of = {}; dvF.fav = {}
+      var fv = dvFav()
+      ;(rs[1].data || []).forEach(function (x) { if (fv && x.folder === fv.id) dvF.fav[x.token] = 1; else dvF.of[x.token] = x.folder })
       if (drive) paintMine()
     })
   }
-  function dvFolderOf(m) { var f = m && m.token && dvF.of[m.token]; return f && dvF.list.some(function (x) { return x.id === f }) ? f : null }
+  function dvFolderOf(m) { var f = m && m.token && dvF.of[m.token]; return f && dvF.list.some(function (x) { return x.id === f && x.kind !== 'fav' }) ? f : null }
   function dvFolder(id) { return dvF.list.filter(function (x) { return x.id === id })[0] || null }
   async function dvMove(m, id) {
     if (!m || !m.token) return
-    var r = id ? await sb.from('roar_transfer_folder_items').upsert({ owner: user.id, token: m.token, folder: id }) : await sb.from('roar_transfer_folder_items').delete().eq('token', m.token)
+    var fv = dvFav(), q = sb.from('roar_transfer_folder_items').delete().eq('token', m.token)
+    var r = await (fv ? q.neq('folder', fv.id) : q)
+    if (!r.error && id) r = await sb.from('roar_transfer_folder_items').upsert({ owner: user.id, token: m.token, folder: id })
     if (r.error) { window.alert(r.error.message); return }
     if (id) dvF.of[m.token] = id; else delete dvF.of[m.token]
     paintMine()
@@ -1308,18 +1327,21 @@
     dvAsk(anchor, dv('newF'), '', async function (name) {
       var r = await sb.from('roar_transfer_folders').insert({ owner: user.id, name: name }).select('id, name, created_at').single()
       if (r.error) { window.alert(r.error.message); return }
-      dvF.list.push(r.data); dvF.list.sort(function (a, b) { return a.name.localeCompare(b.name, loc()) })
+      dvF.list.push(r.data); dvF.list.sort(function (a, b) { return (a.kind === 'fav' ? 0 : 1) - (b.kind === 'fav' ? 0 : 1) || a.name.localeCompare(b.name, loc()) })
       paintMine()
     }, 'newf')
   }
   function folderMenu(anchor, id, at) {
     var f = dvFolder(id); if (!f) return
     var row = function (a, ic, label, red) { return '<button type="button" data-fact="' + a + '" data-fid="' + id + '"' + (red ? ' class="red"' : '') + '>' + sv(ic) + '<span>' + esc(label) + '</span></button>' }
-    dvPop(anchor, '<div class="dv-menu">' + row('open', DV_FOLD, dv('openF')) + row('ren', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', dv('ren')) + '<hr>' + row('del', '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', dv('delF'), true) + '</div>', 'fold-' + id, at)
+    dvPop(anchor, '<div class="dv-menu">' + row('open', f.kind === 'fav' ? DV_STAR : DV_FOLD, dv('openF')) + row('link', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', dv('linkT'))
+      + (f.kind === 'fav' ? '' : row('ren', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', dv('ren')) + '<hr>' + row('del', '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', dv('delF'), true)) + '</div>', 'fold-' + id, at)
   }
   async function folderAct(a, id, anchor) {
     var f = dvFolder(id); if (!f) return
     if (a === 'open') { dvs.nav = 'f:' + id; paintMine(); return }
+    if (a === 'link') { folderLink(anchor, id); return }
+    if (f.kind === 'fav') return
     if (a === 'ren') {
       dvAsk(anchor, dv('ren'), f.name, async function (name) {
         var r = await sb.from('roar_transfer_folders').update({ name: name }).eq('id', id)
@@ -1350,13 +1372,119 @@
   function moveMenu(anchor, n) {
     var m = mine[n]; if (!m) return
     var cur = dvFolderOf(m)
-    var h = dvF.list.map(function (f) { return '<button type="button" data-mv="' + f.id + '" data-n="' + n + '"' + (cur === f.id ? ' class="on"' : '') + '>' + sv(DV_FOLD) + '<span>' + esc(f.name) + '</span>' + (cur === f.id ? sv('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 'dv-tick') : '') + '</button>' }).join('')
+    var h = dvF.list.filter(function (f) { return f.kind !== 'fav' }).map(function (f) { return '<button type="button" data-mv="' + f.id + '" data-n="' + n + '"' + (cur === f.id ? ' class="on"' : '') + '>' + sv(DV_FOLD) + '<span>' + esc(f.name) + '</span>' + (cur === f.id ? sv('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 'dv-tick') : '') + '</button>' }).join('')
       + (cur ? '<hr><button type="button" data-mv="" data-n="' + n + '">' + sv('<path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3.6l2 2H18a2.5 2.5 0 0 1 2.5 2.5V17A2.5 2.5 0 0 1 18 19.5H6A2.5 2.5 0 0 1 3.5 17z"/>') + '<span>' + esc(dv('files')) + '</span></button>' : '')
       + '<hr><button type="button" data-mvnew="' + n + '">' + sv('<path d="M12 9v8M8 13h8"/>' + DV_FOLD) + '<span>' + esc(dv('newF')) + '</span></button>'
     var rr = anchor.getBoundingClientRect()
     dvPop(anchor, '<div class="dv-menu">' + h + '</div>', 'move-' + n, dvPop.at || { x: rr.left, y: rr.top })
   }
 
+  // ---- Favorites and a folder's link (Alex, 30 Nov): every account has Favorites (made by roar_transfer_folders_init,
+  // it cannot be renamed or deleted); a file can be in Favorites and in one folder. A folder's Get link gives one link
+  // (roar_transfer_folder_share) that always shows what is in the folder now. ----
+  function dvFav() { return dvF.list.filter(function (x) { return x.kind === 'fav' })[0] || null }
+  function isFav(m) { var f = dvFav(); return !!(f && m && m.token && dvF.fav[m.token]) }
+  async function favToggle(m) {
+    var f = dvFav(); if (!f || !m || !m.token) return
+    var on = !dvF.fav[m.token]
+    var r = on ? await sb.from('roar_transfer_folder_items').upsert({ owner: user.id, token: m.token, folder: f.id }) : await sb.from('roar_transfer_folder_items').delete().eq('token', m.token).eq('folder', f.id)
+    if (r.error) { window.alert(r.error.message); return }
+    if (on) dvF.fav[m.token] = 1; else delete dvF.fav[m.token]
+    paintMine()
+    if (pv.m === m) { var fb = pvEl.querySelector('[data-pv="fav"]'); if (fb) { fb.classList.toggle('on', on); fb.title = fb.ariaLabel = on ? dv('unfav') : dv('fav') } }
+  }
+  async function folderLink(anchor, id) {
+    var f = dvFolder(id); if (!f) return
+    var r = await sb.rpc('roar_transfer_folder_share', { f: id })
+    if (r.error) { window.alert(r.error.message); return }
+    f.share_token = r.data
+    var u = PAGE + r.data
+    dvPop(anchor, '<div class="dv-menu dv-ask"><b>' + esc(dv('linkF')(f.name)) + '</b><input class="in" id="dv-link-in" readonly value="' + esc(u) + '"><small class="dv-ask-note">' + esc(dv('linkFNote')) + '</small><div class="dv-ask-row">'
+      + (navigator.share ? '<button type="button" class="pill sm" data-lshare="' + esc(u) + '">' + esc(dv('shareT')) + '</button>' : '')
+      + '<button type="button" class="pill sm main" data-lcopy="' + esc(u) + '"><span>' + esc(dv('copy')) + '</span></button></div></div>', 'flink-' + id)
+    setTimeout(function () { var i = $('dv-link-in'); if (i) i.select() }, 30)
+  }
+
+  // ---- the preview (Alex, 30 Nov: "in Drive the file previews at once: video, photo, sound, a player, and under it
+  // the buttons, more minimal"): a tap on a file opens it big; a sound gets the download page's own player ----
+  var pv = { m: null, files: [], i: 0, d: null }
+  var pvEl = document.createElement('div'); pvEl.className = 'dv-pv'; pvEl.hidden = true
+  document.body.appendChild(pvEl)
+  var audHome = null
+  function pvClose() {
+    if (pvEl.hidden) return
+    try { audStop() } catch (e) {}
+    var a = $('get-aud'); if (audHome && a && a.parentNode !== audHome.p) audHome.p.insertBefore(a, audHome.n)
+    pvEl.hidden = true; pvEl.innerHTML = ''; pv = { m: null, files: [], i: 0, d: null }
+    document.documentElement.classList.remove('dv-pv-on')
+  }
+  async function dvPreview(n) {
+    var m = mine[n]; if (!m) return
+    if (!live(m) || !m.token) { lmOpen(n); return }
+    pv = { m: m, n: n, files: [], i: 0, d: 'wait' }
+    pvEl.hidden = false; document.documentElement.classList.add('dv-pv-on'); pvPaint()
+    var hd = {}
+    try { var s0 = (await sb.auth.getSession()).data.session; if (s0) hd.Authorization = 'Bearer ' + s0.access_token } catch (e) {}
+    try {
+      var d = await fetch(URL_ + '/functions/v1/roar-transfer-get?t=' + encodeURIComponent(m.token), { headers: hd }).then(function (r) { return r.json() })
+      d = await pcResolve(d)
+      if (pv.m !== m) return
+      pv.d = d
+      pv.files = d && !d.error ? (d.files || [{ token: m.token, name: d.name, size: d.size, type: d.type, url: d.url, view: d.view }]) : []
+    } catch (e) { if (pv.m === m) pv.d = { error: 'offline' } }
+    pvPaint()
+  }
+  function pvKind(f) { var t = f.type || ''; return /^video\//.test(t) ? 'video' : /^image\//.test(t) ? 'image' : /^audio\//.test(t) || AUD_EXT.test(f.name || '') ? 'audio' : 'other' }
+  function pvPaint() {
+    var m = pv.m; if (!m) return
+    try { audStop() } catch (e) {}
+    var a0 = $('get-aud'); if (audHome && a0 && a0.parentNode !== audHome.p) audHome.p.insertBefore(a0, audHome.n)
+    var f = pv.files[pv.i], k = f ? pvKind(f) : 'other', stage = ''
+    if (pv.d === 'wait') stage = '<span class="wait"></span>'
+    else if (!f) stage = '<p class="dv-pv-none">' + sv(DV_IC.other) + '<span>' + esc(pv.d && pv.d.error === 'offline' ? w('offline') : dv('noPv')) + '</span></p>'
+    else if (k === 'image' && f.view) stage = '<img src="' + esc(f.view) + '" alt="">'
+    else if (k === 'video' && f.view) stage = '<video src="' + esc(f.view) + '" controls playsinline preload="metadata"></video>'
+    else if (k === 'audio' && f.view) stage = '<div class="dv-pv-aud" id="dv-pv-aud"></div>'
+    else stage = '<p class="dv-pv-none">' + sv(DV_IC[k] || DV_IC.other) + '<span>' + esc(f.name || '') + '</span><small>' + esc(size(Number(f.size || 0))) + '</small></p>'
+    var many = pv.files.length > 1
+    var rb = function (a, ic, label, cls) { return '<button type="button" class="dv-pv-b' + (cls ? ' ' + cls : '') + '" data-pv="' + a + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + sv(ic) + '</button>' }
+    pvEl.innerHTML = '<div class="dv-pv-veil" data-pv="close"></div><div class="dv-pv-card">'
+      + '<div class="dv-pv-top"><span class="dv-pv-name"><b>' + esc(f && many ? f.name : m.name) + '</b><small>' + esc(many ? (pv.i + 1) + ' / ' + pv.files.length + ' · ' + m.name : sz(m.size) + ' · ' + leftText(new Date(m.expires).getTime() - Date.now())) + '</small></span>'
+      + rb('close', '<path d="M6 6l12 12M18 6 6 18"/>', dv('closeT')) + '</div>'
+      + '<div class="dv-pv-stage k-' + k + '">' + stage
+      + (many ? rb('prev', '<path d="m14.5 6-6 6 6 6"/>', '‹', 'dv-pv-nav l') + rb('next', '<path d="m9.5 6 6 6-6 6"/>', '›', 'dv-pv-nav r') : '') + '</div>'
+      + '<div class="dv-pv-acts">'
+      + rb('copy', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', dv('copy'))
+      + (m.source === 'link' ? rb('mail', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>', dv('mailT')) : '')
+      + (f && f.url ? rb('dl', '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>', dv('dlT')) : '')
+      + rb('fav', '<path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>', isFav(m) ? dv('unfav') : dv('fav'), isFav(m) ? 'on' : '')
+      + rb('move', DV_FOLD, dv('move'))
+      + rb('more', '<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>', dv('det'))
+      + '</div></div>'
+    if (k === 'audio' && f && f.view) {
+      var a = $('get-aud'), host = $('dv-pv-aud')
+      if (a && host) { if (!audHome) audHome = { p: a.parentNode, n: a.nextSibling }; host.appendChild(a); audLoad(f, true) }
+    }
+  }
+  pvEl.addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-pv]'); if (!b) return
+    var a = b.dataset.pv, m = pv.m, f = pv.files[pv.i]
+    if (a === 'close') { pvClose(); return }
+    if (a === 'prev' || a === 'next') { pv.i = (pv.i + (a === 'next' ? 1 : pv.files.length - 1)) % pv.files.length; pvPaint(); return }
+    if (!m) return
+    if (a === 'copy') { try { await navigator.clipboard.writeText(PAGE + m.token); b.classList.add('ok'); setTimeout(function () { b.classList.remove('ok') }, 1400) } catch (x) {} return }
+    if (a === 'dl' && f) { var l = document.createElement('a'); l.href = dlUrl(f); l.download = f.name || ''; document.body.appendChild(l); l.click(); l.remove(); return }
+    if (a === 'fav') { favToggle(m); return }
+    var n = pv.n
+    if (a === 'mail') { pvClose(); lmOpen(n); setTimeout(function () { var x = $('lm-mail-to'); if (x) { x.focus(); x.scrollIntoView({ block: 'center', behavior: 'smooth' }) } }, 60); return }
+    if (a === 'move') { var r = b.getBoundingClientRect(); dvPop.at = { x: r.left, y: r.top - 8 }; moveMenu(b, n); return }
+    if (a === 'more') { var r2 = b.getBoundingClientRect(); moreMenu({ dataset: { more: String(n) } }, { x: r2.left, y: r2.top - 8 }); return }
+  })
+  document.addEventListener('keydown', function (e) {
+    if (pvEl.hidden) return
+    if (e.key === 'Escape' && $('dv-pop').hidden) pvClose()
+    if (pv.files.length > 1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName || '')) { pv.i = (pv.i + (e.key === 'ArrowRight' ? 1 : pv.files.length - 1)) % pv.files.length; pvPaint() }
+  })
   // ---- Upload: the files go up as they are, each its own link, 30 days, no window; a small box at the foot shows it ----
   var dvUp = null
   var upBox = document.createElement('div'); upBox.className = 'dv-upbox'; upBox.hidden = true
