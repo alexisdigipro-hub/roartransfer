@@ -824,6 +824,7 @@
     try { history.replaceState(null, '', location.pathname + location.search + (t === 'send' ? '' : '#' + t)) } catch (e) {}
     // Drive (Alex, 27 Nov: "put it on the home page"): its own tab, the same page as My transfers in the Drive look
     if (t === 'mine' || t === 'drive') drive = t === 'drive'
+    if (t !== 'drive') { document.documentElement.classList.remove('dv-on'); try { pvClose() } catch (e) {} }
     if (t === 'send') { show(sendView); paint() }
     else if (t === 'mine' || t === 'drive') { show('v-mine'); paintMine(); loadMine() }
     else if (t === 'brand') { show('v-brand'); br = null; paintBrandPage() }
@@ -1119,7 +1120,7 @@
       var th = function (k, label) { return '<button type="button" class="dv-th' + (k === 'date' ? ' col-s' : k === 'dl' ? ' col-dl' : '') + (dvs.sort === k ? ' on' : '') + '" data-sort="' + k + '">' + esc(label) + (dvs.sort === k ? sv(dvs.dir > 0 ? '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>' : '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>', 'dv-ar') : '') + '</button>' }
       $('dv-body').innerHTML = '<div class="dv-table"><div class="dv-tr dv-thead">' + th('name', dv('name')) + '<span class="c-to">' + esc(dv('to')) + '</span>' + th('date', dv('sent')) + th('exp', dv('exp')) + th('size', dv('size')) + th('dl', dv('dls')) + '<span></span></div>'
         + folds.map(function (f) {
-          return '<div class="dv-tr dv-ftr" data-fold="' + f.id + '" role="button" tabindex="0"><span class="c-name"><span class="dv-ic dv-fic">' + sv(DV_FOLD) + '</span><span class="dv-nm"><b>' + esc(f.name) + '</b><small>' + esc(dv('nFiles')(fcount(f))) + '</small></span></span><span class="c-to"></span><span class="c-d col-s"></span><span class="c-d"></span><span class="c-d"></span><span class="c-d col-dl"></span><span class="c-m"><button type="button" class="dv-more" data-fmore="' + f.id + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button></span></div>'
+          return '<div class="dv-tr dv-ftr" data-fold="' + f.id + '" role="button" tabindex="0"><span class="c-name"><span class="dv-ic dv-fic">' + sv(DV_FOLD) + '</span><span class="dv-nm"><b>' + esc(f.name) + '</b><small class="keep">' + esc(dv('nFiles')(fcount(f))) + '</small></span></span><span class="c-to"></span><span class="c-d col-s"></span><span class="c-d"></span><span class="c-d"></span><span class="c-d col-dl"></span><span class="c-m"><button type="button" class="dv-more" data-fmore="' + f.id + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button></span></div>'
         }).join('')
         + list.map(function (m) {
           var n = mine.indexOf(m), k = dvKindOf(m), on2 = live(m), left = new Date(m.expires).getTime() - Date.now()
@@ -1536,7 +1537,7 @@
   function stuKind(v) { return v ? kindOfName({ type: v.mime, name: v.file_name }) : 'other' }
   function paintStudio() {
     var q = ($('dv-q').value || '').trim().toLowerCase()
-    var row = function (attrs, ic, kc, name, sub, cls) { return '<div class="dv-tr dv-stu' + (cls ? ' ' + cls : '') + '" ' + attrs + ' role="button" tabindex="0"><span class="c-name"><span class="dv-ic" style="--kc:' + kc + '">' + sv(ic) + '</span><span class="dv-nm"><b>' + esc(name) + '</b><small>' + esc(sub) + '</small></span></span></div>' }
+    var row = function (attrs, ic, kc, name, sub, cls) { return '<div class="dv-tr dv-stu' + (cls ? ' ' + cls : '') + '" ' + attrs + ' role="button" tabindex="0"><span class="c-name"><span class="dv-ic" style="--kc:' + kc + '">' + sv(ic) + '</span><span class="dv-nm"><b>' + esc(name) + '</b><small class="keep">' + esc(sub) + '</small></span></span></div>' }
     if (!stu.p) { $('dv-body').innerHTML = '<p class="dv-empty"><span class="wait"></span></p>'; return }
     var pr = dvs.sp ? stu.p.filter(function (x) { return x.id === dvs.sp })[0] : null
     if (dvs.sp && !pr) { dvs.sp = ''; dvs.sf = '' }
