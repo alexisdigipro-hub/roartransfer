@@ -31,6 +31,14 @@ offline, first for macOS".
   Security > Open Anyway).
 - Tests: `cd src-tauri && cargo test` (EXIF from a real JPEG, a hand-made MOV, a scan that keeps ratings).
 
+## Updates
+
+RoarPhotos updates itself (src-tauri/src/update.rs; no new dependency, no Apple certificate): every two hours it reads
+latest.json from the GitHub release `roarphotos`, downloads RoarPhotos.app.zip with the Mac's curl, unpacks it with
+ditto, and the side shows "Επανεκκίνηση για ενημέρωση"; restarting (or quitting) swaps the app. Opened outside
+Applications it offers once per start to move itself there. The workflow numbers every build 0.1.<run> and uploads
+the .dmg, the zip and latest.json (in that order). Only the check goes online; no photo, name or path is sent.
+
 ## Next
 
 Map of the places (offline tiles), search in words and faces on the Mac (a local model, nothing leaves it),

@@ -30,6 +30,12 @@ jobs:
       - name: Tests
         working-directory: roarphotos-mac/src-tauri
         run: cargo test
+      - name: Version (0.1.<run>, so every build is an update for the apps already out there)
+        run: |
+          V="0.1.${GITHUB_RUN_NUMBER}"
+          node -e "const f='src-tauri/tauri.conf.json',j=require('./'+f);j.version='$V';require('fs').writeFileSync(f,JSON.stringify(j,null,2)+'\\n')"
+          echo "V=$V" >> "$GITHUB_ENV"
+          grep '"version"' src-tauri/tauri.conf.json
       - run: npm ci || npm install
       - name: Build (one app for every Mac)
         run: npx tauri build --target universal-apple-darwin
@@ -38,12 +44,18 @@ jobs:
           name: RoarPhotos-mac
           path: roarphotos-mac/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
-      - name: Publish the download for the Lab (themadlions.com/lab/roarphotos/)
-        working-directory: roarphotos-mac/src-tauri/target/universal-apple-darwin/release/bundle/dmg
+      - name: Publish the download and the update (themadlions.com/lab/#roarphotos; update.rs reads latest.json)
+        working-directory: roarphotos-mac/src-tauri/target/universal-apple-darwin/release/bundle
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp *.dmg RoarPhotos.dmg
+          cp dmg/*.dmg RoarPhotos.dmg
+          ditto -c -k --keepParent macos/RoarPhotos.app RoarPhotos.app.zip
+          printf '{"version":"%s","zip":"https://github.com/%s/releases/download/roarphotos/RoarPhotos.app.zip"}\n' "$V" "$GITHUB_REPOSITORY" > latest.json
+          cat latest.json
           gh release view roarphotos -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create roarphotos -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "RoarPhotos for Mac" --notes "RoarPhotos, the offline photo and video library for the Mac. Universal (Apple silicon and Intel)."
-          gh release upload roarphotos RoarPhotos.dmg -R "$GITHUB_REPOSITORY" --clobber
+          gh release edit roarphotos -R "$GITHUB_REPOSITORY" --title "RoarPhotos for Mac $V"
+          # the zip first and latest.json last, so an app never reads a version whose zip is not there yet
+          gh release upload roarphotos RoarPhotos.dmg RoarPhotos.app.zip -R "$GITHUB_REPOSITORY" --clobber
+          gh release upload roarphotos latest.json -R "$GITHUB_REPOSITORY" --clobber

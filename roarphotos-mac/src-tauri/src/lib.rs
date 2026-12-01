@@ -3,6 +3,7 @@ mod db;
 mod meta;
 mod scan;
 mod thumb;
+mod update;
 
 use rusqlite::{params, types::Value, Connection};
 use serde_json::json;
@@ -368,6 +369,7 @@ async fn export(app: AppHandle, st: State<'_, AppState>, ids: Vec<i64>) -> Res<O
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(update::Updater::default())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             let thumbs = dir.join("thumbs");
@@ -387,13 +389,22 @@ pub fn run() {
                 again: Arc::new(AtomicBool::new(false)),
             });
             start_job(app.handle());
+            update::offer_applications(app.handle());
+            update::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             info, sources, pick_folder, add_source, remove_source, rescan, query, item, counts, cameras,
             set_rating, set_label, set_fav, set_hidden, move_to_trash, albums, album_create, album_rename,
-            album_delete, album_add, album_remove, preview, reveal, open_file, open_folder, export
+            album_delete, album_add, album_remove, preview, reveal, open_file, open_folder, export,
+            update::update_state, update::update_check, update::update_install
         ])
-        .run(tauri::generate_context!())
-        .expect("RoarPhotos could not start");
+        .build(tauri::generate_context!())
+        .expect("RoarPhotos could not start")
+        .run(|app, event| {
+            // quitting with an update downloaded swaps the app too, without opening it again
+            if let tauri::RunEvent::Exit = event {
+                update::apply(app, false);
+            }
+        });
 }
