@@ -26,10 +26,26 @@
   }
   wearTheme()
   // the picture behind everything (Alex, 7 Nov: new high-tech backgrounds, Nano Banana, at 25%), chosen in Settings, kept per device
-  var BGS = [{ id: 'waves', name: 'Waves' }, { id: 'city', name: 'Spectrum' }, { id: 'fibre', name: 'Fibre' }, { id: 'studio', name: 'Studio' }, { id: 'desk', name: 'Desk' }, { id: 'none', name: 'None' }]
+  var BGS = [{ id: 'rt', name: 'RoarTransfer' }, { id: 'waves', name: 'Waves' }, { id: 'city', name: 'Spectrum' }, { id: 'fibre', name: 'Fibre' }, { id: 'studio', name: 'Studio' }, { id: 'desk', name: 'Desk' }, { id: 'none', name: 'None' }]
+  // Studio inside RoarTransfer (Alex, 1 Dec): everyone starts on the RoarTransfer look, once; the old backgrounds stay as choices
+  if (!store.get('rs-look1')) { store.set('rs-look1', '1'); store.set('rs-bg', 'rt') }
+  // the RoarTransfer look wears the still RoarTransfer showed in this visit, else one of its pictures
+  function rtStill() {
+    var u = ''
+    try { u = sessionStorage.getItem('rt-bg') || '' } catch (e) {}
+    if (!u) {
+      var l = []
+      try { l = (JSON.parse(localStorage.getItem('rt-bgs') || 'null') || []).map(function (b) { return b && b.url }).filter(Boolean) } catch (e) {}
+      if (!l.length) l = ['stills/salon.webp', 'stills/silhouette.webp', 'stills/corridor.webp', 'stills/shoes.webp']
+      u = l[Math.floor(Math.random() * l.length)]
+      try { sessionStorage.setItem('rt-bg', u) } catch (e) {}
+    }
+    return /^https:\/\//.test(u) ? u : '../' + u.replace(/^\/+/, '')
+  }
   function wearBg() {
-    var b = store.get('rs-bg') || 'waves'
-    document.documentElement.style.setProperty('--bgimg', b === 'none' ? 'none' : "url('" + (b === 'desk' ? 'bg.webp' : 'bg-' + b + '.webp') + "')")
+    var b = store.get('rs-bg') || 'rt'
+    if (b === 'rt') document.documentElement.setAttribute('data-look', 'rt'); else document.documentElement.removeAttribute('data-look')
+    document.documentElement.style.setProperty('--bgimg', b === 'none' ? 'none' : "url('" + (b === 'rt' ? rtStill().replace(/'/g, '%27') : b === 'desk' ? 'bg.webp' : 'bg-' + b + '.webp') + "')")
   }
   wearBg()
   if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', wearTheme)
@@ -95,7 +111,7 @@
   function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove() }, 2800) }
   // picture addresses from the database go into the page only from our own storage or as inline pictures (security check, 8 Nov)
   function cssu(u) { u = String(u || ''); return /^(https:\/\/bzmjhbnwhdwmncxkqkdl\.supabase\.co\/storage\/v1\/object\/public\/|data:image\/(jpeg|png|webp);base64,|blob:https:\/\/roartransfer\.com\/)/.test(u) ? u.replace(/["'()\\\s<>]/g, function (c) { return encodeURIComponent(c) }) : '' }
-  function coverStyle(id) { var h = hue(id); return 'background:radial-gradient(120% 90% at 80% 10%,hsl(' + ((h + 40) % 360) + ',70%,45%) 0%,transparent 55%),linear-gradient(160deg,hsl(' + h + ',55%,22%),hsl(' + ((h + 320) % 360) + ',70%,30%))' }
+  function coverStyle(id) { var h = hue(id); if (document.documentElement.getAttribute('data-look') === 'rt') return 'background:radial-gradient(110% 90% at 85% 5%,hsla(' + ((h % 40) + 350) % 360 + ',85%,52%,.55) 0%,transparent 55%),linear-gradient(160deg,hsl(' + h + ',8%,26%),hsl(' + h + ',10%,11%))'; return 'background:radial-gradient(120% 90% at 80% 10%,hsl(' + ((h + 40) % 360) + ',70%,45%) 0%,transparent 55%),linear-gradient(160deg,hsl(' + h + ',55%,22%),hsl(' + ((h + 320) % 360) + ',70%,30%))' }
   function lens(g) { var on = $('button.on', g), l = $('.lens', g); if (on && l) { l.style.left = on.offsetLeft + 'px'; l.style.width = on.offsetWidth + 'px' } }
 
   // ---- the shared window ----
@@ -400,6 +416,8 @@
     } })
   }
   function setTop(crumbs) {
+    var tb = $('#rt-tabs'); if (tb) tb.hidden = !session || !!share
+    proCheck()
     $('#crumbs').innerHTML = (crumbs || []).map(function (c, i) { return '<span class="sep">/</span><span>' + esc(c) + '</span>' }).join('')
     var r = $('#right')
     if (share) {
@@ -706,7 +724,22 @@
       }
     })
   }
+  // RoarTransfer Pro (Alex, 1 Dec): Studio projects are made by Pro accounts (and admins); people invited to one reach it without Pro.
+  // The database says the same (roarme supabase/studio-pro.sql). MyDrive and MyBrand in the tab bar show for Pro, as on RoarTransfer.
+  var isPro = null, proAsked = null
+  function proCheck() {
+    if (!session) { isPro = null; proAsked = null; return Promise.resolve(false) }
+    if (proAsked && proAsked.uid === session.user.id) return proAsked.p
+    var p = sb.rpc('roar_transfer_pro_me').then(function (r) { isPro = r.data === true; $$('#rt-tabs [data-pro]').forEach(function (a) { a.hidden = !isPro }); return isPro }, function () { return false })
+    proAsked = { uid: session.user.id, p: p }
+    return p
+  }
+  function proNeed() {
+    modal('<div class="spread"><span></span><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="pro-need"><span class="pn-ic">' + ic('music') + '</span><h2>Studio is part of <b>Pro</b></h2><p>Make projects, upload every version, collect notes and deliver the finals in one link. Projects people share with you stay open to you without Pro.</p><div class="row"><button type="button" class="btn" data-x>Not now</button><a class="btn main" href="../pricing/">See Pro</a></div></div>')
+  }
   function newProject() {
+    if (isPro === false) return proNeed()
+    if (isPro === null) return proCheck().then(function (ok) { if (ok) newProject(); else proNeed() })
     modal('<div class="spread"><h2>New project</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="npf" style="display:grid;gap:14px"><div class="field"><label for="np-t">Title</label><input class="in" id="np-t" maxlength="120" placeholder="Night Ferry (single)"></div><div class="field"><label for="np-a">Artist</label><input class="in" id="np-a" maxlength="120" placeholder="Who it is for"></div><p class="err" id="np-e" hidden></p><div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Create</button></div></form>', function (c) {
       $('#npf', c).onsubmit = function (e) {
         e.preventDefault()
@@ -2880,7 +2913,7 @@
         row('Shared with me', 'Someone adds you to a project', sw('pf-s', pf.notify_shared)) +
         row('Once a day', 'One email a day instead of a few minutes after', sw('pf-d', pf.digest)) + '</section>' +
         '<section class="scard glass"><h2>Look</h2>' + row('Theme', 'Kept on this device', '<div class="lens-group" id="st-theme"><span class="lens"></span><button data-t="dark">Dark</button><button data-t="light">Light</button><button data-t="system">System</button></div>') +
-        '<div class="field"><label>Background</label><div class="bgpick" id="st-bg">' + BGS.map(function (b) { return '<button type="button" data-b="' + b.id + '" style="' + (b.id === 'none' ? '' : "background-image:url('" + (b.id === 'desk' ? 'bg.webp' : 'bg-' + b.id + '-s.webp') + "')") + '"><span>' + b.name + '</span></button>' }).join('') + '</div></div></section>' +
+        '<div class="field"><label>Background</label><div class="bgpick" id="st-bg">' + BGS.map(function (b) { return '<button type="button" data-b="' + b.id + '" style="' + (b.id === 'none' ? '' : "background-image:url('" + (b.id === 'rt' ? '../stills/salon.webp' : b.id === 'desk' ? 'bg.webp' : 'bg-' + b.id + '-s.webp') + "')") + '"><span>' + b.name + '</span></button>' }).join('') + '</div></div></section>' +
         '<section class="scard glass"><h2>Uploads</h2>' + row('Upload naming', 'Ask for a title before a new file, and a name before a new version', sw('pf-u', pf.upload_naming)) + '</section>' +
         '<section class="scard glass"><h2>Account</h2><p class="muted">Your name, picture, password and two-step verification live in your Roar account, the same for every Roar app.</p><div class="row"><a class="btn" href="https://themadlions.com/account/" target="_blank" rel="noopener">' + ic('out') + ' Open my Roar account</a><button class="btn" id="st-out">' + ic('back') + ' Sign out</button></div></section>' +
         '</div>'
@@ -2896,7 +2929,7 @@
       $('#st-role').value = st.invite_role || 'commenter'
       var thg = $('#st-theme'), th = store.get('rs-theme') || 'dark'
       $$('button', thg).forEach(function (b) { b.classList.toggle('on', b.dataset.t === th) }); setTimeout(function () { lens(thg) }, 30)
-      var bgg = $('#st-bg'), bnow = store.get('rs-bg') || 'waves'
+      var bgg = $('#st-bg'), bnow = store.get('rs-bg') || 'rt'
       $$('button', bgg).forEach(function (b) { b.classList.toggle('on', b.dataset.b === bnow) })
       bgg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-bg', b.dataset.b); $$('button', bgg).forEach(function (x) { x.classList.toggle('on', x === b) }); wearBg() }
       thg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-theme', b.dataset.t); $$('button', thg).forEach(function (x) { x.classList.toggle('on', x === b) }); lens(thg); wearTheme() }
@@ -3158,8 +3191,8 @@
   }
 
   function shareBox(c, track, finals, pl) {
-    // the links people get carry RoarTransfer Studio's own address (Cloudflare sends studio.roartransfer.com to this page)
-    var base = location.hostname === 'roartransfer.com' ? 'https://studio.roartransfer.com/' : location.origin + location.pathname
+    // the links people get carry RoarTransfer's address since 1 Dec (studio.roartransfer.com still sends older ones here)
+    var base = location.hostname === 'roartransfer.com' ? 'https://roartransfer.com/studio/' : location.origin + location.pathname
     modal('<div class="spread"><h2>Share ' + (finals ? 'the Finals' : track ? '“' + esc(track.title) + '”' : 'the project') + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div>' +
       '<p class="muted" style="margin:0">' + (finals ? 'One link to the final files of “' + esc(c.project.title) + '”. Anyone with it can look, listen and download, without an account. Files you make final later show up in it too.' : 'Anyone with the link can listen in the browser, without an account.') + '</p>' +
       '<div class="opts"' + (finals ? ' hidden' : '') + '><div class="opt"><span>Comments<small>They can leave notes on the waveform</small></span><button type="button" class="sw" id="s-c" aria-pressed="true" aria-label="Comments"></button></div>' +
