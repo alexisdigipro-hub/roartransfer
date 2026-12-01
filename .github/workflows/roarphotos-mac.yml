@@ -8,6 +8,9 @@ on:
       - 'roarphotos-mac/**'
       - '.github/workflows/roarphotos-mac.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-latest
@@ -35,3 +38,12 @@ jobs:
           name: RoarPhotos-mac
           path: roarphotos-mac/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
+      - name: Publish the download for the Lab (themadlions.com/lab/roarphotos/)
+        working-directory: roarphotos-mac/src-tauri/target/universal-apple-darwin/release/bundle/dmg
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp *.dmg RoarPhotos.dmg
+          gh release view roarphotos -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create roarphotos -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "RoarPhotos for Mac" --notes "RoarPhotos, the offline photo and video library for the Mac. Universal (Apple silicon and Intel)."
+          gh release upload roarphotos RoarPhotos.dmg -R "$GITHUB_REPOSITORY" --clobber
