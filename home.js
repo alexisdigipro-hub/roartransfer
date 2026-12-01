@@ -12,6 +12,7 @@
   // Pro (Alex, 26 Oct): the shorter, the bigger: 1 day 50 GB, 3 days 40, 7 days 30, 30 days 20 (roartransfer-r2 PRO_GB)
   var PRO_GB = { 1: 50, 3: 40, 7: 30, 30: 20 }
   var isProNow = function () { return !!user && !!pro }
+  var wantBrand = false // the page was opened on #brand (the Studio's tab bar links there): go there once Pro is known
   var wantDrive = false // the page was opened on #drive: go there once Pro or admin is known
   var lim = function () { return limG() * GB }
   var limG = function () { return !user ? 1 : isProNow() ? PRO_GB[DAYS] || 20 : DAYS === 1 ? 5 : DAYS === 7 ? 1 : 3 }
@@ -799,6 +800,7 @@
     var h = (location.hash || '').slice(1)
     tab = 'send'; sendView = busy ? 'v-up' : 'v-pick'
     wantDrive = h === 'drive'
+    wantBrand = h === 'brand'
     go(h === 'mine' || h === 'drive' ? 'mine' : 'send')
     loadPro()
     loadMails()
@@ -1505,7 +1507,7 @@
   // it is there, only plainer"): the projects one is in, their folders and files (each file's newest version); a file
   // previews here and can be sent by link or email, downloaded, or opened in the Studio. Read straight from the
   // roarstudio_* tables (the Studio's own rules decide what one sees); addresses and links come from its function. ----
-  var STU = 'https://studio.roartransfer.com/'
+  var STU = 'https://roartransfer.com/studio/'
   var stu = { p: null, f: [], t: [], v: {}, at: 0, busy: false }
   var DV_STU = '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'
   function loadStudio(force) {
@@ -3013,7 +3015,7 @@
   }
   var proMe = null
   function loadPro() {
-    bridge({ action: 'pro' }).then(function (d) { pro = d && d.pro && viewAs !== 'free' ? d : null; if (pro && !pro.slug) proEd = true; paintPro(); paintDrive(null); paintBrandPage(); wearOwn(); if (drive && mine) paintMine(); if (wantDrive && tab === 'mine' && driveOk()) { wantDrive = false; go('drive') } }).catch(function () { pro = null; paintPro() })
+    bridge({ action: 'pro' }).then(function (d) { pro = d && d.pro && viewAs !== 'free' ? d : null; if (pro && !pro.slug) proEd = true; paintPro(); paintDrive(null); paintBrandPage(); wearOwn(); if (drive && mine) paintMine(); if (wantDrive && tab === 'mine' && driveOk()) { wantDrive = false; go('drive') } if (wantBrand && tab === 'send' && brandOk()) { wantBrand = false; go('brand') } }).catch(function () { pro = null; paintPro() })
     proCall({ action: 'me' }).then(function (d) { proMe = viewAs === 'free' ? null : viewAs === 'pro' ? Object.assign({}, d, { admin: false }) : d; paintPro(); wearOwn(); paintBrandPage() }).catch(function () {})
   }
   function paintPro() {

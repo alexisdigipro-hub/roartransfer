@@ -28,9 +28,9 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 .top .more { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.92); color: #16181c; font-size: 13px; font-weight: 700; text-decoration: none; transition: background .2s; }
 .top .more:hover { background: #fff; }
 /* the way to RoarTransfer Studio (Alex, 7 Nov): a purple glass pill next to About Us */
-.top .more.studio { gap: 7px; padding: 0 12px 0 6px; color: #fff; background: linear-gradient(135deg, rgba(139,92,246,.55), rgba(76,29,149,.5)); border: 1px solid rgba(196,181,253,.45); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px) }
-.top .more.studio:hover { background: linear-gradient(135deg, rgba(167,139,250,.65), rgba(109,40,217,.6)) }
-.top .more.studio i { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: conic-gradient(from 210deg, #a78bfa, #6d28d9, #3b0764, #7c3aed, #a78bfa) }
+.top .more.studio { gap: 7px; padding: 0 12px 0 6px; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px) }
+.top .more.studio:hover { background: rgba(255,255,255,.14) }
+.top .more.studio i { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: linear-gradient(180deg, #ff3b2f, #d40000) }
 .top .more.studio em { font-style: normal; font-weight: 600; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; opacity: .75 }
 @media (max-width: 640px) { .top .more.studio em { display: none } }
 a { color: inherit; }
@@ -1076,8 +1076,9 @@ html.branded .sw.on i { background: var(--red); box-shadow: 0 0 12px rgba(var(--
 @media (max-width: 560px) { .tabs { gap: 2px; padding: 3px; } .tabs button { padding: 8px 10px; font-size: 13px; } }
 /* Studio Delivery as a tab of the bar (Alex, 28 Nov): a link drawn as the other tabs, with the Studio's violet;
    while the bar shows, the Studio pill at the top steps aside */
-.tabs a.tab-studio { flex: none; padding: 9px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 650; color: #c4b5fd; text-decoration: none; white-space: nowrap; transition: background .2s, color .2s; }
-.tabs a.tab-studio:hover { color: #ddd6fe; background: rgba(139,92,246,.16); }
+.tabs a.tab-studio { flex: none; padding: 9px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 650; color: var(--muted); text-decoration: none; white-space: nowrap; transition: background .2s, color .2s; }
+.tabs a.tab-studio:hover { color: var(--text); }
+.tabs a.tab-studio:active { transform: scale(.93); }
 body:has(#tabs:not([hidden])) .top .more.studio { display: none; }
 @media (max-width: 560px) { .tabs a.tab-studio { padding: 8px 10px; font-size: 13px; } .tabs a.tab-studio span { display: none; } }
 @media (max-width: 560px) { .tabs { gap: 1px; padding: 3px; margin-left: 10px; margin-right: 10px; max-width: calc(100% - 20px); } .tabs button, .tabs a.tab-studio { padding: 8px 8px; font-size: 12.5px; } }
