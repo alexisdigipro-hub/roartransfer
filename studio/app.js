@@ -979,9 +979,16 @@
         return '<div class="trk glass k-' + k + '" data-t="' + t.id + '">' + lead + '<div class="nm"><b>' + esc(t.title) + '</b><span>' + esc(vname(v)) + ' · ' + n + ' version' + (n === 1 ? '' : 's') + (notes ? ' · ' + notes + ' open note' + (notes === 1 ? '' : 's') : '') + '</span></div>' + mid + heart + '<span class="cnt">' + (hasFinal ? '<span class="chip fin">Final</span>' : v.approved_at ? '<span class="chip ok">Approved</span>' : notes ? '<span class="chip warn">In review</span>' : '<span class="chip">New</span>') + '</span><span class="t">' + (k === 'image' || k === 'file' ? size(v.size) : mmss(v.duration)) + '</span></div>'
     }
     fixCover(pr, function (u) { var el = $('#pcover'); if (el) el.style.background = "#000 url('" + u + "') center/cover" })
+    // List or icons, with a size slider as a Finder window (Alex, 2 Dec: "as icons and as a list, and bigger or smaller as in macOS")
+    var fvMode = store.get('rs-fview') === 'icons' ? 'icons' : 'list', fvSize = function (m) { var n = parseInt(store.get('rs-fsize-' + m), 10); return n >= 0 && n <= 100 ? n : (m === 'icons' ? 30 : 17) }
+    var fvVar = function (m, n) { return m === 'icons' ? '--fv-tile:' + Math.round(110 + n * 2.4) + 'px' : '--fv-th:' + Math.round(44 + n * 1.2) + 'px' }
+    var fvCtl = here.length ? '<div class="fview"><div class="lens-group vmode" id="fvm"><span class="lens"></span>' +
+      '<button data-m="list" aria-label="List" title="List"' + (fvMode === 'list' ? ' class="on"' : '') + '><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7 5.5h9M7 10h9M7 14.5h9"/><circle cx="3.6" cy="5.5" r=".9" fill="currentColor" stroke="none"/><circle cx="3.6" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="3.6" cy="14.5" r=".9" fill="currentColor" stroke="none"/></svg></button>' +
+      '<button data-m="icons" aria-label="Icons" title="Icons"' + (fvMode === 'icons' ? ' class="on"' : '') + '><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="3" width="5.6" height="5.6" rx="1.4"/><rect x="11.4" y="3" width="5.6" height="5.6" rx="1.4"/><rect x="3" y="11.4" width="5.6" height="5.6" rx="1.4"/><rect x="11.4" y="11.4" width="5.6" height="5.6" rx="1.4"/></svg></button></div>' +
+      '<label class="fv-size" title="Size"><svg viewBox="0 0 20 20" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="3"/></svg><input type="range" id="fvs" min="0" max="100" step="1" value="' + fvSize(fvMode) + '" aria-label="Size"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3.5"/></svg></label></div>' : ''
     view.innerHTML = brandBanner() + '<div class="head">' + head + '<div class="tools">' + tools + '</div></div>' + extra +
-      (kinds.length > 1 ? '<div class="lens-group ktabs" id="ktabs"><span class="lens"></span><button data-k="all"' + (kindTab === 'all' ? ' class="on"' : '') + '>All <small>' + here.length + '</small></button>' + kinds.map(function (k) { return '<button data-k="' + k + '"' + (kindTab === k ? ' class="on"' : '') + '><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + ' <small>' + counts[k] + '</small></button>' }).join('') + '</div>' : '') +
-      pickBar + '<div class="tracks" id="tracks">' + (function () {
+      '<div class="fv-row">' + (kinds.length > 1 ? '<div class="lens-group ktabs" id="ktabs"><span class="lens"></span><button data-k="all"' + (kindTab === 'all' ? ' class="on"' : '') + '>All <small>' + here.length + '</small></button>' + kinds.map(function (k) { return '<button data-k="' + k + '"' + (kindTab === k ? ' class="on"' : '') + '><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + ' <small>' + counts[k] + '</small></button>' }).join('') + '</div>' : '<span></span>') + fvCtl + '</div>' +
+      pickBar + '<div class="tracks fv-' + fvMode + '" id="tracks" style="' + fvVar(fvMode, fvSize(fvMode)) + '">' + (function () {
         // in All, the files go in groups by kind, each under its own line
         var order = kindTab === 'all' && kinds.length > 1 ? kinds : [null]
         return order.map(function (k) {
@@ -991,6 +998,21 @@
       })() + '</div>' +
       (edit && !share ? '<label class="drop" id="drop"><input type="file" id="files" multiple hidden><span class="ico" style="width:50px;height:50px">' + ic('up') + '</span><b>' + (here.length ? 'Drop more files here' : folder ? 'Drop files into this folder' : 'Drop your first files here') + '</b><span>Audio, video, pictures, MIDI or any other file, up to 20 GB each. Each file gets its own page, with versions and notes.</span></label><div class="ups" id="ups"></div>'
         : (!here.length ? '<div class="empty glass"><h2>Nothing here yet</h2><p>When someone uploads a file it shows up here.</p></div>' : ''))
+    var fvm = $('#fvm'), fvs = $('#fvs'), trk0 = $('#tracks')
+    if (fvm && fvs && trk0) {
+      setTimeout(function () { lens(fvm) }, 30)
+      var fvFill = function () { fvs.style.setProperty('--p', fvs.value + '%') }; fvFill()
+      fvm.onclick = function (e) {
+        var bt = e.target.closest('button'); if (!bt || bt.dataset.m === fvMode) return
+        fvMode = bt.dataset.m; store.set('rs-fview', fvMode)
+        $$('button', fvm).forEach(function (x) { x.classList.toggle('on', x === bt) }); lens(fvm)
+        trk0.className = 'tracks fv-' + fvMode + ' fv-swap'; trk0.setAttribute('style', fvVar(fvMode, fvSize(fvMode))); fvs.value = fvSize(fvMode); fvFill()
+        setTimeout(function () { trk0.classList.remove('fv-swap') }, 320)
+        if (fvMode === 'list') $$('canvas[data-wave]').forEach(function (cv) { var v = c.versions.filter(function (x) { return x.id === cv.dataset.wave })[0]; drawMini(cv, v && v.peaks) })
+      }
+      fvs.oninput = function () { trk0.setAttribute('style', fvVar(fvMode, +fvs.value)); fvFill() }
+      fvs.onchange = function () { store.set('rs-fsize-' + fvMode, String(fvs.value)) }
+    }
     $$('canvas[data-wave]').forEach(function (cv) { var v = c.versions.filter(function (x) { return x.id === cv.dataset.wave })[0]; drawMini(cv, v && v.peaks) })
     $$('.trk').forEach(function (r) { r.onclick = function (e) { if (e.target.closest('[data-play]') || r.dataset.lp) return; go('#t/' + r.dataset.t) } })
     if (!share && edit) $$('.trk[data-t]').forEach(function (r) {
@@ -1145,14 +1167,24 @@
     files = files.filter(Boolean)
     if (!files.length) return
     if (!(me && me.prefs && me.prefs.upload_naming)) { files.forEach(function (f) { uploadFile(f, opt) }); return }
-    var ver = !!opt.track
+    var ver = !!opt.track, unUrls = [], unFree = function () { setTimeout(function () { unUrls.forEach(function (u) { try { URL.revokeObjectURL(u) } catch (x) {} }); unUrls = [] }, 500) }
     modal('<div class="spread"><h2>' + (ver ? 'Name this version' : 'Name ' + (files.length === 1 ? 'the file' : 'the files')) + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="un" style="display:grid;gap:12px">' +
-      files.map(function (f, i) { return '<div class="field"><label for="un-' + i + '">' + esc(f.name) + ' · ' + size(f.size) + '</label><input class="in" id="un-' + i + '" maxlength="' + (ver ? 80 : 200) + '" value="' + esc(ver ? '' : f.name.replace(/\.[a-z0-9]{2,5}$/i, '')) + '" placeholder="' + (ver ? 'For example: cut 2, final, master' : 'Title') + '"></div>' }).join('') +
+      files.map(function (f, i) {
+        // what the file is, beside its name (Alex, 2 Dec: "a picture preview, to know what I am naming"): the picture itself,
+        // a frame of the video, or the kind's sign; read from the file on the device, nothing is uploaded for it
+        var k = kindOf({ mime: f.type, file_name: f.name }), u = ''
+        if (k === 'image' || k === 'video') { try { u = URL.createObjectURL(f); unUrls.push(u) } catch (x) {} }
+        var pv = u && k === 'image' ? '<img src="' + u + '" alt="" decoding="async">' : u ? '<video src="' + u + '#t=0.5" muted playsinline preload="metadata"></video><i>' + ic('play') + '</i>' : '<i>' + ic(k === 'audio' ? 'music' : k === 'video' ? 'film' : k === 'image' ? 'image' : 'file') + '</i>'
+        return '<div class="un-row"><span class="un-pv k-' + k + '">' + pv + '</span><div class="field"><label for="un-' + i + '">' + esc(f.name) + ' · ' + size(f.size) + '</label><input class="in" id="un-' + i + '" maxlength="' + (ver ? 80 : 200) + '" value="' + esc(ver ? '' : f.name.replace(/\.[a-z0-9]{2,5}$/i, '')) + '" placeholder="' + (ver ? 'For example: cut 2, final, master' : 'Title') + '"></div></div>'
+      }).join('') +
       '<div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Upload</button></div></form>', function (m) {
+      $$('[data-x]', m).forEach(function (x) { x.addEventListener('click', unFree) })
+      // a picture that cannot be shown (a RAW, a HEIC on some browsers) gives way to the kind's sign
+      $$('.un-pv img, .un-pv video', m).forEach(function (el) { el.onerror = function () { var p = el.parentNode; p.innerHTML = '<i>' + ic(el.tagName === 'IMG' ? 'image' : 'film') + '</i>' } })
       $('#un', m).onsubmit = function (e) {
         e.preventDefault()
         var vals = files.map(function (f, i) { return $('#un-' + i, m).value.trim() })
-        close()
+        close(); unFree()
         files.forEach(function (f, i) { uploadFile(f, Object.assign({}, opt, ver ? { label: vals[i] } : { title: vals[i] || null })) })
       }
     })
