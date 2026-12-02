@@ -2115,11 +2115,6 @@
     // download; any of them can be downloaded alone, a chosen few, or all as one .zip
     function stemExt(st) { try { return (decodeURIComponent(new URL(st.url).pathname).match(/\.[a-z0-9]{2,5}$/i) || [''])[0].toLowerCase() } catch (e) { return '' } }
     function stemPlays(st) { var e = stemExt(st), m = String(st.mime || ''); return !/mid/.test(m) && !/^\.(mid|midi|kar)$/.test(e) && (/^audio\//.test(m) || /^\.(wav|wave|aif|aiff|flac|mp3|m4a|aac|ogg|opus)$/.test(e)) }
-    function saveUrl(url, name) {
-      return fetch(url, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('Could not download (' + r.status + ')'); return r.blob() }).then(function (b) {
-        var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u) }, 4000)
-      }).catch(function (e) { toast(e.message) })
-    }
     function paintStems() {
       var pn = $('#stemp'), x = curV(), all = stemSt.list || [], ed = edit && !share
       var list = stemSt.play = all.filter(stemPlays), other = all.filter(function (st) { return !stemPlays(st) })
@@ -2770,6 +2765,13 @@
     if (!cr.template && !(cr.rows || []).length) $('#cr-tpl [data-k="music"]', m).click(); else paint()
   }
 
+  // one file from its own address, saved under its name (stems; it lived inside a file's page until 2 Dec, out of zipAll's reach:
+  // Download all with one stem, or where the zip cannot be made, stopped on "saveUrl is not defined")
+  function saveUrl(url, name) {
+    return fetch(url, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('Could not download (' + r.status + ')'); return r.blob() }).then(function (b) {
+      var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u) }, 4000)
+    }).catch(function (e) { toast(e.message) })
+  }
   // Download all as one .zip (Alex, 7 Nov), with RoarTransfer's own zip maker (../zip.js, ../zip-sw.js): where the browser
   // can, the service worker streams it straight to the disk, any size; otherwise made in memory up to 2 GB; past that,
   // one file after the other
