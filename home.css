@@ -1256,3 +1256,14 @@ html.branded .dv-acts3 .dv-new { color: var(--text); box-shadow: inset 0 1px 0 r
   .dv-tile .dv-n { font-size: 10px; padding: 2px 6px; }
   .dv-fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
+/* MyDrive on a computer wears the cards' own glass, as My transfers and MyBrand (Alex, 2 Dec: "everything is see-through, almost nothing reads"): the side and the files are two panes of it; the phone keeps its files straight on the picture */
+@media (min-width: 761px) {
+  .card.wide.is-drive .dv-side, .card.wide.is-drive .dv-main { background: linear-gradient(170deg, rgba(43,48,56,.42), rgba(20,22,26,.5)); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14); -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%); border-radius: 26px; }
+  .card.wide.is-drive .dv-side { padding: 14px; }
+  /* an entrance kept on the card or on .dv (animation fill) shuts their panes' blur off from the picture behind */
+  .card.wide.is-drive, .card.wide.is-drive > .dv { animation: none; transform: none; filter: none; opacity: 1; }
+  html.glassed .card.wide.is-drive .dv-side, html.glassed .card.wide.is-drive .dv-main { background: linear-gradient(170deg, rgba(43,48,56,var(--card-a1)), rgba(20,22,26,var(--card-a2))); }
+}
+/* MyBrand's logo shows whole, in a square (Alex, 2 Dec: "it hides inside") */
+.br-tile.logo { width: 84px; height: 84px; aspect-ratio: 1 / 1; padding: 10px; box-sizing: border-box; }
+.br-tile.logo img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
