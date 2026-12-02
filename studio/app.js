@@ -394,7 +394,7 @@
   function langBtn() { var el = window.RSLang && RSLang.lang === 'el'; return '<button class="langb" id="langb" data-notr title="' + (el ? 'Switch to English' : 'Ελληνικά') + '">' + (el ? 'EN' : 'ΕΛ') + '</button>' }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#langb'); if (b && window.RSLang) RSLang.set(RSLang.lang === 'el' ? 'en' : 'el') })
   function paintMe() {
-    var b = $('#me-btn'); if (!b || !session) return
+    var b = $('#me-btn'); if (!b || !session || b.classList.contains('rt-set')) return
     var name = (me && me.name) || (session.user.email || '').split('@')[0]
     b.style.cssText = me && me.avatar ? "background-image:url('" + String(me.avatar).replace(/'/g, '%27') + "')" : 'background:hsl(' + hue(session.user.id) + ',55%,40%)'
     b.textContent = me && me.avatar ? '' : initials(name)
@@ -417,17 +417,19 @@
   }
   function setTop(crumbs) {
     var tb = $('#rt-tabs'); if (tb) tb.hidden = !session || !!share
+    var rw = $('#rt-who'); if (rw) rw.hidden = !session || !!share
+    langMark()
     proCheck()
     $('#crumbs').innerHTML = (crumbs || []).map(function (c, i) { return '<span class="sep">/</span><span>' + esc(c) + '</span>' }).join('')
     var r = $('#right')
     if (share) {
       var st = share.data && share.data.studio
-      r.innerHTML = langBtn() + (st && (st.logo || st.name) ? '<span class="brand" data-notr>' + (st.logo ? '<img src="' + esc(cssu(st.logo)) + '" alt="">' : '') + (st.name ? '<b>' + esc(st.name) + '</b>' : '') + '</span>' : (session ? '' : '<a class="btn sm" href="./">Sign in</a>'))
+      r.innerHTML = (st && (st.logo || st.name) ? '<span class="brand" data-notr>' + (st.logo ? '<img src="' + esc(cssu(st.logo)) + '" alt="">' : '') + (st.name ? '<b>' + esc(st.name) + '</b>' : '') + '</span>' : (session ? '' : '<a class="btn sm" href="./">Sign in</a>'))
       return
     }
-    if (!session) { r.innerHTML = langBtn() + '<a class="btn sm rtlink about" href="https://themadlions.com/lab/roarstudio/" target="_blank" rel="noopener" title="About RoarTransfer Studio">' + ic('people') + '<span>About</span></a>'; return }
+    if (!session) { r.innerHTML = ''; return }
     var name = (me && me.name) || (session.user.email || '').split('@')[0]
-    r.innerHTML = langBtn() + '<button class="ico srch" id="srch-b" aria-label="Search" title="Search everything (/)">' + ic('loupe') + '</button><button class="ico bell" id="bell" aria-label="Notifications">' + ic('bell') + '<b id="bell-n" hidden></b></button><button class="me" id="me-btn" aria-label="Account" style="' + (me && me.avatar ? "background-image:url('" + esc(me.avatar) + "')" : 'background:hsl(' + hue(session.user.id) + ',55%,40%)') + '">' + (me && me.avatar ? '' : esc(initials(name))) + '</button>'
+    r.innerHTML = '<button class="ico srch" id="srch-b" aria-label="Search" title="Search everything (/)">' + ic('loupe') + '</button><button class="ico bell" id="bell" aria-label="Notifications">' + ic('bell') + '<b id="bell-n" hidden></b></button>'
     $('#me-btn').onclick = function (e) {
       e.stopPropagation()
       var old = $('.menu'); if (old) { old.remove(); return }
@@ -730,10 +732,28 @@
   function proCheck() {
     if (!session) { isPro = null; proAsked = null; return Promise.resolve(false) }
     if (proAsked && proAsked.uid === session.user.id) return proAsked.p
-    var p = sb.rpc('roar_transfer_pro_me').then(function (r) { isPro = r.data === true; $$('#rt-tabs [data-pro]').forEach(function (a) { a.hidden = !isPro }); return isPro }, function () { return false })
+    var p = sb.rpc('roar_transfer_pro_me').then(function (r) { isPro = r.data === true; $$('#rt-tabs [data-pro]').forEach(function (a) { a.hidden = !isPro }); var pb = $('#rt-pro'); if (pb) pb.hidden = !isPro; return isPro }, function () { return false })
     proAsked = { uid: session.user.id, p: p }
+    // Admin in the tab bar for the admin, as on RoarTransfer
+    sb.rpc('roar_is_admin').then(function (r) { $$('#rt-tabs [data-admin]').forEach(function (a) { a.hidden = r.data !== true }) }, function () {})
+    // the Pro's own logo beside the mark when their RoarTransfer wears their brand (RoarTransfer's wearOwn)
+    sb.auth.getSession().then(function (r) {
+      var t = r.data.session && r.data.session.access_token; if (!t) return
+      return fetch(URL_ + '/functions/v1/roartransfer-pro', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'me' }) }).then(function (x) { return x.ok ? x.json() : null }).then(function (d) {
+        var b = d && d.brand, lg = $('#rt-own'); if (!lg) return
+        var on = !!(b && b.logo && b.style && b.style.self && /^https:\/\//.test(b.logo))
+        lg.hidden = !on; if (on && lg.getAttribute('src') !== b.logo) lg.src = b.logo
+      })
+    }).catch(function () {})
     return p
   }
+  // EN | GR as on RoarTransfer: both sites keep the same language
+  function langMark() { var l = window.RSLang && RSLang.lang === 'el' ? 'el' : 'en'; $$('.rt-lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.l === l) }) }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.rt-lang button'); if (!b || !window.RSLang) return
+    try { localStorage.setItem('roartransfer.lang', b.dataset.l) } catch (er) {}
+    if ((RSLang.lang === 'el' ? 'el' : 'en') !== b.dataset.l) RSLang.set(b.dataset.l)
+  })
   function proNeed() {
     modal('<div class="spread"><span></span><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="pro-need"><span class="pn-ic">' + ic('music') + '</span><h2>Studio is part of <b>Pro</b></h2><p>Make projects, upload every version, collect notes and deliver the finals in one link. Projects people share with you stay open to you without Pro.</p><div class="row"><button type="button" class="btn" data-x>Not now</button><a class="btn main" href="../pricing/">See Pro</a></div></div>')
   }

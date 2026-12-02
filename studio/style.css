@@ -1629,25 +1629,55 @@ html[data-look="rt"] .ft-row input { accent-color: #ff6b5f }
    The header always carries RoarTransfer's mark and its tab bar (Studio chosen). The RoarTransfer background (rs-bg 'rt',
    html[data-look="rt"], where everyone starts) wears RoarTransfer itself: one of its stills behind everything under a dark veil,
    its graphite glass, its red that glows and its Jost; the old backgrounds stay as choices in Settings with their purple. */
-.logo.rt-mark { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; font-family: Jost, var(--sans) }
-.logo.rt-mark b { font: 200 24px/1 Jost, var(--sans); letter-spacing: .02em; text-transform: uppercase; color: var(--text); -webkit-text-fill-color: currentColor; background: none }
+/* RoarTransfer's header, its very values (home.css .top, .mark, .end, .who, .lang, .tabs), so the top stays the same
+   between RoarTransfer and Studio (Alex, 2 Dec: "the whole menu changes") */
+.top, html[data-look="rt"] .top, html[data-theme="light"] .top { position: relative; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; padding-top: env(safe-area-inset-top) }
+.top .wrap { max-width: none; height: auto; gap: 12px; padding: 14px clamp(16px, 4vw, 40px) }
+.logo.rt-mark { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; font-family: Jost, var(--sans); flex: none }
+.logo.rt-mark b { font: 200 26px/1 Jost, var(--sans); letter-spacing: .02em; text-transform: uppercase; color: #fff; -webkit-text-fill-color: currentColor; background: none }
 .logo.rt-mark b span { font-weight: 900; letter-spacing: .01em; background: none; -webkit-text-fill-color: currentColor; color: inherit }
-.logo.rt-mark small { font: 300 10px/1 Jost, var(--sans); letter-spacing: .26em; text-transform: uppercase; color: var(--muted); padding-left: 1px }
-.logo.rt-mark small strong { font-weight: 800; color: var(--text) }
-.top .wrap { height: 70px }
-.rt-tabs { display: flex; gap: 4px; padding: 4px; margin: 0 auto 10px; width: max-content; max-width: calc(100% - 32px); border-radius: 999px; background: rgba(16,18,22,.5); border: 1px solid var(--edge); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); overflow-x: auto; scrollbar-width: none }
+.logo.rt-mark small { font: 300 10.5px/1 Jost, var(--sans); letter-spacing: .26em; text-transform: uppercase; color: rgba(255,255,255,.72); padding-left: 1px }
+.logo.rt-mark small strong { font-weight: 800; color: #fff }
+.rt-own { max-height: 40px; max-width: 150px; object-fit: contain; margin-left: 2px; padding-left: 14px; border-left: 1px solid rgba(255,255,255,.16) }
+.rt-own[hidden] { display: none }
+.rt-end { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none }
+.rt-who { display: flex; align-items: center; gap: 8px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.12) }
+.rt-who[hidden] { display: none }
+.rt-pro { flex: none; padding: 2px 8px; margin-left: 4px; border-radius: 999px; font: 400 9.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .12em; color: #1a1205; background: linear-gradient(135deg, #ffd27a, #ff9f43) }
+.rt-pro[hidden] { display: none }
+.rt-set { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--text); background: rgba(255,255,255,.08) }
+.rt-set:hover { background: rgba(255,255,255,.16) }
+.rt-set svg { width: 16px; height: 16px }
+.rt-lang { display: flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.12) }
+.rt-lang button { border: 0; background: transparent; cursor: pointer; padding: 6px 11px; border-radius: 999px; font: 400 11px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .08em; color: rgba(214,220,228,.62); transition: transform .22s, background .2s, color .2s }
+.rt-lang button:active { transform: scale(.93) }
+.rt-lang button.on { background: rgba(255,255,255,.14); color: var(--text) }
+.rt-tabs { display: flex; gap: 4px; padding: 4px; margin: 0 auto 6px; width: max-content; max-width: calc(100% - 32px); border-radius: 999px; background: rgba(16,18,22,.5); border: 1px solid rgba(255,255,255,.12); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); overflow-x: auto; scrollbar-width: none }
+.rt-tabs[hidden] { display: none }
 .rt-tabs::-webkit-scrollbar { display: none }
-.rt-tabs a { flex: none; padding: 9px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 650; color: var(--muted); text-decoration: none; white-space: nowrap; transition: background .2s, color .2s, transform .22s }
+.rt-tabs a { flex: none; padding: 9px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 650; color: rgba(214,220,228,.62); text-decoration: none; white-space: nowrap; transition: background .2s, color .2s, transform .22s }
 .rt-tabs a:hover { color: var(--text) }
-.rt-tabs a:active { transform: scale(.94) }
+.rt-tabs a:active { transform: scale(.93) }
 .rt-tabs a.on { background: rgba(255,255,255,.14); color: var(--text) }
-html[data-theme="light"] .rt-tabs { background: rgba(255,255,255,.6) }
-html[data-theme="light"] .rt-tabs a.on { background: rgba(20,22,25,.08) }
-@media (max-width: 600px) {
-  .top .wrap { height: 60px }
-  .rt-tabs a { padding: 8px 9px !important; font-size: 12.5px !important }
-  .logo.rt-mark b { font-size: 18px } .logo.rt-mark small { font-size: 8px; letter-spacing: .2em }
-  .rt-tabs { gap: 2px; padding: 3px } .rt-tabs a { padding: 8px 10px; font-size: 13px }
+.rt-tabs a[hidden] { display: none }
+/* Studio's own search and notifications, in the page under the tab bar, not in the header */
+.st-tools { display: flex; justify-content: flex-end; padding-top: 8px }
+.st-tools .right { margin-left: auto; display: flex; align-items: center; gap: 8px }
+.st-tools .right:empty { display: none }
+.st-tools:has(.right:empty) { display: none }
+@media (max-width: 560px) { .rt-tabs { gap: 1px; padding: 3px; max-width: calc(100% - 20px) } .rt-tabs a { padding: 8px; font-size: 12.5px } }
+@media (max-width: 480px) {
+  .logo.rt-mark b { font-size: 20px }
+  .top .wrap { gap: 8px }
+  .rt-end { gap: 6px }
+  .rt-who { padding: 3px; gap: 4px } .rt-pro { padding: 2px 6px; font-size: 8.5px; margin-left: 2px }
+  .rt-lang button { padding: 6px 9px }
+  .rt-own { max-height: 30px; max-width: 100px; padding-left: 10px }
+}
+@media (max-width: 370px) {
+  .top .wrap { padding-left: 12px; padding-right: 12px }
+  .logo.rt-mark b { font-size: 17px } .logo.rt-mark small { font-size: 8.5px; letter-spacing: .2em }
+  .rt-lang button { padding: 5px 7px }
 }
 /* the RoarTransfer look */
 html[data-look="rt"] { --red: #d40000; --red-hi: #ff3b2f; --red-soft: rgba(212,0,0,.16); --acc: #d40000; --acc-hi: #ff3b2f; --acc-lo: #8a0000; --cyan: #ff7a70;
@@ -1658,8 +1688,6 @@ html[data-look="rt"] body::after { background: radial-gradient(70% 80% at 50% 40
 html[data-look="rt"][data-theme="light"] body { background: #eceef1 }
 html[data-look="rt"][data-theme="light"] body::before { opacity: .22; filter: grayscale(.3) }
 html[data-look="rt"][data-theme="light"] body::after { background: linear-gradient(180deg, rgba(236,238,241,.7), rgba(236,238,241,.85)) }
-html[data-look="rt"] .top { background: rgba(16,18,22,.55); border-bottom-color: rgba(255,255,255,.08) }
-html[data-look="rt"][data-theme="light"] .top { background: rgba(255,255,255,.6); border-bottom-color: rgba(20,22,25,.08) }
 html[data-look="rt"] .glass { background: linear-gradient(170deg, rgba(43,48,56,.62), rgba(20,22,26,.72)); border-color: rgba(255,255,255,.1) }
 html[data-look="rt"] .btn, html[data-look="rt"] .ico, html[data-look="rt"] .chips button { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.13) }
 html[data-look="rt"] .btn:hover, html[data-look="rt"] .ico:hover { background: rgba(255,255,255,.13) }
