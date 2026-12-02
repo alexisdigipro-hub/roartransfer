@@ -1719,3 +1719,4 @@ html[data-look="rt"] .logo .beta { display: none }
 .pro-need .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 4px }
 html[data-look="rt"] a.btn, html[data-look="rt"] a.btn:visited { color: var(--text) }
 html[data-look="rt"] a.btn.main, html[data-look="rt"] a.btn.main:visited { color: #fff }
+.pro-page { max-width: 560px; margin: 24px auto 0; padding: 34px 22px }

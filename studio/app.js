@@ -688,10 +688,13 @@
     Promise.all([
       sb.from('roarstudio_projects').select('id, title, artist, owner, cover, updated_at, created_at').order('updated_at', { ascending: false }),
       sb.from('roarstudio_tracks').select('id, project_id'),
-      api('usage')
+      api('usage'),
+      proCheck()
     ]).then(function (r) {
       if (r[0].error) { view.innerHTML = errorBox(r[0].error.message); return }
       var ps = projOrder(r[0].data || []), counts = {}
+      // Studio is part of Pro (Alex, 2 Dec): without Pro and with nobody's project shared, the page says so instead
+      if (!ps.length && r[3] === false) { view.innerHTML = '<div class="empty glass pro-need pro-page"><span class="pn-ic">' + ic('music') + '</span><h2>Studio is part of <b>Pro</b></h2><p>Make projects, upload every version, collect notes on the exact second and deliver the finals in one link. Projects people share with you open here without Pro.</p><div class="row"><a class="btn" href="../">Back to RoarTransfer</a><a class="btn main" href="../pricing/">See Pro</a></div></div>'; return }
       ;(r[1].data || []).forEach(function (t) { counts[t.project_id] = (counts[t.project_id] || 0) + 1 })
       view.innerHTML = '<div class="head"><div><h1>Projects</h1><div class="sub">' + ps.length + ' project' + (ps.length === 1 ? '' : 's') + (r[2] && r[2].bytes ? ' · ' + size(r[2].bytes) + ' stored' : '') + '</div><p class="pdesc">Your workspace for sound, video and pictures: upload every version, collect notes on the exact second or spot, approve, and deliver the finals in one link.</p></div><div class="tools">' + (ps.length ? '<div class="lens-group vmode" id="vmode"><span class="lens"></span><button data-m="big" aria-label="Big tiles" title="Big tiles">' + ic('big') + '</button><button data-m="small" aria-label="Small tiles" title="Small tiles">' + ic('small') + '</button><button data-m="list" aria-label="List" title="List">' + ic('rows') + '</button></div>' : '') + '<button class="btn main" id="np">' + ic('plus') + ' New project</button></div></div>' +
         (ps.length ? '<div class="grid g-' + (store.get('rs-view') || 'big') + '" id="pgrid">' + ps.map(function (p) {
