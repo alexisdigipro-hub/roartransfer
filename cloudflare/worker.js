@@ -43,7 +43,8 @@ export default {
     if (pic) {
       const r = await fetch(`${FN}?og=1&t=${pic[1]}`, { cf: { cacheTtl: 3600, cacheEverything: true } })
       if (!r.ok) return Response.redirect(`${SITE}/og.jpg`, 302)
-      return new Response(r.body, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600' } })
+      // with the safety headers as every other answer (security check, 2 Dec): the picture's bytes come from an uploader
+      return guard(new Response(r.body, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600', 'Content-Security-Policy': "default-src 'none'" } }))
     }
     const m = url.pathname.match(/^\/([A-Za-z0-9]{6,32})\/?$/)
     const page = await fetch(req)

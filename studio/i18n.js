@@ -72,7 +72,7 @@
     'This track has no versions yet.': 'Αυτό το αρχείο δεν έχει ακόμα εκδοχές.', 'This track is no longer here.': 'Αυτό το αρχείο δεν υπάρχει πια εδώ.',
     'This file could not be played in the browser. Download it instead.': 'Αυτό το αρχείο δεν παίζει στον browser. Κατέβασέ το.', 'This picture cannot be opened here. Try a JPG or PNG.': 'Η φωτογραφία δεν ανοίγει εδώ. Δοκίμασε JPG ή PNG.',
     // notes
-    'Notes': 'Σημειώσεις', 'Notepad': 'Σημειωματάριο', 'Stills': 'Καρέ', 'Post': 'Αποστολή', 'Reply': 'Απάντηση', 'Search notes': 'Αναζήτηση', 'Open': 'Ανοιχτές', 'Mine': 'Δικές μου',
+    'Notes': 'Σημειώσεις', 'Notepad': 'Σημειωματάριο', 'Stills': 'Καρέ', 'Post': 'Αποστολή', 'Reply': 'Απάντηση', 'Search notes': 'Αναζήτηση', 'No connection': 'Χωρίς σύνδεση', 'Check your internet and try again.': 'Έλεγξε το internet σου και δοκίμασε ξανά.', 'Search': 'Αναζήτηση', 'Search everything (/)': 'Αναζήτηση παντού (/)', 'Mine': 'Δικές μου',
     'No notes on this version yet. Play it, pause where something needs work and write below.': 'Καμία σημείωση ακόμα. Παίξ’ το, σταμάτα εκεί που θέλει δουλειά και γράψε από κάτω.',
     'No notes on this version yet.': 'Καμία σημείωση ακόμα.', 'No notes match.': 'Καμία σημείωση δεν ταιριάζει.', 'at': 'στο',
     'A note over a stretch': 'Σημείωση σε διάστημα', 'A note over a stretch: press at the start, press again at the end (or Shift and drag on the waveform)': 'Σημείωση σε διάστημα: πάτα στην αρχή και ξανά στο τέλος (ή Shift και σύρε στην κυματομορφή)',
@@ -143,6 +143,7 @@
     [/^(Audio|Video|Picture|Pictures) · (.+)$/, function (m, k, r) { return KW[k] + ' · ' + r }],
     [/^(Audio|Video|Pictures) ([\d.]+ [KMGT]?B)$/, function (m, k, r) { return KW[k] + ' ' + r }],
     [/^(.+) \(you\)$/, function (m, a) { return a + ' (εσύ)' }],
+    [/^Edit (.+)$/, function (m, a) { return 'Επεξεργασία: ' + a }],
     [/^peak (.+)$/, function (m, a) { return 'peak ' + a }],
     [/^(·\s)?(.+), just now$/, function (m, d, a) { return (d || '') + a + ', μόλις τώρα' }],
     [/^(·\s)?(.+), (\d+) min ago$/, function (m, d, a, n) { return (d || '') + a + ', πριν ' + n + ' λεπτά' }],
@@ -221,6 +222,8 @@
   }
   function fixText(n) {
     var p = n.parentElement; if (!p || p.closest(SKIP) && !p.closest('.notr-ok')) { if (!(p && p.closest && p.closest('h1') && EL[n.nodeValue.trim()])) return }
+    // the same English word, another Greek one by where it stands: Open on the notes' filter is the open notes, elsewhere the verb
+    if (n.nodeValue.trim() === 'Open' && p.closest('.chips')) { n.nodeValue = n.nodeValue.replace('Open', 'Ανοιχτές'); return }
     var v = tr(n.nodeValue); if (v != null && v !== n.nodeValue) n.nodeValue = v
   }
   function fixAttrs(el) {

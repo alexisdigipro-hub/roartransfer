@@ -9,7 +9,13 @@
      Database: supabase/studio.sql in roarme. Signs in with the Roar account, the same session as RoarTransfer. -->
 <meta name="description" content="RoarTransfer Studio: review and delivery for music, video, advertising and every creative team. Upload every version, get notes on the exact second or frame, approve, and deliver the finals in one link. By The Mad Lions.">
 <meta name="theme-color" content="#16181c">
+<link rel="canonical" href="https://roartransfer.com/studio/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RoarTransfer">
 <meta property="og:title" content="RoarTransfer Studio">
+<meta property="og:url" content="https://roartransfer.com/studio/">
+<meta property="og:image" content="https://roartransfer.com/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:description" content="Review and delivery for music, video, advertising and every creative team. Notes on the exact second or frame, approvals, one link for the client.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
@@ -22,7 +28,7 @@
   <header class="top">
     <div class="wrap">
       <!-- RoarTransfer's own header (Alex, 1-2 Dec: Studio is part of RoarTransfer, the top must not change between them) -->
-      <button class="logo rt-mark" id="home" aria-label="RoarTransfer Studio home" data-notr><b>Roar<span>Transfer</span></b><small>By The<strong>Mad</strong>Lions</small></button>
+      <button class="logo rt-mark" id="home" aria-label="RoarTransfer By TheMadLions, Studio home" data-notr><b>Roar<span>Transfer</span></b> <small>By The<strong>Mad</strong>Lions</small></button>
       <img class="rt-own" id="rt-own" alt="" hidden>
       <div class="crumbs" id="crumbs"></div>
       <div class="rt-end">
@@ -49,8 +55,8 @@
 <script src="../supabase-2.45.4.js"></script>
 <script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>')</script>
 <script src="../zip.js?v=3"></script>
-<script>/* Greek only for who reads Greek (Alex, 8 Nov: a lighter page): i18n.js loads only then */(function () { var l = 'en'; try { l = localStorage.getItem('rs-lang') || localStorage.getItem('roartransfer.lang') || ((navigator.language || '').toLowerCase().indexOf('el') === 0 ? 'el' : 'en') } catch (e) {} if (l === 'el') document.write('<script src="i18n.js?v=202612021800"><\/script>'); else window.RSLang = { lang: 'en', set: function (x) { try { localStorage.setItem('rs-lang', x) } catch (e) {} location.reload() }, tr: function (t) { return t } } })()</script>
+<script>/* Greek only for who reads Greek (Alex, 8 Nov: a lighter page): i18n.js loads only then */(function () { var l = 'en'; try { l = localStorage.getItem('rs-lang') || localStorage.getItem('roartransfer.lang') || ((navigator.language || '').toLowerCase().indexOf('el') === 0 ? 'el' : 'en') } catch (e) {} if (l === 'el') document.write('<script src="i18n.js?v=202612030100"><\/script>'); else window.RSLang = { lang: 'en', set: function (x) { try { localStorage.setItem('rs-lang', x) } catch (e) {} location.reload() }, tr: function (t) { return t } } })()</script>
 <script src="audio.js?v=202611301200"></script>
-<script src="app.js?v=202612022100"></script>
+<script src="app.js?v=202612030100"></script>
 </body>
 </html>

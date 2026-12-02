@@ -119,7 +119,9 @@
   function ago(t) { var s = (Date.now() - new Date(t)) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : s < 604800 ? Math.floor(s / 86400) + ' d ago' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }
   function hue(id) { var h = 0; id = String(id || ''); for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 360; return h }
   function initials(n) { n = String(n || '?').trim(); var p = n.split(/\s+/); return ((p[0] || '?')[0] + (p[1] ? p[1][0] : '')).toUpperCase() }
-  function avatar(name, url, id) { return '<span class="av" style="' + (url ? "background-image:url('" + esc(url) + "')" : 'background:hsl(' + hue(id || name) + ',55%,42%)') + '">' + (url ? '' : esc(initials(name))) + '</span>' }
+  // the picture's address goes through cssu(), as covers and logos do: escaped only as HTML, a quote in it closed the CSS
+  // string, so a member's own avatar address could lay styles over the page for everyone in the project (security check, 2 Dec)
+  function avatar(name, url, id) { url = cssu(url); return '<span class="av" style="' + (url ? "background-image:url('" + url + "')" : 'background:hsl(' + hue(id || name) + ',55%,42%)') + '">' + (url ? '' : esc(initials(name))) + '</span>' }
   function lufsText(v) { return v == null ? '' : (v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + ' LUFS' }
   function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove() }, 2800) }
   // picture addresses from the database go into the page only from our own storage or as inline pictures (security check, 8 Nov)
@@ -1625,9 +1627,10 @@
     function containRect(w, h, ar) { var cw = w, ch = w / ar; if (ch > h) { ch = h; cw = h * ar } return { x: (w - cw) / 2, y: (h - ch) / 2, w: cw, h: ch } }
     function vAr() { var x = curV(); return vidEl.videoWidth ? vidEl.videoWidth / vidEl.videoHeight : x && x.width && x.height ? x.width / x.height : 16 / 9 }
     function drawSketch(g, sk, r, k) {
-      if (!sk || !sk.length) return
+      if (!Array.isArray(sk) || !sk.length) return
       g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#facc15'; g.lineWidth = Math.max(2, r.w / 200) * (k || 1); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 4 * (k || 1)
       sk.forEach(function (st) {
+        if (!st || !Array.isArray(st.p) || !st.p.length) return // a drawing that is not one (written past the page) never stops the notes from showing
         var P = st.p.map(function (q) { return [r.x + q[0] * r.w, r.y + q[1] * r.h] }), a = P[0], z = P[P.length - 1]
         g.beginPath()
         if (st.t === 'pen') { g.moveTo(a[0], a[1]); P.forEach(function (q) { g.lineTo(q[0], q[1]) }) }
@@ -2115,11 +2118,6 @@
     // download; any of them can be downloaded alone, a chosen few, or all as one .zip
     function stemExt(st) { try { return (decodeURIComponent(new URL(st.url).pathname).match(/\.[a-z0-9]{2,5}$/i) || [''])[0].toLowerCase() } catch (e) { return '' } }
     function stemPlays(st) { var e = stemExt(st), m = String(st.mime || ''); return !/mid/.test(m) && !/^\.(mid|midi|kar)$/.test(e) && (/^audio\//.test(m) || /^\.(wav|wave|aif|aiff|flac|mp3|m4a|aac|ogg|opus)$/.test(e)) }
-    function saveUrl(url, name) {
-      return fetch(url, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('Could not download (' + r.status + ')'); return r.blob() }).then(function (b) {
-        var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u) }, 4000)
-      }).catch(function (e) { toast(e.message) })
-    }
     function paintStems() {
       var pn = $('#stemp'), x = curV(), all = stemSt.list || [], ed = edit && !share
       var list = stemSt.play = all.filter(stemPlays), other = all.filter(function (st) { return !stemPlays(st) })
@@ -2770,6 +2768,13 @@
     if (!cr.template && !(cr.rows || []).length) $('#cr-tpl [data-k="music"]', m).click(); else paint()
   }
 
+  // one file from its own address, saved under its name (stems; it lived inside a file's page until 2 Dec, out of zipAll's reach:
+  // Download all with one stem, or where the zip cannot be made, stopped on "saveUrl is not defined")
+  function saveUrl(url, name) {
+    return fetch(url, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('Could not download (' + r.status + ')'); return r.blob() }).then(function (b) {
+      var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u) }, 4000)
+    }).catch(function (e) { toast(e.message) })
+  }
   // Download all as one .zip (Alex, 7 Nov), with RoarTransfer's own zip maker (../zip.js, ../zip-sw.js): where the browser
   // can, the service worker streams it straight to the disk, any size; otherwise made in memory up to 2 GB; past that,
   // one file after the other
@@ -3403,6 +3408,9 @@
         var start = function () { if (d.kind === 'review' && d.tracks && d.tracks.length === 1 && !location.hash) { location.replace('#t/' + d.tracks[0].id); return } renderShare() }
         if (viewerWm() && !store.get('rs-guest')) { view.innerHTML = ''; prompt1('Your name', 'This studio shows your name on what you watch', '', 'Continue', function (v) { store.set('rs-guest', String(v).trim().slice(0, 60) || 'Guest'); start() }); return }
         start()
+      }).catch(function () {
+        // no connection: say so, with a way to try again (it left an empty page)
+        setTop([]); view.innerHTML = '<div class="empty glass"><h2>No connection</h2><p>Check your internet and try again.</p><button class="btn" onclick="location.reload()">Try again</button></div>'
       })
       return
     }

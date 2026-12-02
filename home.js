@@ -3023,8 +3023,8 @@
       pkH: 'What Pro gives', plFree: 'Free',
       stAdmin: 'Pro, lifetime (you are an admin)', mineSub: 'Everything you sent, from here, RoarMail and your chats. Your links last 1 to 30 days.', stEver: 'Pro, lifetime', stUntil: function (d) { return 'Pro until ' + d },
       pkRx: 'Receive files: your own page, up to 20 GB a file, kept 30 days', pkDl: 'Unlimited downloads',
-      make: 'Make Pro', trial: 'Pro Trial', remove: 'Remove', again: 'Give again', admin: 'Admin · always', ever: 'Lifetime', until: function (d) { return 'Until ' + d },
-      ended: function (d) { return 'Ended ' + d }, mail: 'Email of the account', none: 'No one is Pro yet.',
+      make: 'Make Pro', trial: 'Pro Trial', remove: 'Remove', giveAgain: 'Give again', admin: 'Admin · always', ever: 'Lifetime', until: function (d) { return 'Until ' + d },
+      ended: function (d) { return 'Ended ' + d }, accMail: 'Email of the account', none: 'No one is Pro yet.',
       sure: function (n) { return 'Remove Pro from ' + n + '? Their page stops taking files.' },
       pkGb: 'Up to 50 GB (1 day), 40 GB (3 days), 30 GB (7 days), 20 GB (30 days)', pkDays: 'Links up to 30 days', pkBrand: 'Your name, logo and backgrounds',
       pkEdit: 'Change expiry or password after sending', pkStats: 'Who opened and downloaded, when, from where', pkResume: 'Uploads resume after a lost connection',
@@ -3057,8 +3057,8 @@
       pkH: 'Τι δίνει το Pro', plFree: 'Free',
       stAdmin: 'Pro, lifetime (είσαι διαχειριστής)', mineSub: 'Ό,τι έστειλες, από εδώ, το RoarMail και τις συνομιλίες σου. Τα links σου ισχύουν 1 με 30 μέρες.', stEver: 'Pro, lifetime', stUntil: function (d) { return 'Pro ως ' + d },
       pkRx: 'Λήψη αρχείων: δική σου σελίδα, ως 20 GB το αρχείο, μένουν 30 μέρες', pkDl: 'Απεριόριστα κατεβάσματα',
-      make: 'Κάνε Pro', trial: 'Pro Trial', remove: 'Αφαίρεση', again: 'Δώσε ξανά', admin: 'Διαχειριστής · για πάντα', ever: 'Lifetime', until: function (d) { return 'Ως ' + d },
-      ended: function (d) { return 'Έληξε ' + d }, mail: 'Email του λογαριασμού', none: 'Κανείς δεν είναι Pro ακόμα.',
+      make: 'Κάνε Pro', trial: 'Pro Trial', remove: 'Αφαίρεση', giveAgain: 'Δώσε ξανά', admin: 'Διαχειριστής · για πάντα', ever: 'Lifetime', until: function (d) { return 'Ως ' + d },
+      ended: function (d) { return 'Έληξε ' + d }, accMail: 'Email του λογαριασμού', none: 'Κανείς δεν είναι Pro ακόμα.',
       sure: function (n) { return 'Να αφαιρεθεί το Pro από ' + n + '; Η σελίδα του σταματά να δέχεται αρχεία.' },
       pkGb: 'Ως 50 GB (1 μέρα), 40 GB (3 μέρες), 30 GB (7 μέρες), 20 GB (30 μέρες)', pkDays: 'Links ως 30 μέρες', pkBrand: 'Το όνομα, το λογότυπο και τα φόντα σου',
       pkEdit: 'Αλλαγή λήξης ή κωδικού μετά την αποστολή', pkStats: 'Ποιος άνοιξε και κατέβασε, πότε, από πού', pkResume: 'Το ανέβασμα συνεχίζει αν κοπεί η σύνδεση',
@@ -3186,14 +3186,14 @@
   }
   function paintAdmPro() {
     if (!admPro) return
-    $('adm-pro-mail').placeholder = pw('mail')
+    $('adm-pro-mail').placeholder = pw('accMail')
     var l = admPro.list
     if (!l) { $('adm-pro').innerHTML = loading; $('adm-pro-n').textContent = ''; return }
     $('adm-pro-n').textContent = $('tc-pro').textContent = fmtN(l.filter(function (p) { return p.pro }).length)
     $('adm-pro').innerHTML = l.length ? l.map(function (p) {
       var st = p.admin ? '<i class="pro">' + pw('admin') + '</i>' : p.pro ? '<i class="pro">' + (p.until ? pw('until')(dayY(p.until)) : pw('ever')) + '</i>' : '<i class="bad">' + pw('ended')(dayY(p.until)) + '</i>'
       var btn = p.admin ? '' : p.pro ? '<button type="button" class="pill sm bad" data-rmpro="' + esc(p.id) + '"><span>' + pw('remove') + '</span></button>'
-        : '<button type="button" class="pill sm" data-mkpro="' + esc(p.id) + '"><span>' + pw('again') + '</span></button>'
+        : '<button type="button" class="pill sm" data-mkpro="' + esc(p.id) + '"><span>' + pw('giveAgain') + '</span></button>'
       return '<li>' + av(p) + '<span class="ft"><b>' + esc(nameOf(p)) + '</b><small>' + esc(p.email) + (p.slug ? ' · roartransfer.com/u/' + esc(p.slug) : '') + '</small>'
         + '<span class="chips">' + st + '</span></span>' + btn + '</li>'
     }).join('') : note(pw('none'))
