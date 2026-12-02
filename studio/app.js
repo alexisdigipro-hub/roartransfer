@@ -19,7 +19,7 @@
 
   // ---- the theme (Alex, 7 Nov): Dark, Light or System, kept on this device ----
   function wearTheme() {
-    var t = store.get('rs-theme') || 'dark'
+    var t = 'dark'   // one look (Alex, 2 Dec: "no light and system, what we have is it"); the choice left Settings
     var light = t === 'light' || (t === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches)
     document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark')
     var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = light ? '#ebe8f3' : '#0d0b14'
@@ -404,7 +404,7 @@
       if (Math.abs(dx) < 70 && !quick) return rest()
       var v = $('#view'); v.style.transition = ''; v.style.transform = ''
       if (!home) { var b = $('#back, #fback, [data-setback], [data-home]', v); if (b) b.click(); else go('#/'); return }
-      var l = $$('#rt-tabs a').filter(function (a) { return !a.hidden }), i = -1; l.forEach(function (a, k) { if (a.classList.contains('on')) i = k })
+      var l = $$('#rt-tabs a').filter(function (a) { return !a.hidden && a.getClientRects().length }), i = -1; l.forEach(function (a, k) { if (a.classList.contains('on')) i = k })
       var to = l[i + (dx < 0 ? 1 : -1)]; if (to) location.href = to.href
     }
     document.addEventListener('touchend', end, { passive: true })
@@ -494,7 +494,9 @@
     var tb = $('#rt-tabs'); if (tb) tb.hidden = !session || !!share
     setTimeout(tabSee, 60)
     var onSet = !!session && !share && route().kind === 'settings'
-    $$('#rt-tabs a[href="./"]').forEach(function (x) { x.classList.toggle('on', !onSet) }); var gb = $('#me-btn'); if (gb) gb.classList.toggle('on', onSet)
+    // Settings is a tab of the bar (Alex, 2 Dec), lit on Settings and on the pages it leads to (Storage, Admin)
+    var inSet = onSet || (!!session && !share && (route().kind === 'storage' || route().kind === 'admin'))
+    $$('#rt-tabs a[href="./"]').forEach(function (x) { x.classList.toggle('on', !inSet) }); $$('#rt-tabs [data-set]').forEach(function (x) { x.classList.toggle('on', inSet) }); var gb = $('#me-btn'); if (gb) gb.classList.toggle('on', onSet)
     var rw = $('#rt-who'); if (rw) rw.hidden = !session || !!share
     document.documentElement.classList.toggle('rt-in', !!session && !share)
     document.documentElement.classList.toggle('on-set', onSet)
@@ -3058,8 +3060,6 @@
           row('Once a day', 'One email a day instead of a few minutes after', sw('pf-d', pf.digest))))
       // 4 · the look
       html += group('look', 'Look',
-        card('Theme', 'For Studio’s pages, kept on this device.',
-          row('Theme', '', '<div class="lens-group" id="st-theme"><span class="lens"></span><button data-t="dark">Dark</button><button data-t="light">Light</button><button data-t="system">System</button></div>')) +
         card('Background', 'RoarTransfer is where everyone starts; the others are Studio’s own.',
           '<div class="bgpick" id="st-bg">' + BGS.map(function (b) { return '<button type="button" data-b="' + b.id + '" style="' + (b.id === 'none' ? '' : "background-image:url('" + (b.id === 'rt' ? '../stills/salon.webp' : b.id === 'desk' ? 'bg.webp' : 'bg-' + b.id + '-s.webp') + "')") + '"><span>' + b.name + '</span></button>' }).join('') + '</div>'))
       // 5 · storage and Pro
@@ -3074,7 +3074,7 @@
       html += group('abt', 'About', card('RoarTransfer', 'By The Mad Lions.', '<div class="row"><a class="btn sm" href="../about/">About</a><a class="btn sm" href="../pricing/">Pricing</a><a class="btn sm" href="../privacy/">Privacy</a><a class="btn sm" href="../terms/">Terms</a><a class="btn sm" href="https://themadlions.com/lab/roarstudio/" target="_blank" rel="noopener">About Studio</a></div>'))
       var keepY = window.scrollY, had = !!$('.set2', view)
       // one short list of doors; each opens its own page (Alex, 2 Dec: "simpler, grouped, nothing spilling")
-      var DOOR = { acc: ['people', esc(session.user.email || '')], tr: ['share', 'Your page for files and your brand'], stu: ['wave', 'Your logo, links and invitations'], mail: ['bell', 'What we email you'], look: ['image', 'Theme and background'], sto: ['disk', plan + (usage.bytes ? ' · ' + size(usage.bytes) : '')], adm: ['gear', 'Only you see this'], abt: ['file', 'Pricing, privacy and terms'] }
+      var DOOR = { acc: ['people', esc(session.user.email || '')], tr: ['share', 'Your page for files and your brand'], stu: ['wave', 'Your logo, links and invitations'], mail: ['bell', 'What we email you'], look: ['image', 'The background'], sto: ['disk', plan + (usage.bytes ? ' · ' + size(usage.bytes) : '')], adm: ['gear', 'Only you see this'], abt: ['file', 'Pricing, privacy and terms'] }
       var BOXES = [['acc'], ['tr', 'stu', 'mail'], ['look', 'sto'], ['adm', 'abt']]
       var page = route().page, cur = groups.filter(function (g) { return g[0] === page })[0]
       var doors = BOXES.map(function (bx) {
