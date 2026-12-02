@@ -21,7 +21,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://bzmjhbnwhdwmncxkqkdl.supabase.co" crossorigin>
 <link rel="preload" href="/fonts/jost-latin-var.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:Jost;font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/jost-latin-var.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:Jost;font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/jost-latin-ext-var.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
-<link rel="stylesheet" href="style.css?v=202612031100">
+<link rel="stylesheet" href="style.css?v=202612031300">
 </head>
 <body>
 <div class="app">
@@ -32,7 +32,7 @@
       <img class="rt-own" id="rt-own" alt="" hidden>
       <div class="crumbs" id="crumbs"></div>
       <div class="rt-end">
-        <div class="rt-who" id="rt-who" hidden><b class="rt-pro" id="rt-pro" hidden>PRO</b><button type="button" class="rt-set" id="me-btn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></svg></button></div>
+        <div class="rt-who" id="rt-who" hidden><b class="rt-pro" id="rt-pro" hidden>PRO</b><span id="rt-mail" data-notr></span><button type="button" class="rt-set" id="me-btn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></svg></button></div>
         <div class="rt-lang" role="group" aria-label="Language" data-notr><button type="button" data-l="en">EN</button><button type="button" data-l="el">GR</button></div>
       </div>
     </div>
@@ -45,6 +45,7 @@
     if (/[?&]s=/.test(location.search) || !localStorage.getItem('roarme-auth-2')) return
     var n = JSON.parse(localStorage.getItem('rt-nav') || '{}'), q = function (x) { return document.querySelector(x) }
     q('#rt-tabs [href="../#drive"]').hidden = !n.d; q('#rt-tabs [href="../#brand"]').hidden = !n.b; q('#rt-tabs [data-admin]').hidden = !n.a; q('#rt-pro').hidden = !n.p
+    try { var em = (JSON.parse(localStorage.getItem('roarme-auth-2') || '{}').user || {}).email; if (em) q('#rt-mail').textContent = em } catch (e) {}
     if (location.hash.indexOf('#settings') === 0) q('#rt-tabs a.on').classList.remove('on')
     q('#rt-tabs').hidden = false; q('#rt-who').hidden = false; document.documentElement.classList.add('rt-in')
   } catch (e) {} })()</script>
@@ -57,6 +58,6 @@
 <script src="../zip.js?v=3"></script>
 <script>/* Greek only for who reads Greek (Alex, 8 Nov: a lighter page): i18n.js loads only then */(function () { var l = 'en'; try { l = localStorage.getItem('rs-lang') || localStorage.getItem('roartransfer.lang') || ((navigator.language || '').toLowerCase().indexOf('el') === 0 ? 'el' : 'en') } catch (e) {} if (l === 'el') document.write('<script src="i18n.js?v=202612031000"><\/script>'); else window.RSLang = { lang: 'en', set: function (x) { try { localStorage.setItem('rs-lang', x) } catch (e) {} location.reload() }, tr: function (t) { return t } } })()</script>
 <script src="audio.js?v=202611301200"></script>
-<script src="app.js?v=202612031100"></script>
+<script src="app.js?v=202612031300"></script>
 </body>
 </html>

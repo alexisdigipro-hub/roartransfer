@@ -1281,6 +1281,21 @@ html.bg-now .bg img { transition: none !important; opacity: 1 !important; }
 .row-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 /* on a computer My transfers, MyDrive, MyBrand and Admin are one width, as Studio's pages, so the window does not change size from tab to tab (Alex, 2 Dec) */
 @media (min-width: 900px) {
-  .card.wide, #v-brand, .card.wide.is-drive { width: min(1308px, 100%); max-width: none; }
-  main:has(> .card.is-drive:not([hidden])) { padding-left: 16px; padding-right: 16px; }
+  /* as wide as MyDrive always was: the whole page less 18 px a side (Alex, 2 Dec, second pass: "you made them smaller; all as MyDrive") */
+  .card.wide, #v-brand, .card.wide.is-drive { width: 100%; max-width: 2000px; }
+  main:has(> .card.wide:not([hidden])) { padding-left: 18px; padding-right: 18px; }
 }
+
+/* From tab to tab one soft move (Alex, 2 Dec: "everything kicks, the menus hop; something smooth, soft"). Until now each
+   row, line and box of a window came in on its own (30 to 48 small animations a change of tab); now the window alone comes
+   in, a short fade with 6 px of rise, and nothing inside it moves by itself. */
+@keyframes win-soft { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.card { animation: win-soft .32s cubic-bezier(.2, .7, .2, 1) backwards; }
+.card > *, .pane, .pane > *, .rp, .files li, .dv-tr, .dv-tile { animation: none; }
+@media (min-width: 761px) { .card.wide.is-drive .dv-side, .card.wide.is-drive .dv-main { animation: win-soft .32s cubic-bezier(.2, .7, .2, 1) backwards; } }
+@media (max-width: 760px) { .card.wide.is-drive > .dv { animation: win-soft .32s cubic-bezier(.2, .7, .2, 1) backwards; } }
+@media (prefers-reduced-motion: reduce) { .card, .card.wide.is-drive .dv-side, .card.wide.is-drive .dv-main, .card.wide.is-drive > .dv { animation: none; } }
+/* the bar's words have one line height on every page, so the bar is 44 px here and in Studio (it was 48 there) */
+.tabs button, .tabs a.tab-studio { line-height: 16px; }
+/* room for the scroll bar is kept, so the centred bar does not step sideways when a longer tab brings one */
+html { scrollbar-gutter: stable; }
