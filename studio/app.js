@@ -45,9 +45,22 @@
   function wearBg() {
     var b = store.get('rs-bg') || 'rt'
     if (b === 'rt') document.documentElement.setAttribute('data-look', 'rt'); else document.documentElement.removeAttribute('data-look')
+    if (b !== 'rt' && !document.getElementById('sora-css')) { var lk = document.createElement('link'); lk.id = 'sora-css'; lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap'; document.head.appendChild(lk) }
     document.documentElement.style.setProperty('--bgimg', b === 'none' ? 'none' : "url('" + (b === 'rt' ? rtStill().replace(/'/g, '%27') : b === 'desk' ? 'bg.webp' : 'bg-' + b + '.webp') + "')")
   }
   wearBg()
+  // no jump at the start (2 Dec): a sign-in kept on this device shows RoarTransfer's bar and the account pill at once, with
+  // the tabs it had last time (rt-nav, kept by both pages); a link's page (?s=) never does
+  var hope = false
+  try { hope = !/[?&]s=/.test(location.search) && !!localStorage.getItem('roarme-auth-2') } catch (e) {}
+  function navWear(nv) {
+    $$('#rt-tabs [data-pro]').forEach(function (a) { a.hidden = !(a.getAttribute('href') === '../#drive' ? nv.d : nv.b) })
+    $$('#rt-tabs [data-admin]').forEach(function (a) { a.hidden = !nv.a })
+    var pb = $('#rt-pro'); if (pb) pb.hidden = !nv.p
+  }
+  function navRead() { try { return JSON.parse(localStorage.getItem('rt-nav') || '{}') || {} } catch (e) { return {} } }
+  function navSet(patch) { try { localStorage.setItem('rt-nav', JSON.stringify(Object.assign(navRead(), patch))) } catch (e) {} }
+  if (hope) { var tb0 = $('#rt-tabs'), rw0 = $('#rt-who'); if (tb0) tb0.hidden = false; if (rw0) rw0.hidden = false; navWear(navRead()); document.documentElement.classList.add('rt-in') }
   if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', wearTheme)
 
   // ---- line icons ----
@@ -470,6 +483,7 @@
     var onSet = !!session && !share && route().kind === 'settings'
     $$('#rt-tabs a[href="./"]').forEach(function (x) { x.classList.toggle('on', !onSet) }); var gb = $('#me-btn'); if (gb) gb.classList.toggle('on', onSet)
     var rw = $('#rt-who'); if (rw) rw.hidden = !session || !!share
+    document.documentElement.classList.toggle('rt-in', !!session && !share)
     langMark()
     // Settings is the whole site's page: someone without Pro does not get a Studio tab on it
     proCheck().then(function (ok) { $$('#rt-tabs a[href="./"]').forEach(function (x) { x.hidden = !ok && !!session && !share && route().kind === 'settings' }) })
@@ -772,10 +786,10 @@
   function proCheck() {
     if (!session) { isPro = null; proAsked = null; return Promise.resolve(false) }
     if (proAsked && proAsked.uid === session.user.id) return proAsked.p
-    var p = sb.rpc('roar_transfer_pro_me').then(function (r) { isPro = r.data === true; $$('#rt-tabs [data-pro]').forEach(function (a) { a.hidden = !isPro }); tabSee(); var pb = $('#rt-pro'); if (pb) pb.hidden = !isPro; return isPro }, function () { return false })
+    var p = sb.rpc('roar_transfer_pro_me').then(function (r) { isPro = r.data === true; $$('#rt-tabs [data-pro]').forEach(function (a) { a.hidden = !isPro }); tabSee(); var pb = $('#rt-pro'); if (pb) pb.hidden = !isPro; navSet({ d: isPro, b: isPro, s: isPro, p: isPro }); return isPro }, function () { return false })
     proAsked = { uid: session.user.id, p: p }
     // Admin in the tab bar for the admin, as on RoarTransfer
-    sb.rpc('roar_is_admin').then(function (r) { $$('#rt-tabs [data-admin]').forEach(function (a) { a.hidden = r.data !== true }); tabSee() }, function () {})
+    sb.rpc('roar_is_admin').then(function (r) { $$('#rt-tabs [data-admin]').forEach(function (a) { a.hidden = r.data !== true }); tabSee(); navSet({ a: r.data === true }) }, function () {})
     // the Pro's own logo beside the mark when their RoarTransfer wears their brand (RoarTransfer's wearOwn)
     sb.auth.getSession().then(function (r) {
       var t = r.data.session && r.data.session.access_token; if (!t) return

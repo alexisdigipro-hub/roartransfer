@@ -1216,3 +1216,12 @@ html.branded .dv-acts3 .dv-new { color: var(--text); box-shadow: inset 0 1px 0 r
 
 /* Studio's tab only for a Pro (Alex, 2 Dec) */
 .tabs a.tab-studio[hidden] { display: none; }
+
+/* the chosen tab's glass slides between tabs (2 Dec: "animation everywhere"); until measured, the tab carries it itself */
+.tabs { position: relative; }
+.tabs::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 0; width: var(--lw, 0); transform: translateX(var(--lx, 0)); border-radius: 999px; background: rgba(255,255,255,.14); opacity: 0; pointer-events: none; transition: transform .42s var(--ease), width .42s var(--ease), opacity .2s; }
+.tabs.lensed::before { opacity: 1; }
+.tabs.lensed button.on { background: transparent; }
+.tabs button, .tabs a.tab-studio { position: relative; z-index: 1; }
+@media (max-width: 560px) { .tabs::before { top: 3px; bottom: 3px; } }
+@media (prefers-reduced-motion: reduce) { .tabs::before { transition: none; } }

@@ -1753,3 +1753,25 @@ html[data-theme="light"] .set-slug { background: rgba(255,255,255,.8) }
   .sg-nav button { flex: none }
 }
 .head.set-head { max-width: 1100px; margin-left: auto; margin-right: auto }
+/* ===================== smooth (Alex, 2 Dec: "nothing jumps, animation everywhere") ===================== */
+/* the page keeps its height while its content comes, so the foot never jumps up and down */
+#view { min-height: calc(100vh - 150px); min-height: calc(100dvh - 150px) }
+/* the row of Studio's search and notifications keeps its place from the first frame for a signed-in person */
+html.rt-in .st-tools, html.rt-in .st-tools:has(.right:empty) { display: flex; height: 48px; box-sizing: border-box; align-items: center }
+/* going between RoarTransfer and Studio the page crossfades and the header stays where it is (home.css opts in too) */
+@view-transition { navigation: auto }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .38s; animation-timing-function: var(--ease) }
+.top { view-transition-name: rt-head }
+::view-transition-group(rt-head) { animation-duration: .38s }
+/* Settings: the groups rise one after the other, a card lifts a little under the pointer */
+.set2 > .sg { animation: rise .5s var(--ease) both }
+.set2 > .sg:nth-child(2) { animation-delay: .05s } .set2 > .sg:nth-child(3) { animation-delay: .1s } .set2 > .sg:nth-child(4) { animation-delay: .15s } .set2 > .sg:nth-child(n+5) { animation-delay: .2s }
+.sg-cards .scard { transition: transform .3s var(--ease), border-color .3s }
+@media (hover: hover) { .sg-cards .scard:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.2) } }
+.sw, .sw::after { transition: background .25s, transform .3s var(--ease), box-shadow .25s }
+.bgpick button { transition: transform .25s var(--ease), border-color .2s, box-shadow .2s }
+.bgpick button:active { transform: scale(.96) }
+.rt-pro { animation: rt-pop .5s cubic-bezier(.34, 1.56, .64, 1) both }
+@keyframes rt-pop { from { opacity: 0; transform: scale(.6) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none } .set2 > .sg, .rt-pro { animation: none } .sg-cards .scard { transition: none } }
+#view { display: flow-root } /* the spinner's own margin stays inside the page, it no longer pushes the page 40px down for a moment */
