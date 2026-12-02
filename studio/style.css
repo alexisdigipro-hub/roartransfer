@@ -1775,3 +1775,57 @@ html.rt-in .st-tools, html.rt-in .st-tools:has(.right:empty) { display: flex; he
 @keyframes rt-pop { from { opacity: 0; transform: scale(.6) } to { opacity: 1; transform: none } }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none } .set2 > .sg, .rt-pro { animation: none } .sg-cards .scard { transition: none } }
 #view { display: flow-root } /* the spinner's own margin stays inside the page, it no longer pushes the page 40px down for a moment */
+
+/* Settings as a short list of doors, each with its own page (Alex, 2 Dec: simpler, grouped, nothing spilling) */
+html.on-set .st-tools, html.on-set.rt-in .st-tools, html.on-set.rt-in .st-tools:has(.right:empty) { display: none }
+html.on-set .set-head { margin-top: 18px }
+.set2.doors, .set2.one { max-width: 680px }
+.set2.one .sg-t { display: none }
+.set2.one .sg-cards { grid-template-columns: minmax(0, 1fr) }
+.sd { display: grid; gap: 14px }
+.sd-box { border-radius: 22px; overflow: hidden; padding: 0 }
+.sd-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 16px; background: none; border: 0; border-top: 1px solid var(--edge); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background .2s }
+.sd-row:first-child { border-top: 0 }
+.sd-row:hover { background: rgba(255,255,255,.04) }
+.sd-row:active { background: rgba(255,255,255,.08) }
+.sd-i { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--glass-2); border: 1px solid var(--edge) }
+.sd-i svg { width: 18px; height: 18px }
+.sd-t { flex: 1; min-width: 0; display: grid; gap: 2px }
+.sd-t b { font-size: 15.5px; font-weight: 600 }
+.sd-t small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.sd-c { flex: none; color: var(--muted); display: grid }
+.sd-c svg { width: 16px; height: 16px; transform: rotate(-90deg) }
+.sd-row .rt-pro { flex: none }
+.sd > .sd-box { animation: rise .4s var(--ease) both }
+@media (prefers-reduced-motion: reduce) { .sd > .sd-box { animation: none } }
+html.on-set .set-head { margin-top: 6px }
+@media (max-width: 600px) {
+  .set2 .row:has(> .set-slug) { flex-wrap: wrap !important }
+  .set2 .set-slug { flex: 1 1 100% }
+  .set2 .set-slug input { min-width: 60px }
+  .set2 .scard { min-width: 0; overflow-wrap: anywhere }
+  .set2 .srow > .btn { flex: none }
+}
+.set2, .set2 > .sg, .sd, .set2 .scard, .set2 .field { grid-template-columns: minmax(0, 1fr) }
+/* On a phone everything that stands alone is centred: titles, their small lines, rows of buttons, the footer (Alex, 2 Dec). Lists and form rows keep their left edge. */
+@media (max-width: 600px) {
+  #view .head { flex-direction: column; align-items: center; text-align: center; gap: 10px }
+  #view .head:has(> div > .pdesc) { display: flex }
+  #view .head:has(> div > .pdesc) > div:first-child { display: block }
+  #view .head > div { min-width: 0; max-width: 100% }
+  #view .head .tools { margin-left: 0; width: 100%; justify-content: center }
+  #view .head .sub, #view .head .pdesc { text-align: center }
+  #view .head { position: relative }
+  #view .head > [data-home], #view .head > #back, #view .head > #fback { position: absolute; left: 0; top: 0 }
+  #view .set-head { position: relative; min-height: 44px; justify-content: center }
+  #view .set-head > [data-setback] { position: absolute; left: 0; top: 50%; transform: translateY(-50%) }
+  #view .set-head > [data-setback]:active { transform: translateY(-50%) scale(.94) }
+  #view .set-head h1 { padding: 0 52px }
+  .set2 .scard > h2, .set2 .scard > .muted { text-align: center }
+  .set2 .scard > .row, .set2 .scard .set-perks + .row { justify-content: center }
+  .set2 .scard .set-perks { width: fit-content; margin-left: auto; margin-right: auto }
+  .empty { text-align: center }
+  .empty .row, .empty .btn { margin-left: auto; margin-right: auto; justify-content: center }
+  .sfoot .wrap { flex-direction: column; align-items: center; text-align: center; gap: 10px }
+  .sfoot nav { justify-content: center; flex-wrap: wrap }
+}
