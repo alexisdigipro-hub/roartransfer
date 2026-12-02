@@ -1948,3 +1948,26 @@ html.rt-in #view:has(> .set2) .set-head { margin-bottom: 16px }
 html.rt-in #view:has(> .set2) .set2 { max-width: 760px }
 html.rt-in #view:has(> .set2) .sd-box, html.rt-in #view:has(> .set2) .scard { background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.1); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none }
 @media (max-width: 899px) { html.rt-in #view:has(> .set2) { padding: 14px; border-radius: 24px } }
+
+/* Photo library (Alex, 2 Dec): photos for a client's selection */
+.fi.lib-fi { background: linear-gradient(160deg, #ffb4c8, #e5483f); color: #fff }
+.newcard.nb-lib > span { background: linear-gradient(160deg, #ffb4c8, #e5483f); color: #fff }
+.selhi { position: relative; padding: 18px 20px; border-radius: 22px; margin: 0 0 14px; display: grid; gap: 8px; text-align: center; justify-items: center }
+.selhi > b { font-size: 17px }
+.selhi p { margin: 0; max-width: 560px }
+.selhi .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px }
+.selhi .x { position: absolute; top: 10px; right: 10px }
+.selbar { position: sticky; bottom: 14px; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px auto 0; max-width: 560px; padding: 10px 10px 10px 20px; border-radius: 999px; box-shadow: 0 14px 40px rgba(0,0,0,.45) }
+.selbar .btn[disabled] { opacity: .45 }
+.selsent { text-align: center; display: grid; justify-items: center; gap: 10px }
+.selsent .fi { width: 56px; height: 56px; border-radius: 50% }
+.selnone { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--muted); font-size: 13.5px; margin: 0 0 14px }
+.sels { display: grid; gap: 10px; margin-bottom: 16px }
+.selrow { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 20px }
+.selrow .nm { flex: 1; min-width: 0; display: grid; gap: 4px }
+.selrow .nm > span { color: var(--muted); font-size: 12.5px }
+.selrow q { display: block; quotes: none; padding: 8px 11px; border-radius: 12px; background: rgba(255,255,255,.07); font-size: 13.5px }
+.selthumbs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px }
+.selth { width: 44px; height: 44px; border-radius: 10px; border: 0; padding: 0; cursor: pointer; background: rgba(255,255,255,.1) center/cover no-repeat }
+.selmore { align-self: center; color: var(--muted); font-size: 12.5px }
+@media (max-width: 640px) { .selrow { flex-direction: column; align-items: stretch } .selbar { padding-left: 16px } }
