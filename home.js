@@ -2508,8 +2508,9 @@
       wearLook(own0.style); ownKept = true
       if (own0.logo) { $('own-logo').src = own0.logo; $('own-logo').hidden = false }
       if (Array.isArray(own0.bgs) && own0.bgs.length) {
-        var ob = ''; try { ob = sessionStorage.getItem('rt-own-bg') || '' } catch (e) {}
-        if (own0.bgs.indexOf(ob) < 0) { ob = pick(own0.bgs); try { sessionStorage.setItem('rt-own-bg', ob) } catch (e) {} }
+        var ob = ''; try { ob = localStorage.getItem('rt-own-bg') || '' } catch (e) {}
+        // as the site's own pictures: the same one only when coming from another page of the site; a new visit or a reload picks another, never the one shown last (Alex, 2 Dec: "it keeps the same background when I refresh")
+        if (!fromSite || own0.bgs.indexOf(ob) < 0) { var rest = own0.bgs.filter(function (u) { return u !== ob }); ob = pick(rest.length ? rest : own0.bgs); try { localStorage.setItem('rt-own-bg', ob) } catch (e) {} }
         wearOwn.bg = true; setBg(ob)
       }
     }
