@@ -177,7 +177,7 @@
     var h = { apikey: KEY, 'Content-Type': 'application/json' }
     if (share && /^share-/.test(action) && action !== 'share-create') { body.token = share.token; body.password = share.password; if (!body.name) body.name = store.get('rs-guest') || '' }
     // signed in, even on a link: the function then knows a member of the project and does not count their own visits (Alex, 9 Nov)
-    if (session) h.Authorization = 'Bearer ' + session.access_token
+    if (session && action !== 'share-submit') h.Authorization = 'Bearer ' + session.access_token
     return fetch(FN, { method: 'POST', headers: h, body: JSON.stringify(body) }).then(function (r) {
       return r.json().catch(function () { return { error: 'Error ' + r.status } }).then(function (d) { if (!r.ok && !d.error) d.error = 'Error ' + r.status; d._status = r.status; return d })
     })
@@ -944,11 +944,15 @@
     var pickedHere = here.filter(function (t) { return kOf(t) === 'image' && pickCount(t.id) })
     if (pickOnly && !pickedHere.length) pickOnly = false
     if (pickOnly) shown = shown.filter(function (t) { return kOf(t) === 'image' && pickCount(t.id) })
-    var pickBar = counts.image && (pickedHere.length || pickOnly) && !(share && share.data.kind === 'finals') ? '<div class="pickbar"><button class="chip-b' + (pickOnly ? ' on' : '') + '" id="pk-only"' + (pickedHere.length ? '' : ' disabled') + '>' + ic('heart') + ' Picked <b>' + pickedHere.length + '</b></button>' + (pickedHere.length ? '<button class="chip-b" id="pk-copy" title="The picked file names, ready for Lightroom\'s Library Filter (Text > Filename > Contains)">' + ic('copy') + ' Copy names for Lightroom</button>' : '') + '</div>' : ''
-    var head = folder
-      ? '<button class="ico" id="fback" aria-label="Back to ' + esc(pr.title) + '">' + ic('back') + '</button><span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span><div style="min-width:0"><h1>' + esc(folder.name) + '</h1><div class="sub">' + esc(pr.title) + ' · ' + here.length + ' file' + (here.length === 1 ? '' : 's') + '</div></div>'
+    var pickBar = counts.image && (pickedHere.length || pickOnly) && !(share && share.data.kind === 'finals') ? '<div class="pickbar"><button class="chip-b' + (pickOnly ? ' on' : '') + '" id="pk-only"' + (pickedHere.length ? '' : ' disabled') + '>' + ic('heart') + ' Picked <b>' + pickedHere.length + '</b></button>' + (pickedHere.length && !share ? '<button class="chip-b" id="pk-copy" title="The picked file names, ready for Lightroom\'s Library Filter (Text > Filename > Contains)">' + ic('copy') + ' Copy names for Lightroom</button>' : '') + '</div>' : ''
+    var lib = !!(folder && folder.photos), sel = !!(share && share.data.kind === 'select')
+    var head = sel
+      ? '<span class="fi lib-fi">' + ic('image') + '</span><div style="min-width:0"><h1>' + esc((share.data.library && share.data.library.name) || 'Photo library') + '</h1><div class="sub">' + esc(pr.title) + ' · ' + here.length + ' photo' + (here.length === 1 ? '' : 's') + (share.data.project.owner_name ? ' · from ' + esc(share.data.project.owner_name) : '') + '</div></div>'
+      : folder
+      ? '<button class="ico" id="fback" aria-label="Back to ' + esc(pr.title) + '">' + ic('back') + '</button>' + (lib ? '<span class="fi lib-fi">' + ic('image') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span>') + '<div style="min-width:0"><h1>' + esc(folder.name) + '</h1><div class="sub">' + (lib ? 'Photo library · ' : '') + esc(pr.title) + ' · ' + here.length + (lib ? ' photo' : ' file') + (here.length === 1 ? '' : 's') + '</div></div>'
       : (share ? '' : BACK_HOME) + '<button class="pcover' + (edit && !share ? ' edit' : '') + '" id="pcover" style="' + coverAttr(pr) + '" aria-label="' + (edit && !share ? 'Change the cover' : esc(pr.title)) + '">' + (edit && !share ? '<i>' + ic('image') + '</i>' : '') + '</button><div style="min-width:0"><h1>' + esc(pr.title) + '</h1><div class="sub">' + esc(pr.artist || '') + (pr.artist ? ' · ' : '') + c.tracks.length + ' file' + (c.tracks.length === 1 ? '' : 's') + (share ? (share.data.project.owner_name ? ' · shared by ' + esc(share.data.project.owner_name) : '') : '') + '</div></div>'
     var tools = share ? '' : (edit ? '<button class="btn main" id="new-btn">' + ic('plus') + ' New</button>' : '') +
+      (edit && lib ? '<button class="btn" id="lib-send" title="Send for selection" aria-label="Send for selection">' + ic('share') + ' Send for selection</button>' : '') +
       (edit && !folder ? '<button class="btn" id="sh-btn" aria-label="Share">' + ic('share') + ' Share</button>' : '') +
       (!folder ? '<button class="btn" id="pp-btn" aria-label="People">' + ic('people') + ' People</button>' : '') +
       (edit && !folder ? '<button class="ico" id="st-btn" aria-label="Stats" title="Stats: who opened, played and downloaded' + (me && me.pro ? '' : ' (Pro)') + '">' + ic('chart') + '</button>' : '') +
@@ -962,7 +966,7 @@
         extraTop = '<button class="finbar" id="fin-btn"><span class="fb-ic">' + ic('star') + '</span><span class="nm"><small>Delivery</small><b>Finals</b></span><span class="fb-k">' + ['audio', 'video', 'image', 'file'].filter(function (k) { return fk[k] }).map(function (k) { return '<span><i class="kdot k-' + k + '"></i>' + fk[k] + ' ' + KIND_PLURAL[k] + '</span>' }).join('') + '</span><span class="fb-size">' + f.length + ' file' + (f.length === 1 ? '' : 's') + ' · ' + size(f.reduce(function (a, v) { return a + Number(v.size || 0) }, 0)) + '</span><span class="fb-go">' + ic('next') + '</span></button>'
       }
       ;(c.playlists || []).forEach(function (pl) { tiles += '<button class="tile glass" data-pl="' + pl.id + '"><span class="fi" style="background:linear-gradient(160deg,#c4b5fd,#6d28d9);color:#fff">' + ic('list') + '</span><span class="nm"><b>' + esc(pl.title) + '</b><span>Playlist · ' + (pl.items || []).length + ' file' + ((pl.items || []).length === 1 ? '' : 's') + '</span></span></button>' })
-      ;(c.folders || []).forEach(function (fd) { var n = c.tracks.filter(function (t) { return t.folder_id === fd.id }).length; tiles += '<button class="tile glass" data-fd="' + fd.id + '"><span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span><span class="nm"><b>' + esc(fd.name) + '</b><span>' + n + ' file' + (n === 1 ? '' : 's') + '</span></span></button>' })
+      ;(c.folders || []).forEach(function (fd) { var n = c.tracks.filter(function (t) { return t.folder_id === fd.id }).length; tiles += '<button class="tile glass" data-fd="' + fd.id + '">' + (fd.photos ? '<span class="fi lib-fi">' + ic('image') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span>') + '<span class="nm"><b>' + esc(fd.name) + '</b><span>' + (fd.photos ? 'Photo library · ' + n + ' photo' + (n === 1 ? '' : 's') : n + ' file' + (n === 1 ? '' : 's')) + '</span></span></button>' })
       extra = extraTop + (tiles ? '<div class="tiles">' + tiles + '</div>' : '')
     }
     function row(t) {
@@ -981,13 +985,16 @@
     }
     fixCover(pr, function (u) { var el = $('#pcover'); if (el) el.style.background = "#000 url('" + u + "') center/cover" })
     // List or icons, with a size slider as a Finder window (Alex, 2 Dec: "as icons and as a list, and bigger or smaller as in macOS")
-    var fvMode = store.get('rs-fview') === 'icons' ? 'icons' : 'list', fvSize = function (m) { var n = parseInt(store.get('rs-fsize-' + m), 10); return n >= 0 && n <= 100 ? n : (m === 'icons' ? 30 : 17) }
+    var fvMode = store.get('rs-fview') === 'icons' || ((sel || lib) && !store.get('rs-fview')) ? 'icons' : 'list', fvSize = function (m) { var n = parseInt(store.get('rs-fsize-' + m), 10); return n >= 0 && n <= 100 ? n : (m === 'icons' ? 30 : 17) }
     var fvVar = function (m, n) { return m === 'icons' ? '--fv-tile:' + Math.round(110 + n * 2.4) + 'px' : '--fv-th:' + Math.round(44 + n * 1.2) + 'px' }
     var fvCtl = here.length ? '<div class="fview"><div class="lens-group vmode" id="fvm"><span class="lens"></span>' +
       '<button data-m="list" aria-label="List" title="List"' + (fvMode === 'list' ? ' class="on"' : '') + '><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7 5.5h9M7 10h9M7 14.5h9"/><circle cx="3.6" cy="5.5" r=".9" fill="currentColor" stroke="none"/><circle cx="3.6" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="3.6" cy="14.5" r=".9" fill="currentColor" stroke="none"/></svg></button>' +
       '<button data-m="icons" aria-label="Icons" title="Icons"' + (fvMode === 'icons' ? ' class="on"' : '') + '><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="3" width="5.6" height="5.6" rx="1.4"/><rect x="11.4" y="3" width="5.6" height="5.6" rx="1.4"/><rect x="3" y="11.4" width="5.6" height="5.6" rx="1.4"/><rect x="11.4" y="11.4" width="5.6" height="5.6" rx="1.4"/></svg></button></div>' +
       '<label class="fv-size" title="Size"><svg viewBox="0 0 20 20" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="3"/></svg><input type="range" id="fvs" min="0" max="100" step="1" value="' + fvSize(fvMode) + '" aria-label="Size"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3.5"/></svg></label></div>' : ''
-    view.innerHTML = brandBanner() + '<div class="head">' + head + '<div class="tools">' + tools + '</div></div>' + extra +
+    var mine = sel ? here.filter(function (t) { return myPick(t.id) }).length : 0
+    var hello = sel && !session && !store.get('rs-sel-hi') ? '<div class="selhi glass"><button class="ico sm x" id="selhi-x" aria-label="Close">' + ic('x') + '</button><b>Choose your photos</b><p>Tap the heart on the photos you want and open any photo to leave a note on it. When you are done, press <b>Send my selection</b>.</p><p class="muted">You do not need an account. With a free RoarTransfer account you keep all your selections in one place.</p><div class="row"><a class="btn main sm" href="../" target="_blank" rel="noopener">Create a free account</a><button class="btn sm" id="selhi-go">Continue without</button></div></div>' : ''
+    var sendBar = sel ? '<div class="selbar glass" id="selbar"><span><b>' + mine + '</b> photo' + (mine === 1 ? '' : 's') + ' chosen</span><button class="btn main" id="sel-send"' + (mine ? '' : ' disabled') + '>' + ic('check') + ' Send my selection</button></div>' : ''
+    view.innerHTML = brandBanner() + '<div class="head">' + head + '<div class="tools">' + tools + '</div></div>' + extra + hello + (lib && edit ? '<div id="lib-sels"></div>' : '') +
       '<div class="fv-row">' + (kinds.length > 1 ? '<div class="lens-group ktabs" id="ktabs"><span class="lens"></span><button data-k="all"' + (kindTab === 'all' ? ' class="on"' : '') + '>All <small>' + here.length + '</small></button>' + kinds.map(function (k) { return '<button data-k="' + k + '"' + (kindTab === k ? ' class="on"' : '') + '><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + ' <small>' + counts[k] + '</small></button>' }).join('') + '</div>' : '<span></span>') + fvCtl + '</div>' +
       pickBar + '<div class="tracks fv-' + fvMode + '" id="tracks" style="' + fvVar(fvMode, fvSize(fvMode)) + '">' + (function () {
         // in All, the files go in groups by kind, each under its own line
@@ -998,7 +1005,15 @@
         }).join('')
       })() + '</div>' +
       (edit && !share ? '<label class="drop" id="drop"><input type="file" id="files" multiple hidden><span class="ico" style="width:50px;height:50px">' + ic('up') + '</span><b>' + (here.length ? 'Drop more files here' : folder ? 'Drop files into this folder' : 'Drop your first files here') + '</b><span>Audio, video, pictures, MIDI or any other file, up to 20 GB each. Each file gets its own page, with versions and notes.</span></label><div class="ups" id="ups"></div>'
-        : (!here.length ? '<div class="empty glass"><h2>Nothing here yet</h2><p>When someone uploads a file it shows up here.</p></div>' : ''))
+        : (!here.length ? '<div class="empty glass"><h2>Nothing here yet</h2><p>When someone uploads a file it shows up here.</p></div>' : '')) + sendBar
+    document.body.classList.toggle('has-selbar', sel)
+    if (sel) {
+      var hiClose = function () { store.set('rs-sel-hi', '1'); var h = $('.selhi'); if (h) h.remove() }
+      if ($('#selhi-x')) $('#selhi-x').onclick = hiClose
+      if ($('#selhi-go')) $('#selhi-go').onclick = hiClose
+      $('#sel-send').onclick = function () { sendSelection(here.filter(function (t) { return myPick(t.id) })) }
+    }
+    if (lib && edit) libSelections(folder, here)
     var fvm = $('#fvm'), fvs = $('#fvs'), trk0 = $('#tracks')
     if (fvm && fvs && trk0) {
       setTimeout(function () { lens(fvm) }, 30)
@@ -1044,12 +1059,57 @@
       if ($('#pp-btn')) $('#pp-btn').onclick = function () { peopleBox(c) }
       if ($('#st-btn')) $('#st-btn').onclick = function () { statsBox(c) }
       if ($('#sh-btn')) $('#sh-btn').onclick = function () { shareBox(c, null) }
+      if ($('#lib-send')) $('#lib-send').onclick = function () { shareBox(c, null, false, null, folder) }
       if ($('#new-btn')) $('#new-btn').onclick = function () { newBox(c, folder) }
       if ($('#pm-btn')) $('#pm-btn').onclick = function () { folder ? folderMenu(c, folder) : projectMenu(c) }
       if ($('#pcover') && edit) $('#pcover').onclick = function () { coverBox(c) }
       if (edit) wireDrop($('#drop'), $('#files'), function (files) { startUploads(files, { project: pr.id, folder: folder ? folder.id : null }) })
       listen(pr.id)
     }
+  }
+  // Photo library (Alex, 2 Dec): the client sends the photos they ticked, with a note; the photographer gets it in the bell and by email
+  function sendSelection(list) {
+    if (!list.length) return
+    var named = store.get('rs-guest') || ''
+    modal('<div class="spread"><h2>Send your selection</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="ssf" style="display:grid;gap:14px">' +
+      '<p class="muted" style="margin:0">' + list.length + ' photo' + (list.length === 1 ? '' : 's') + ' chosen: ' + esc(list.slice(0, 6).map(function (t) { return t.title }).join(', ')) + (list.length > 6 ? ' and ' + (list.length - 6) + ' more' : '') + '</p>' +
+      (named ? '' : '<div class="field"><label for="ss-n">Your name</label><input class="in" id="ss-n" maxlength="60" required></div>') +
+      '<div class="field"><label for="ss-t">A note (optional)</label><textarea class="in" id="ss-t" rows="3" maxlength="4000" placeholder="Anything the photographer should know"></textarea></div>' +
+      '<p class="err" id="ss-e" hidden></p><div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main" id="ss-go">' + ic('check') + ' Send</button></div></form>', function (m) {
+      $('#ssf', m).onsubmit = function (e) {
+        e.preventDefault()
+        var nm = named || $('#ss-n', m).value.trim(); if (!nm) return
+        var go1 = $('#ss-go', m); go1.disabled = true
+        api('share-submit', { name: nm, note: $('#ss-t', m).value }).then(function (d) {
+          go1.disabled = false
+          if (!d.ok) { var er = $('#ss-e', m); er.textContent = d.error === 'name' ? 'Write your name.' : d.error || 'Could not send. Try again.'; er.hidden = false; return }
+          close()
+          $('#view').innerHTML = '<div class="empty glass selsent"><span class="fi lib-fi">' + ic('check') + '</span><h2>Your selection is sent</h2><p>' + d.count + ' photo' + (d.count === 1 ? '' : 's') + ' went to ' + esc(share.data.project.owner_name || 'the photographer') + '. You can change your picks and send again any time.</p><button class="btn" id="ss-back">Back to the photos</button></div>'
+          document.body.classList.remove('has-selbar')
+          $('#ss-back').onclick = function () { renderShare() }
+        }).catch(function () { go1.disabled = false; toast('No connection. Try again.') })
+      }
+      if (!named) { $('#ss-n', m).addEventListener('change', function () { var v = this.value.trim(); if (v) store.set('rs-guest', v.slice(0, 60)) }) }
+    })
+  }
+  function libSelections(folder, here) {
+    sb.from('roarstudio_selections').select('*').eq('folder_id', folder.id).order('created_at', { ascending: false }).limit(50).then(function (r) {
+      var box = $('#lib-sels'); if (!box) return
+      var rows = r.data || []
+      if (!rows.length) { box.innerHTML = '<div class="selnone">' + ic('share') + '<span>Press <b>Send for selection</b> to send these photos to your client. What they choose comes back here and by email.</span></div>'; return }
+      var byId = {}; here.forEach(function (t) { byId[t.id] = t })
+      box.innerHTML = '<div class="kgroup">Selections<span>' + rows.length + '</span></div><div class="sels">' + rows.map(function (x, i) {
+        var ts = (x.picked || []).map(function (id) { return byId[id] }).filter(Boolean)
+        return '<div class="selrow glass"><div class="nm"><b>' + esc(x.guest_name || 'Client') + ' chose ' + (x.picked || []).length + ' photo' + ((x.picked || []).length === 1 ? '' : 's') + '</b><span>' + ago(x.created_at) + '</span>' + (x.note ? '<q>' + esc(x.note) + '</q>' : '') +
+          '<div class="selthumbs">' + ts.slice(0, 12).map(function (t) { var v = latest(t.id); return '<button class="selth" data-go="' + t.id + '" title="' + esc(t.title) + '"' + (v && v.thumb ? ' style="background-image:url(' + cssu(v.thumb) + ')"' : '') + '></button>' }).join('') + (ts.length > 12 ? '<span class="selmore">+' + (ts.length - 12) + '</span>' : '') + '</div></div>' +
+          '<button class="btn sm" data-lr="' + i + '" title="The file names, ready for Lightroom\'s Library Filter (Text > Filename > Contains)">' + ic('copy') + ' Copy names for Lightroom</button></div>'
+      }).join('') + '</div>'
+      $$('[data-go]', box).forEach(function (b) { b.onclick = function () { go('#t/' + b.dataset.go) } })
+      $$('[data-lr]', box).forEach(function (b) { b.onclick = function () {
+        var x = rows[+b.dataset.lr], names = (x.picked || []).map(function (id) { var t = byId[id]; if (!t) return ''; var v = latest(t.id); return String((v && v.file_name) || t.title).replace(/\.[a-z0-9]{2,5}$/i, '') }).filter(Boolean)
+        copyText(names.join(' '), names.length + ' name' + (names.length === 1 ? '' : 's') + ' copied: paste them in Lightroom, Library Filter > Text > Filename > Contains')
+      } })
+    }).catch(function () {})
   }
   // plays and views (Alex, 9 Nov): views are the times a file was opened through a link (one an hour per person), plays
   // the times anyone played it (roarstudio_watch, the people of the project included, not you); last 30 days for views
@@ -1104,11 +1164,14 @@
       '<button class="newcard glass" id="nb-s"><span>' + ic('music') + '</span><b>From Suno or Spotify</b><small>Paste a link: it plays here</small></button>' +
       '<button class="newcard glass" id="nb-rt"><span>' + ic('file') + '</span><b>From RoarTransfer</b><small>Files you have on RoarTransfer, copied here</small></button>' +
       (folder ? '' : '<button class="newcard glass" id="nb-p"><span>' + ic('list') + '</span><b>New playlist</b><small>Audio or video, in order</small></button>' +
-      '<button class="newcard glass" id="nb-d"><span>' + ic('fplus') + '</span><b>New folder</b><small>Keep files together</small></button>') + '</div>', function (m) {
+      '<button class="newcard glass" id="nb-d"><span>' + ic('fplus') + '</span><b>New folder</b><small>Keep files together</small></button>' +
+      '<button class="newcard glass nb-lib" id="nb-lib"><span>' + ic('image') + '</span><b>Photo library</b><small>Send photos, the client ticks and comments</small></button>') + '</div>', function (m) {
       $('#nb-f', m).onclick = function () { close(); $('#files').click() }
       $('#nb-s', m).onclick = function () { close(); addSuno(c.project.id, null, folder ? folder.id : null, function (d) { go('#t/' + d.track) }) }
       $('#nb-rt', m).onclick = function () { fromTransfer(c.project.id, folder ? folder.id : null) }
       if ($('#nb-p', m)) $('#nb-p', m).onclick = function () { prompt1('New playlist', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_playlists').insert({ project_id: c.project.id, title: v, created_by: session.user.id }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#l/' + r.data.id) }) }) }
+      // Photo library (Alex, 2 Dec): a folder for photos that goes to a client for selection
+      if ($('#nb-lib', m)) $('#nb-lib', m).onclick = function () { prompt1('New photo library', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_folders').insert({ project_id: c.project.id, name: v, position: (c.folders || []).length, created_by: session.user.id, photos: true }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#d/' + r.data.id) }) }) }
       if ($('#nb-d', m)) $('#nb-d', m).onclick = function () { prompt1('New folder', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_folders').insert({ project_id: c.project.id, name: v, position: (c.folders || []).length, created_by: session.user.id }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#d/' + r.data.id) }) }) }
     })
   }
@@ -3278,8 +3341,8 @@
   }
 
   // ---- the bell: what happened in my projects and in the ones shared with me ----
-  var ACT = { note: ['Comments', 'reply'], approve: ['Approvals', 'check'], final: ['Approvals', 'star'], download: ['Downloads', 'down'], stream: ['Streams', 'play'], view: ['Views', 'eye'], version: ['Uploads', 'up'], shared: ['Shared', 'people'] }
-  var BELL_KINDS = ['note', 'approve', 'final', 'version', 'shared', 'download'], bellTimer = null
+  var ACT = { selection: ['Selections', 'heart'], note: ['Comments', 'reply'], approve: ['Approvals', 'check'], final: ['Approvals', 'star'], download: ['Downloads', 'down'], stream: ['Streams', 'play'], view: ['Views', 'eye'], version: ['Uploads', 'up'], shared: ['Shared', 'people'] }
+  var BELL_KINDS = ['selection', 'note', 'approve', 'final', 'version', 'shared', 'download'], bellTimer = null
   function bellCount() {
     if (!session) return
     var seen = store.get('rs-seen') || new Date(Date.now() - 3 * 864e5).toISOString()
@@ -3293,7 +3356,7 @@
   }
   function activityPanel() {
     var filt = 'All', seenBefore = store.get('rs-seen') || new Date(Date.now() - 3 * 864e5).toISOString()
-    var CH = [['All', null], ['Notes', ['note']], ['Approvals', ['approve', 'final']], ['Uploads', ['version']], ['Downloads', ['download']]].concat(me && me.pro ? [['Visits', ['view']]] : [])
+    var CH = [['All', null], ['Selections', ['selection']], ['Notes', ['note']], ['Approvals', ['approve', 'final']], ['Uploads', ['version']], ['Downloads', ['download']]].concat(me && me.pro ? [['Visits', ['view']]] : [])
     var m = modal('<div class="spread"><h2>Notifications</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="chips" id="ac-f">' + CH.map(function (f, i) { return '<button' + (i ? '' : ' class="on"') + ' data-f="' + f[0] + '">' + f[0] + '</button>' }).join('') + '</div><div id="ac-sum"></div><div class="aclist" id="ac-l"><div class="spin"></div></div>')
     $('.sheet-card', m).classList.add('drawer')
     m.classList.add('side')
@@ -3315,10 +3378,10 @@
           $('#ac-l', m).innerHTML = rows.length ? rows.map(function (e) {
             var p = ps.filter(function (x) { return x.id === e.project_id })[0], t = tt[e.track_id] || 'a file'
             var who = e.actor_name || (ctx && ctx.people && ctx.people[e.actor] && ctx.people[e.actor].name) || 'Someone'
-            var what = e.kind === 'view' ? '<b>' + esc(who) + '</b> opened ' + esc(p.title) + ' from a link' : e.kind === 'note' ? '<b>' + esc(who) + '</b> left a note on ' + esc(t) : e.kind === 'approve' ? '<b>' + esc(who) + '</b> approved ' + esc(t) : e.kind === 'final' ? esc(t) + ' is <b>final</b>' : e.kind === 'download' ? '<b>' + esc(who) + '</b> downloaded ' + esc(t) : e.kind === 'version' ? '<b>' + esc(who) + '</b> uploaded a new version of ' + esc(t) : '<b>' + esc(who) + '</b> added you to ' + esc(p.title)
+            var what = e.kind === 'selection' ? '<b>' + esc(who) + '</b> sent a photo selection' : e.kind === 'view' ? '<b>' + esc(who) + '</b> opened ' + esc(p.title) + ' from a link' : e.kind === 'note' ? '<b>' + esc(who) + '</b> left a note on ' + esc(t) : e.kind === 'approve' ? '<b>' + esc(who) + '</b> approved ' + esc(t) : e.kind === 'final' ? esc(t) + ' is <b>final</b>' : e.kind === 'download' ? '<b>' + esc(who) + '</b> downloaded ' + esc(t) : e.kind === 'version' ? '<b>' + esc(who) + '</b> uploaded a new version of ' + esc(t) : '<b>' + esc(who) + '</b> added you to ' + esc(p.title)
             var day = dayOf(e.created_at), head = day !== last ? '<div class="acday">' + day + '</div>' : ''; last = day
             var isNew = e.created_at > seenBefore
-            return head + '<button class="acrow' + (isNew ? ' new' : '') + '" data-go="' + (e.track_id ? '#t/' + e.track_id : '#p/' + e.project_id) + '"><span class="ico sm k-' + e.kind + '">' + ic((ACT[e.kind] || [0, 'bell'])[1]) + '</span><span class="nm"><span class="tx">' + what + '</span><small>' + esc(p.title) + ' · ' + ago(e.created_at) + '</small>' + (e.body && e.kind === 'note' ? '<q>' + esc(String(e.body).slice(0, 140)) + '</q>' : '') + '</span>' + (isNew ? '<i class="dot" aria-label="New"></i>' : '') + '</button>'
+            return head + '<button class="acrow' + (isNew ? ' new' : '') + '" data-go="' + (e.track_id ? '#t/' + e.track_id : '#p/' + e.project_id) + '"><span class="ico sm k-' + e.kind + '">' + ic((ACT[e.kind] || [0, 'bell'])[1]) + '</span><span class="nm"><span class="tx">' + what + '</span><small>' + esc(p.title) + ' · ' + ago(e.created_at) + '</small>' + (e.body && (e.kind === 'note' || e.kind === 'selection') ? '<q>' + esc(String(e.body).slice(0, 140)) + '</q>' : '') + '</span>' + (isNew ? '<i class="dot" aria-label="New"></i>' : '') + '</button>'
           }).join('') : '<div class="empty" style="padding:30px 10px"><h2 style="font-size:20px">Nothing new</h2><p>Notes, approvals, new versions and downloads by the people you work with show up here.</p></div>'
           $$('[data-go]', m).forEach(function (b) { b.onclick = function () { close(); go(b.dataset.go) } })
         }
@@ -3426,7 +3489,7 @@
     })
   }
 
-  function shareBox(c, track, finals, pl) {
+  function shareBox(c, track, finals, pl, lib) {
     // the links people get carry RoarTransfer's address since 1 Dec (studio.roartransfer.com still sends older ones here)
     var base = location.hostname === 'roartransfer.com' ? 'https://roartransfer.com/studio/' : location.origin + location.pathname
     modal('<div class="spread"><h2>Share ' + (finals ? 'the Finals' : track ? '“' + esc(track.title) + '”' : 'the project') + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div>' +
@@ -3440,6 +3503,7 @@
       '<div class="row end"><button class="btn main" id="s-go">Make the link</button></div><div id="s-old"></div>', function (m) {
       var st = c.studio || {}
       if (!finals && !pl) { $('#s-c', m).setAttribute('aria-pressed', st.link_comment !== false); $('#s-a', m).setAttribute('aria-pressed', st.link_approve !== false); $('#s-d', m).setAttribute('aria-pressed', !!st.link_download) }
+      if (lib) { $('#s-a', m).closest('.opt').hidden = true; $('#s-c', m).setAttribute('aria-pressed', 'true'); $('#s-c', m).closest('.opt').querySelector('small').textContent = 'They can leave a note on a photo'; $('#s-d', m).setAttribute('aria-pressed', 'false'); $('h2', m).textContent = 'Send “' + lib.name + '” for selection'; $('p.muted', m).textContent = 'Your client opens the link, ticks the photos they want, writes notes and sends you the selection. No account needed. You get it here and by email.' }
       if (pl) { $('#s-c', m).closest('.opt').hidden = true; $('#s-a', m).closest('.opt').hidden = true; $('#s-d', m).setAttribute('aria-pressed', !!st.link_download); $('h2', m).textContent = 'Share “' + pl.title + '”'; $('p.muted', m).textContent = 'Anyone with the link can play the playlist in order, without an account.' }
       $$('.sw', m).forEach(function (s) { s.onclick = function () { s.setAttribute('aria-pressed', s.getAttribute('aria-pressed') !== 'true') } })
       var eg = $('#s-e', m); setTimeout(function () { lens(eg) }, 30)
@@ -3447,7 +3511,7 @@
       var on = function (id) { return $(id, m).getAttribute('aria-pressed') === 'true' }
       $('#s-go', m).onclick = function () {
         this.disabled = true
-        api('share-create', { project: c.project.id, kind: finals ? 'finals' : pl ? 'playlist' : 'review', playlist: pl ? pl.id : null, track: track ? track.id : null, comment: on('#s-c'), approve: on('#s-a'), download: on('#s-d'), days: Number($('button.on', eg).dataset.d), password: $('#s-p', m).value }).then(function (d) {
+        api('share-create', { project: c.project.id, kind: finals ? 'finals' : pl ? 'playlist' : lib ? 'select' : 'review', playlist: pl ? pl.id : null, folder: lib ? lib.id : null, track: track ? track.id : null, comment: on('#s-c'), approve: on('#s-a'), download: on('#s-d'), days: Number($('button.on', eg).dataset.d), password: $('#s-p', m).value }).then(function (d) {
           $('#s-go', m).disabled = false
           if (!d.token) { toast(d.error || 'Could not make the link'); return }
           $('#s-out', m).hidden = false; $('#s-link', m).value = base + '?s=' + d.token; $('#s-link', m).select(); oldLinks()
@@ -3457,7 +3521,7 @@
       function oldLinks() {
         var q = sb.from('roarstudio_shares').select('*').eq('project_id', c.project.id).order('created_at', { ascending: false })
         q.then(function (r) {
-          var rows = (r.data || []).filter(function (s) { return pl ? s.kind === 'playlist' && s.playlist_id === pl.id : finals ? s.kind === 'finals' : s.kind === 'review' && (track ? s.track_id === track.id : !s.track_id) })
+          var rows = (r.data || []).filter(function (s) { return lib ? s.kind === 'select' && s.folder_id === lib.id : pl ? s.kind === 'playlist' && s.playlist_id === pl.id : finals ? s.kind === 'finals' : s.kind === 'review' && (track ? s.track_id === track.id : !s.track_id) })
           $('#s-old', m).innerHTML = rows.length ? '<div class="field"><label>Links made</label><div class="people">' + rows.map(function (s) {
             var what = [s.can_comment ? 'comments' : '', s.can_approve ? 'approve' : '', s.can_download ? 'download' : '', s.password_hash ? 'password' : ''].filter(Boolean).join(', ') || 'listen only'
             var ended = s.expires_at && new Date(s.expires_at) < new Date()
@@ -3494,6 +3558,7 @@
       return
     }
     if (share.data.kind === 'finals') return drawFinals(ctx)
+    if (share.data.kind === 'select') { var rs = route(); if (rs.kind === 't') return renderTrack(rs.id); return drawProject(ctx) }
     if (share.data.kind === 'playlist') return drawPlaylist(ctx, { id: share.data.playlist && share.data.playlist.id, title: (share.data.playlist && share.data.playlist.title) || 'Playlist', items: ctx.tracks.map(function (t) { return t.id }) })
     var r = route()
     if (r.kind === 't') return renderTrack(r.id)
