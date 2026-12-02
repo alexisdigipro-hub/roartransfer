@@ -342,7 +342,7 @@
   var qs = new URLSearchParams(location.search)
   var shareToken = qs.get('s')
   function route() {
-    if (location.hash === '#settings') return { kind: 'settings' }
+    var sm = location.hash.match(/^#settings(?:\/([a-z]+))?$/); if (sm) return { kind: 'settings', page: sm[1] || '' }
     if (location.hash === '#storage') return { kind: 'storage' }
     if (location.hash === '#admin') return { kind: 'admin' }
     var m = location.hash.match(/^#([ptfdl])\/([0-9a-f-]{36})/); return m ? { kind: m[1], id: m[2] } : { kind: 'home' }
@@ -486,6 +486,7 @@
     $$('#rt-tabs a[href="./"]').forEach(function (x) { x.classList.toggle('on', !onSet) }); var gb = $('#me-btn'); if (gb) gb.classList.toggle('on', onSet)
     var rw = $('#rt-who'); if (rw) rw.hidden = !session || !!share
     document.documentElement.classList.toggle('rt-in', !!session && !share)
+    document.documentElement.classList.toggle('on-set', onSet)
     langMark()
     // Settings is the whole site's page: someone without Pro does not get a Studio tab on it
     proCheck().then(function (ok) { $$('#rt-tabs a[href="./"]').forEach(function (x) { x.hidden = !ok && !!session && !share && route().kind === 'settings' }) })
@@ -920,7 +921,7 @@
     var tools = share ? '' : (edit ? '<button class="btn main" id="new-btn">' + ic('plus') + ' New</button>' : '') +
       (edit && !folder ? '<button class="btn" id="sh-btn" aria-label="Share">' + ic('share') + ' Share</button>' : '') +
       (!folder ? '<button class="btn" id="pp-btn" aria-label="People">' + ic('people') + ' People</button>' : '') +
-      (edit && !folder ? '<button class="ico" id="st-btn" aria-label="Stats" title="Stats: who opened, played and downloaded' + (me && me.pro ? '' : ' (Studio Pro)') + '">' + ic('chart') + '</button>' : '') +
+      (edit && !folder ? '<button class="ico" id="st-btn" aria-label="Stats" title="Stats: who opened, played and downloaded' + (me && me.pro ? '' : ' (Pro)') + '">' + ic('chart') + '</button>' : '') +
       (edit ? '<button class="ico" id="pm-btn" aria-label="More">' + ic('dots') + '</button>' : '')
     var extra = '', extraTop = ''
     if (!share && !folder) {
@@ -1020,7 +1021,7 @@
   function countsText(c) { return (c.plays ? c.plays + ' play' + (c.plays === 1 ? '' : 's') : '') + (c.plays && c.views ? ' · ' : '') + (c.views ? c.views + ' view' + (c.views === 1 ? '' : 's') : '') }
   function statsBox(c) {
     if (!(me && me.pro)) {
-      modal('<div class="spread"><h2>Stats</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><p class="muted" style="margin:0">Who opened your links, what they played and for how long, what they downloaded, day by day. Stats are part of <b>Studio Pro</b>.</p><div class="row end"><a class="btn main" href="pricing/" target="_blank" rel="noopener">' + ic('star') + ' See Studio Pro</a></div>')
+      modal('<div class="spread"><h2>Stats</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><p class="muted" style="margin:0">Who opened your links, what they played and for how long, what they downloaded, day by day. Stats are part of <b>RoarTransfer Pro</b>.</p><div class="row end"><a class="btn main" href="../pricing/" target="_blank" rel="noopener">' + ic('star') + ' See Pro</a></div>')
       return
     }
     var m = modal('<div class="spread"><h2>Stats · ' + esc(c.project.title) + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div id="stx"><div class="spin"></div></div>')
@@ -2966,6 +2967,7 @@
       return fetch(URL_ + '/functions/v1/' + name, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     }).then(function (x) { return x.json().catch(function () { return {} }).then(function (d) { if (!x.ok) throw new Error(d.error || ('Error ' + x.status)); return d }) })
   }
+  var setWas = ''
   function renderSettings() {
     setTop(['Settings'])
     var view = $('#view'); if (!$('.set2', view)) view.innerHTML = '<div class="spin"></div>'
@@ -2989,7 +2991,7 @@
       var row = function (t, d, ctl) { return '<div class="srow"><div><b>' + t + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</div>' + (ctl || '') + '</div>' }
       var card = function (title, sub, body) { return '<section class="scard glass"><h2>' + title + '</h2>' + (sub ? '<p class="muted">' + sub + '</p>' : '') + body + '</section>' }
       var groups = []
-      var group = function (id, title, cards) { groups.push([id, title]); return '<section class="sg" id="sg-' + id + '"><h2 class="sg-t">' + title + '</h2><div class="sg-cards">' + cards + '</div></section>' }
+      var group = function (id, title, cards) { if (!cards) return ''; groups.push([id, title]); return '<section class="sg" id="sg-' + id + '"><h2 class="sg-t">' + title + '</h2><div class="sg-cards">' + cards + '</div></section>' }
       var name = (me && me.name) || (session.user.email || '').split('@')[0]
       var plan = !pro ? 'Free' : pm.admin || admin ? 'Pro · admin' : pm.until ? 'Pro until ' + new Date(pm.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Pro'
       var html = ''
@@ -3004,9 +3006,6 @@
           '<div class="row"><a class="btn" href="https://themadlions.com/account/" target="_blank" rel="noopener">' + ic('out') + ' Open my Roar account</a><button class="btn danger" id="st-out">' + ic('back') + ' Sign out</button></div>'))
       // 2 · the transfers
       html += group('tr', 'Transfers',
-        card('Emails', 'Sign-up and password emails always come.',
-          row('Downloads', 'When someone downloads what I sent', sw('em-dl', mails.downloads)) +
-          (rx ? row('Files for me', 'When someone sends me files on my page', sw('em-got', mails.received)) : '')) +
         (rx ? card('Receive files', 'Your own page where people send files to you.',
           row('Your page', '<span data-notr>' + (rx.slug ? 'roartransfer.com/u/' + esc(rx.slug) : '') + '</span>' + (rx.slug ? '' : 'Not set up yet'), rx.slug ? '<button class="btn sm" id="rx-copy">' + ic('share') + ' Copy</button>' : '') +
           '<div class="field"><label for="rx-name">Name on the page</label><input class="in" id="rx-name" maxlength="80" autocomplete="off" value="' + esc(rx.name || '') + '"></div>' +
@@ -3014,7 +3013,7 @@
         (pro ? card('Your brand', 'Your logo, colours and backgrounds on every page people open from your links.',
           '<div class="row"><a class="btn" href="../#brand">' + ic('image') + ' Open MyBrand</a></div>') : ''))
       // 3 · Studio
-      html += group('stu', 'Studio',
+      if (pro) html += group('stu', 'Studio',
         (pro ? card('Your studio', 'Shown at the top of every page you send: links, playlists and Finals.',
           '<div class="brandset"><div class="field"><label>Square logo</label><button class="logo-pick" id="st-logo"' + (st.logo ? ' style="background-image:url(' + cssu(st.logo) + ')"' : '') + ' aria-label="Choose the logo">' + (st.logo ? '' : ic('plus')) + '</button></div>' +
           '<div class="field" style="flex:1;min-width:0"><label>Wide banner</label><button class="banner-pick" id="st-banner"' + (st.banner ? ' style="background-image:url(' + cssu(st.banner) + ')"' : '') + ' aria-label="Choose the banner">' + (st.banner ? '' : ic('plus')) + '</button></div></div>' +
@@ -3029,13 +3028,18 @@
           row('Hide version numbers', 'People on your links see a version’s name or date, never v1, v2…', sw('st-hv', st.hide_versions)) +
           row('Watermark on links', 'Your studio’s name over pictures seen through review links; Finals stay clean', sw('st-wm', st.watermark)) +
           row('Viewer’s name on links', 'Whoever opens a review link gives their name, and sees it with the day over the video and pictures, so nothing leaks unnoticed', sw('st-wv', st.watermark_viewer))) : '') +
-        card('Studio emails', 'Sent to ' + esc(session.user.email || '') + ', a few minutes after it happens, grouped together.',
+        (pro ? card('Uploads', '', row('Upload naming', 'Ask for a title before a new file, and a name before a new version', sw('pf-u', pf.upload_naming))) : ''))
+      // the emails, all in one place
+      html += group('mail', 'Emails',
+        card('Transfers', 'Sign-up and password emails always come.',
+          row('Downloads', 'When someone downloads what I sent', sw('em-dl', mails.downloads)) +
+          (rx ? row('Files for me', 'When someone sends me files on my page', sw('em-got', mails.received)) : '')) +
+        card('Studio', 'Sent to ' + esc(session.user.email || '') + ', a few minutes after it happens, grouped together.',
           row('Notes', 'Someone leaves a note on your files', sw('pf-n', pf.notify_notes)) +
           row('New versions', 'Someone uploads a file or a new version', sw('pf-v', pf.notify_versions)) +
           row('Approvals and finals', 'A version is approved or made final', sw('pf-a', pf.notify_approvals)) +
           row('Shared with me', 'Someone adds you to a project', sw('pf-s', pf.notify_shared)) +
-          row('Once a day', 'One email a day instead of a few minutes after', sw('pf-d', pf.digest))) +
-        (pro ? card('Uploads', '', row('Upload naming', 'Ask for a title before a new file, and a name before a new version', sw('pf-u', pf.upload_naming))) : ''))
+          row('Once a day', 'One email a day instead of a few minutes after', sw('pf-d', pf.digest))))
       // 4 · the look
       html += group('look', 'Look',
         card('Theme', 'For Studio’s pages, kept on this device.',
@@ -3053,13 +3057,25 @@
       if (admin) html += group('adm', 'Admin', card('Admin', 'Only you see this.', '<div class="row"><a class="btn" href="../#admin">' + ic('gear') + ' RoarTransfer Admin</a><button class="btn" id="go-adm">' + ic('gear') + ' Studio Admin</button></div>'))
       html += group('abt', 'About', card('RoarTransfer', 'By The Mad Lions.', '<div class="row"><a class="btn sm" href="../about/">About</a><a class="btn sm" href="../pricing/">Pricing</a><a class="btn sm" href="../privacy/">Privacy</a><a class="btn sm" href="../terms/">Terms</a><a class="btn sm" href="https://themadlions.com/lab/roarstudio/" target="_blank" rel="noopener">About Studio</a></div>'))
       var keepY = window.scrollY, had = !!$('.set2', view)
-      view.innerHTML = '<div class="head set-head"><button class="ico" data-setback aria-label="Back" title="Back">' + ic('back') + '</button><div><h1>Settings</h1><div class="sub">Your account, your transfers and your Studio</div></div></div>' +
-        '<nav class="sg-nav" aria-label="Settings">' + groups.map(function (g) { return '<button type="button" data-sg="' + g[0] + '">' + g[1] + '</button>' }).join('') + '</nav>' +
-        '<div class="set2">' + html + '</div>'
-      if (had) window.scrollTo(0, keepY)
+      // one short list of doors; each opens its own page (Alex, 2 Dec: "simpler, grouped, nothing spilling")
+      var DOOR = { acc: ['people', esc(session.user.email || '')], tr: ['share', 'Your page for files and your brand'], stu: ['wave', 'Your logo, links and invitations'], mail: ['bell', 'What we email you'], look: ['image', 'Theme and background'], sto: ['disk', plan + (usage.bytes ? ' · ' + size(usage.bytes) : '')], adm: ['gear', 'Only you see this'], abt: ['file', 'Pricing, privacy and terms'] }
+      var BOXES = [['acc'], ['tr', 'stu', 'mail'], ['look', 'sto'], ['adm', 'abt']]
+      var page = route().page, cur = groups.filter(function (g) { return g[0] === page })[0]
+      var doors = BOXES.map(function (bx) {
+        var rows = bx.filter(function (id) { return groups.some(function (g) { return g[0] === id }) }).map(function (id) {
+          var g = groups.filter(function (x) { return x[0] === id })[0]
+          return '<button type="button" class="sd-row" data-sd="' + id + '"><span class="sd-i">' + ic(DOOR[id][0]) + '</span><span class="sd-t"><b>' + g[1] + '</b><small' + (id === 'acc' ? ' data-notr' : '') + '>' + DOOR[id][1] + '</small></span>' + (id === 'acc' && pro ? '<b class="rt-pro">PRO</b>' : '') + '<span class="sd-c">' + ic('chev') + '</span></button>'
+        }).join('')
+        return rows ? '<div class="sd-box glass">' + rows + '</div>' : ''
+      }).join('')
+      view.innerHTML = '<div class="head set-head"><button class="ico" data-setback aria-label="Back" title="Back">' + ic('back') + '</button><div><h1>' + (cur ? cur[1] : 'Settings') + '</h1></div></div>' +
+        '<div class="set2' + (cur ? ' one' : ' doors') + '"' + (cur ? ' data-page="' + cur[0] + '"' : '') + '>' + (cur ? html : '<div class="sd">' + doors + '</div>') + '</div>'
+      if (cur) $$('.set2 > .sg', view).forEach(function (g) { if (g.id !== 'sg-' + cur[0]) g.parentNode.removeChild(g) })
+      if (had && setWas === (page || '')) window.scrollTo(0, keepY); else window.scrollTo(0, 0)
+      setWas = page || ''
       var on = function (id, fn) { var el = $(id); if (el) fn(el) }
-      $('.sg-nav').onclick = function (e) { var b = e.target.closest('[data-sg]'); if (!b) return; var g = $('#sg-' + b.dataset.sg); if (g) window.scrollTo({ top: g.getBoundingClientRect().top + window.scrollY - 12, behavior: 'smooth' }) }
-      $('[data-setback]').onclick = function () { if (history.length > 1 && document.referrer !== '' || history.length > 2) history.back(); else location.href = '../' }
+      $$('[data-sd]', view).forEach(function (b) { b.onclick = function () { go('#settings/' + b.dataset.sd) } })
+      $('[data-setback]').onclick = function () { if (cur) { go('#settings'); return } if (history.length > 1 && document.referrer !== '' || history.length > 2) history.back(); else location.href = '../' }
       // account
       on('#st-pic', function (b) { b.onclick = changePhoto })
       on('#st-lang', function (g) {
@@ -3097,11 +3113,13 @@
       on('#st-banner-x', function (b) { b.onclick = function () { saveSt({ banner: null }, 'Banner removed').then(renderSettings) } })
       // look
       var thg = $('#st-theme'), th = store.get('rs-theme') || 'dark'
+      if (thg) {
       $$('button', thg).forEach(function (b) { b.classList.toggle('on', b.dataset.t === th) }); setTimeout(function () { lens(thg) }, 30)
       thg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-theme', b.dataset.t); $$('button', thg).forEach(function (x) { x.classList.toggle('on', x === b) }); lens(thg); wearTheme() }
       var bgg = $('#st-bg'), bnow = store.get('rs-bg') || 'rt'
       $$('button', bgg).forEach(function (b) { b.classList.toggle('on', b.dataset.b === bnow) })
       bgg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-bg', b.dataset.b); $$('button', bgg).forEach(function (x) { x.classList.toggle('on', x === b) }); wearBg() }
+      }
       // storage, admin
       on('#go-sto', function (b) { b.onclick = function () { go('#storage') } })
       on('#go-adm', function (b) { b.onclick = function () { go('#admin') } })
@@ -3141,7 +3159,7 @@
         '<section class="scard glass"><h2>What they upload</h2>' + ['audio', 'video', 'image'].map(function (k) { return '<div class="srow"><div><b><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + '</b><small>' + kt[k].files + ' file' + (kt[k].files === 1 ? '' : 's') + '</small></div><span class="pbar" style="width:40%"><i style="width:' + Math.max(1, kt[k].bytes / kb * 100) + '%"></i></span><span class="mono" style="font-size:13px">' + size(kt[k].bytes) + '</span></div>' }).join('') + '</section></div>' +
         '<section class="scard glass" style="margin-top:14px"><h2>Accounts</h2><div class="atable"><div class="arow ah"><span>Account</span><span>Joined</span><span>Last active</span><span>Projects</span><span>Uploads</span><span>Notes</span><span>Storage</span></div>' +
         d.accounts.map(function (a) { return '<div class="arow"><span class="who2"><b>' + esc(a.name || a.email.split('@')[0]) + '</b><small>' + esc(a.email) + '</small></span><span>' + new Date(a.joined).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) + '</span><span>' + (a.last ? ago(a.last) : '—') + '</span><span>' + a.projects + (a.member_of ? ' <small>+' + a.member_of + ' shared</small>' : '') + '</span><span>' + a.uploads + '</span><span>' + a.notes + '</span><span>' + size(a.storage) + '</span></div>' }).join('') + '</div></section>' +
-        '<section class="scard glass" style="margin-top:14px" id="ad-pro"><h2>Studio Pro</h2><div class="spin"></div></section>' +
+        '<section class="scard glass" style="margin-top:14px" id="ad-pro"><h2>Pro</h2><div class="spin"></div></section>' +
         '<section class="scard glass" style="margin-top:14px" id="ad-wl"><h2>Waiting list</h2><div class="spin"></div></section>' +
         '<section class="scard glass" style="margin-top:14px"><h2>Biggest projects</h2>' + d.top.map(function (p) { return '<div class="srow"><div><b>' + esc(p.title) + '</b><small>' + esc(p.owner) + ' · ' + p.files + ' files · ' + ago(p.updated) + '</small></div><span class="mono" style="font-size:13px">' + size(p.bytes) + '</span></div>' }).join('') + '</section>'
       $('#ad-re').onclick = renderAdmin
@@ -3155,10 +3173,10 @@
     var months = 1
     var day = function (iso) { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) }
     api('pro-list').then(function (d) {
-      if (d.error) { box.innerHTML = '<h2>Studio Pro</h2><p class="muted">' + esc(d.error) + '</p>'; return }
+      if (d.error) { box.innerHTML = '<h2>Pro</h2><p class="muted">' + esc(d.error) + '</p>'; return }
       var ppl = d.people || []
-      box.innerHTML = '<div class="spread"><h2>Studio Pro</h2><small class="muted">' + ppl.filter(function (p) { return p.pro && !p.admin }).length + ' given · admins are always Pro</small></div>' +
-        '<p class="muted" style="margin:4px 0 12px;font-size:13px">Studio Pro includes RoarTransfer Pro: it is given to the same date (a longer RoarTransfer Pro they already have stays).</p>' +
+      box.innerHTML = '<div class="spread"><h2>Pro</h2><small class="muted">' + ppl.filter(function (p) { return p.pro && !p.admin }).length + ' given · admins are always Pro</small></div>' +
+        '<p class="muted" style="margin:4px 0 12px;font-size:13px">Given from here, Pro covers RoarTransfer and Studio to the same date (a longer Pro they already have stays).</p>' +
         '<div class="progrant"><input class="in" id="pg-em" type="email" placeholder="Their Roar account email" autocomplete="off"><div class="chips" id="pg-m"><button data-m="1" class="on">1 month</button><button data-m="12">1 year</button><button data-m="0">Always</button></div><button class="btn main" id="pg-go">' + ic('star') + ' Make Pro</button></div>' +
         '<div class="prolist">' + (ppl.length ? ppl.map(function (p) {
           var st = p.admin ? '<span class="pchip on">Admin · always</span>' : p.pro ? '<span class="pchip on">' + (p.until ? 'Pro until ' + day(p.until) : 'Pro · always') + '</span>' : '<span class="pchip">Ended' + (p.until ? ' ' + day(p.until) : '') + '</span>'
@@ -3172,15 +3190,15 @@
         api('pro-grant', { email: email, months: months }).then(function (r) {
           $('#pg-go', box).disabled = false
           if (r.error) { toast(r.error); return }
-          toast(r.transfer === 'kept' ? 'Studio Pro given · their longer RoarTransfer Pro stays' : 'Studio Pro given, with RoarTransfer Pro'); adminPro()
+          toast(r.transfer === 'kept' ? 'Pro given · their longer Pro stays' : 'Pro given'); adminPro()
         })
       }
       $('#pg-go', box).onclick = function () { grant($('#pg-em', box).value) }
       $('#pg-em', box).onkeydown = function (e) { if (e.key === 'Enter') grant(this.value) }
       $$('[data-ag]', box).forEach(function (b) { b.onclick = function () { $('#pg-em', box).value = b.dataset.ag; grant(b.dataset.ag) } })
       $$('[data-rv]', box).forEach(function (b) { b.onclick = function () {
-        if (!confirm('Take Studio Pro away now? The RoarTransfer Pro it gave ends too.')) return
-        api('pro-revoke', { id: b.dataset.rv }).then(function (r) { if (r.error) toast(r.error); else { toast('Studio Pro taken away'); adminPro() } })
+        if (!confirm('Take Pro away now?')) return
+        api('pro-revoke', { id: b.dataset.rv }).then(function (r) { if (r.error) toast(r.error); else { toast('Pro taken away'); adminPro() } })
       } })
     })
   }
@@ -3476,7 +3494,7 @@
     sb.from('roarstudio_prefs').select('*').eq('user_id', s.user.id).maybeSingle().then(function (r) { if (me && r.data) me.prefs = r.data })
     sb.from('roarstudio_studios').select('*').eq('owner', s.user.id).maybeSingle().then(function (r) { if (me) me.studio = r.data || null })
     setTimeout(function () { api('admin-check').then(function (d) { if (me) me.admin = !!d.admin }) }, 300)
-    setTimeout(function () { api('pro-me').then(function (d) { if (!me) return; me.pro = !!d.pro; if (me.pro && BELL_KINDS.indexOf('view') < 0) { BELL_KINDS.push('view'); bellCount() } }) }, 400)
+    setTimeout(function () { api('pro-me').then(function (d) { if (!me) return; me.pro = !!d.pro || isPro === true; if (me.pro && BELL_KINDS.indexOf('view') < 0) { BELL_KINDS.push('view'); bellCount() } }) }, 400)
   }
   // a new session goes on only at the level its account asks for: one with a verified authenticator types its code first
   function onSession(s) {

@@ -14,6 +14,9 @@
   var isProNow = function () { return !!user && !!pro }
   var wantBrand = false // the page was opened on #brand (the Studio's tab bar links there): go there once Pro is known
   var wantDrive = false // the page was opened on #drive: go there once Pro or admin is known
+  // MyDrive was there last time on this device: open it at once and put it right when the answer comes, so the card does not change shape a moment later (Alex, 2 Dec: "something kicks")
+  var proHint = false, proKnown = false
+  try { proHint = !!(JSON.parse(localStorage.getItem('rt-nav') || '{}').d) } catch (e) {}
   var lim = function () { return limG() * GB }
   var limG = function () { return !user ? 1 : isProNow() ? PRO_GB[DAYS] || 20 : DAYS === 1 ? 5 : DAYS === 7 ? 1 : 3 }
   var guestLeft = null
@@ -835,6 +838,7 @@
     wantDrive = h === 'drive'
     wantBrand = h === 'brand'
     go(h === 'mine' || h === 'drive' ? 'mine' : 'send')
+    if (wantDrive && driveOk()) { wantDrive = false; go('drive') }
     loadPro()
     loadMails()
     sb.rpc('roar_is_admin').then(function (r) {
@@ -1029,7 +1033,7 @@
   document.body.appendChild($('dv-pop'))
   function dvKeep() { try { localStorage.setItem('rt-drive-v', JSON.stringify({ view: dvs.view, sort: dvs.sort, dir: dvs.dir })) } catch (e) {} }
   // every Pro (Alex, 27 Nov: "open Drive to the Pros"); the admin too, unless looking as Free
-  function driveOk() { return isProNow() || (isAdmin && !viewAs) }
+  function driveOk() { return isProNow() || (isAdmin && !viewAs) || (!proKnown && proHint && !viewAs && !!user) }
   var DVW = {
     en: { got: 'Received', gotN: function (n) { return n + ' file' + (n === 1 ? '' : 's') }, files: 'My files', recent: 'Recent', active: 'Active', soon: 'Ending soon', expired: 'Expired', mailed: 'Shared', big: 'Large files',
       newT: 'New transfer', search: 'Search in your files', type: 'Type', people: 'People', when: 'Sent', src: 'Source', clear: 'Clear',
@@ -1839,7 +1843,7 @@
   function proTok(m) { return m && m.files ? m.files[0].token : m && m.token }
   function paintMine() {
     $('mine-q').placeholder = w('find')
-    if (!mine) { $('mine-facts').textContent = ''; $('mine-list').innerHTML = loading; return }
+    if (!mine) { $('mine-facts').textContent = '\u00a0'; $('mine-list').innerHTML = loading; return }   // the totals' line keeps its place while the list comes, so nothing drops when it fills (Alex, 2 Dec)
     // the totals in one quiet line (Alex, 10 Nov: "too many lines"; four big tiles until then)
     var act = mine.filter(live)
     $('mine-facts').textContent = mine.length ? [w('nTransfers')(mine.length), sz(sum(mine, 'size')), fmtN(act.length) + ' ' + w('tActive'), w('dls')(sum(mine, 'downloads'))].join(' · ') : ''
@@ -3092,7 +3096,7 @@
   }
   var proMe = null
   function loadPro() {
-    bridge({ action: 'pro' }).then(function (d) { pro = d && d.pro && viewAs !== 'free' ? d : null; if (pro && !pro.slug) proEd = true; paintPro(); paintDrive(null); paintBrandPage(); wearOwn(); if (drive && mine) paintMine(); if (wantDrive && tab === 'mine' && driveOk()) { wantDrive = false; go('drive') } if (wantBrand && tab === 'send' && brandOk()) { wantBrand = false; go('brand') } }).catch(function () { pro = null; paintPro() })
+    bridge({ action: 'pro' }).then(function (d) { proKnown = true; pro = d && d.pro && viewAs !== 'free' ? d : null; if (pro && !pro.slug) proEd = true; if (tab === 'drive' && !driveOk()) go('mine'); paintPro(); paintDrive(null); paintBrandPage(); wearOwn(); if (drive && mine) paintMine(); if (wantDrive && tab === 'mine' && driveOk()) { wantDrive = false; go('drive') } if (wantBrand && tab === 'send' && brandOk()) { wantBrand = false; go('brand') } }).catch(function () { proKnown = true; pro = null; if (tab === 'drive' && !driveOk()) go('mine'); paintPro() })
     proCall({ action: 'me' }).then(function (d) { proMe = viewAs === 'free' ? null : viewAs === 'pro' ? Object.assign({}, d, { admin: false }) : d; paintPro(); wearOwn(); paintBrandPage() }).catch(function () {})
   }
   function paintPro() {
