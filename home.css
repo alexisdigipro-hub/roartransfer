@@ -1225,3 +1225,13 @@ html.branded .dv-acts3 .dv-new { color: var(--text); box-shadow: inset 0 1px 0 r
 .tabs button, .tabs a.tab-studio { position: relative; z-index: 1; }
 @media (max-width: 560px) { .tabs::before { top: 3px; bottom: 3px; } }
 @media (prefers-reduced-motion: reduce) { .tabs::before { transition: none; } }
+/* On a phone what stands alone is centred (Alex, 2 Dec): MyBrand's small titles, colours and choices. Lists keep their left edge. */
+@media (max-width: 640px) {
+  .br-box h3 { justify-content: center; gap: 10px; text-align: center }
+  .br-box > .br-sws, .br-box > .br-fonts, .br-box > .br-bgs, .br-box > .br-logo { justify-content: center; justify-items: center }
+  .br-box > small, .br-box > .br-note, .br-box > p { text-align: center }
+}
+/* MyDrive on a phone: one card, as Send has (Alex, 2 Dec): the inner frame is gone */
+@media (max-width: 760px) {
+  .card.wide.is-drive .dv-main { padding: 4px 2px 6px; border: 0; border-radius: 0; background: none; }
+}
