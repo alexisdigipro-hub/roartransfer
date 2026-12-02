@@ -1720,3 +1720,5 @@ html[data-look="rt"] .logo .beta { display: none }
 html[data-look="rt"] a.btn, html[data-look="rt"] a.btn:visited { color: var(--text) }
 html[data-look="rt"] a.btn.main, html[data-look="rt"] a.btn.main:visited { color: #fff }
 .pro-page { max-width: 560px; margin: 24px auto 0; padding: 34px 22px }
+/* Settings on a phone is one column again (2 Dec: the Stills tab's own .sgrid rule, written later, had put its two columns back) */
+@media (max-width: 900px) { .sgrid:has(.scol) { grid-template-columns: minmax(0, 1fr) } }
