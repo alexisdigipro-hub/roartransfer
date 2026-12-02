@@ -417,7 +417,7 @@
     var was = user && user.id
     user = session && session.user || null
     $('who-mail').textContent = user ? user.email || '' : ''
-    if (!user) { hope = false; try { localStorage.removeItem('rt-nav') } catch (x) {} wearLook(null); $('own-logo').hidden = true; br = null; wearOwn.bg = false; pro = proMe = null; if (admPro) admPro.list = null; paintPro(); isAdmin = false; $('as-bar').hidden = true; mine = null; adm.stats = adm.list = adm.who = adm.acc = adm.usage = null; $('tab-admin').hidden = true; tab = 'send'; if (!busy) show('v-in'); loadGuest() }
+    if (!user) { hope = false; try { localStorage.removeItem('rt-nav'); localStorage.removeItem('rt-own') } catch (x) {} ownKept = false; wearLook(null); $('own-logo').hidden = true; br = null; wearOwn.bg = false; pro = proMe = null; if (admPro) admPro.list = null; paintPro(); isAdmin = false; $('as-bar').hidden = true; mine = null; adm.stats = adm.list = adm.who = adm.acc = adm.usage = null; $('tab-admin').hidden = true; tab = 'send'; if (!busy) show('v-in'); loadGuest() }
     else if (resetting) { $('who').hidden = true }
     else if (view === 'v-wait' || view === 'v-in' || was !== user.id) { $('pw').value = ''; signedIn() }
     else $('who').hidden = false
@@ -2302,13 +2302,17 @@
     root.classList.toggle('glassed', !!(st && st.glass != null))
   }
   // their own RoarTransfer in their brand: the look, their logo beside the mark, one of their backgrounds
+  var ownKept = false   // last time's own look is on the page until the account's answer comes
   function wearOwn() {
     if (getting || dropping) return
+    if (ownKept && user && (!proMe || !proKnown)) return   // both answers (the brand, and Pro) before last time's look is judged
     var b = proMe && proMe.brand, on = !!(b && b.style && b.style.self && isProNow())
     wearLook(on ? b.style : null)
     var lg = $('own-logo')
     lg.hidden = !(on && b.logo); if (on && b.logo && lg.getAttribute('src') !== b.logo) lg.src = b.logo
     if (on && b.bgs && b.bgs.length && !wearOwn.bg) { wearOwn.bg = true; setBg(pick(b.bgs)) }
+    // kept for the next visit, so the page opens in this look and picture at once instead of changing a moment later (Alex, 2 Dec: "something loads and loads again")
+    if (proMe && proKnown) try { if (on) localStorage.setItem('rt-own', JSON.stringify({ style: b.style, logo: b.logo || '', bgs: b.bgs || [] })); else localStorage.removeItem('rt-own') } catch (e) {}
   }
   function brandOk() { return isProNow() }
   function brFrom() {
@@ -2492,7 +2496,20 @@
       })
   }
   // the remembered list shows its picture at once; never a blank page: after a second and a half the site's own pick
-  if (!bgWait && siteBgs && siteBgs.length) setBg(siteBg())
+  // a Pro who wears their own brand on their RoarTransfer: last time's look, logo and one of their pictures from the first frame
+  try {
+    var own0 = hope ? JSON.parse(localStorage.getItem('rt-own') || 'null') : null
+    if (own0 && own0.style && own0.style.self) {
+      wearLook(own0.style); ownKept = true
+      if (own0.logo) { $('own-logo').src = own0.logo; $('own-logo').hidden = false }
+      if (Array.isArray(own0.bgs) && own0.bgs.length) {
+        var ob = ''; try { ob = sessionStorage.getItem('rt-own-bg') || '' } catch (e) {}
+        if (own0.bgs.indexOf(ob) < 0) { ob = pick(own0.bgs); try { sessionStorage.setItem('rt-own-bg', ob) } catch (e) {} }
+        wearOwn.bg = true; setBg(ob)
+      }
+    }
+  } catch (e) {}
+  if (!bgWait && !bgSet && siteBgs && siteBgs.length) setBg(siteBg())
   setTimeout(function () { if (!bgSet) { bgWait = false; setBg(siteBg()) } }, 1500)
 
   // Admin > Backgrounds
