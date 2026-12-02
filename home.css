@@ -1299,3 +1299,6 @@ html.bg-now .bg img { transition: none !important; opacity: 1 !important; }
 .tabs button, .tabs a.tab-studio { line-height: 16px; }
 /* room for the scroll bar is kept, so the centred bar does not step sideways when a longer tab brings one */
 html { scrollbar-gutter: stable; }
+
+/* the time left while uploading: one quiet line that keeps its height, so nothing moves when it appears */
+.up-eta { margin: 4px 0 0; min-height: 20px; font-size: 14px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; opacity: .92; }
