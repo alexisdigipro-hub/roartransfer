@@ -40,7 +40,7 @@
     'up.keep': 'Κράτα τη σελίδα ανοιχτή ώσπου να τελειώσει. Αν πέσει η σύνδεση, συνεχίζει από εκεί που σταμάτησε.', 'up.stop': 'Διακοπή',
     'dn.all': 'Αντιγραφή link', 'dn.share': 'Κοινοποίηση', 'dn.mail': 'Email', 'dn.again': 'Στείλε κι άλλα αρχεία',
     'cr': 'Ένα καρέ από', 'in.name': 'Το όνομά σου', 'in.forgot': 'Ξέχασα κωδικό', 'pw.title': 'Νέος <b>κωδικός</b>.', 'pw.label': 'Νέος κωδικός', 'pw.go': 'Αποθήκευση και σύνδεση', 'lg.price': 'Τιμές', 'lg.priv': 'Πολιτική Απορρήτου', 'lg.terms': 'Όροι Χρήσης', 'agree': 'Συνεχίζοντας αποδέχεσαι τους <a href="terms/">Όρους</a> και την <a href="privacy/">Πολιτική Απορρήτου</a>.', 'sgn': 'Σύνδεση', 'rc.go': 'Roar Account', 'set.h': 'Ρυθμίσεις', 'set.acc': 'Λογαριασμός', 'set.plan': 'Πακέτο', 'rc.or': 'ή με email', 'rc.wait': 'Επίτρεψε το RoarTransfer στην άλλη καρτέλα', 'rc.waitP': 'Συνδέσου εκεί με τον Roar Account σου και πάτα Allow. Αυτή η σελίδα συνδέεται μόνη της.', 'rc.again': 'Άνοιξε ξανά τη σελίδα', 'rc.x': 'Άκυρο', 'mf.t': 'Επαλήθευση δύο βημάτων', 'mf.p': 'Γράψε τον 6ψήφιο κωδικό από την εφαρμογή επαλήθευσης.', 'mf.go': 'Επαλήθευση', 'rep': 'Αναφορά κατάχρησης', 'of.line': 'Χωρίς λογαριασμό · ως 1 GB', 'of.go': 'Αποστολή', 'more': 'Σχετικά με εμάς',
-    'tb.send': 'Αποστολή', 'tb.mine': 'Οι αποστολές μου', 'tb.admin': 'Διαχείριση',
+    'tb.send': 'Αποστολή', 'tb.mine': 'Οι αποστολές μου', 'tb.admin': 'Διαχείριση', 'tb.set': 'Ρυθμίσεις',
     'gr.exp': 'Αυτή η αποστολή έληξε', 'gr.t': 'Μία τελευταία<br><em>λήψη</em>', 'gr.p': 'Κάνε δωρεάν εγγραφή και μπορείς να το κατεβάσεις ακόμα, μία τελευταία φορά.', 'gr.up': 'Δωρεάν εγγραφή', 'gr.in': 'Σύνδεση', 'gr.last': 'Το link έληξε: αυτή είναι η τελευταία σου λήψη για κάθε αρχείο.',
     'mn.title': 'Οι <b>αποστολές</b> μου.', 'mn.sub': 'Ό,τι έστειλες, από εδώ, το RoarMail και τις συνομιλίες σου. Τα links ισχύουν 1 με 7 μέρες, ως 30 με Pro.',
     'f.all': 'Όλα', 'f.on': 'Ενεργά', 'f.off': 'Έληξαν',
@@ -209,7 +209,7 @@
     $('signin').hidden = !!user || v === 'v-in' || v === 'v-wait' || v === 'v-get' || dropping // a download page: only the logo, Studio and the language (Alex, 10 Nov)
     $('v-fast').hidden = v !== 'v-in'
     $('tabs').hidden = !u || v === 'v-in' || (v === 'v-wait' && !hope) || v === 'v-pw' || dropping
-    document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab) })
+    document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab) }); $('tab-set').classList.toggle('on', tab === 'admin')
     tabSee(); tabLens()
   }
   // which tabs this account had last time (Pro's, Admin), kept on the device so the bar is whole from the first frame
@@ -409,7 +409,7 @@
       $('tab-drive').hidden = !nv.d; $('tab-brand').hidden = !nv.b; $('tab-studio').hidden = !nv.s; $('tab-admin').hidden = !nv.a; $('who-pro').hidden = !nv.p
       var h0 = (location.hash || '').slice(1); if (/^(mine|drive|brand|admin)$/.test(h0)) tab = h0
       $('who').hidden = false; $('tabs').hidden = false
-      document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab) }); tabLens()
+      document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab) }); $('tab-set').classList.toggle('on', tab === 'admin'); tabLens()
     } catch (e) {}
   }
   var gate = false, gated = false
@@ -972,7 +972,7 @@
     // My transfers (Alex, 10 Nov): one quiet line; a tap opens the link's window with everything (lmOpen)
     if (!withWho) {
       var bits = [sz(m.size), m.deleted ? w('deleted') : m.stopped ? w('stoppedT') : on ? leftText(left) : w('expired'), w('dls')(Number(m.downloads || 0))]
-      return '<li class="tx one' + (on ? '' : ' off') + '" data-lm="' + esc(m.token || '') + '" data-n="' + n + '" tabindex="0" role="button"><span class="fi"><svg><use href="#' + icon(m.type) + '"/></svg></span>'
+      return '<li class="tx one' + (on ? '' : ' off') + '" data-lm="' + esc(m.token || '') + '" data-n="' + n + '" tabindex="0" role="button"><span class="fi"><svg><use href="#' + icon(m.type) + '"/></svg>' + thumbOf(m) + '</span>'
         + '<span class="ft"><b title="' + esc(m.name) + '">' + esc(m.name) + '</b><small>' + (on && left < 864e5 ? '<em class="soon-dot"></em>' : '') + esc(bits[0]) + ' · ' + esc(bits[1]) + '<span class="dlb"> · ' + esc(bits[2]) + '</span></small></span>'
         + '<svg class="lm-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></li>'
     }
@@ -1087,6 +1087,8 @@
   }
   var DV_EXT = /\.(mp3|wav|wave|aif|aiff|flac|m4a|aac|ogg|opus)$/i
   function kindOfName(f) { var t = f.type || ''; return /^video\//.test(t) ? 'video' : /^image\//.test(t) ? 'image' : /^audio\//.test(t) || DV_EXT.test(f.name || '') ? 'audio' : 'other' }
+  // a small picture of a video or a photo in its row's icon (Alex, 2 Dec: "a thumbnail, something light"): the link's own preview picture, asked only for rows in sight, and only while the link lives
+  function thumbOf(m) { var k = ''; try { k = dvKindOf(m) } catch (e) {} return live(m) && m.cover && (k === 'video' || k === 'image') ? '<img class="row-pic" src="/og/' + esc(m.cover) + '.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '' }
   function dvKindOf(m) {
     if (!m.files) return kindOfName(m)
     var n = {}; m.files.forEach(function (f) { var k = kindOfName(f); n[k] = (n[k] || 0) + 1 })
@@ -1202,7 +1204,7 @@
     $('dv-flink').hidden = !inF; $('dv-flink').querySelector('span').textContent = dv('linkT')
     var fcount = function (f) { return all.filter(function (m) { return inNav(m, 'f:' + f.id) }).length }
     if (!list.length && !folds.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(inF ? DV_FOLD : DV_IC.many) + '<span>' + esc(inF ? dv('emptyF') : all.length ? dv('none') : w('noneYet')) + '</span></p>'; return true }
-    var icon2 = function (m, k) { return '<span class="dv-ic" style="--kc:' + KC[k] + '">' + sv(m.files && m.files.length > 1 ? DV_IC.many : DV_IC[k]) + '</span>' }
+    var icon2 = function (m, k) { return '<span class="dv-ic" style="--kc:' + KC[k] + '">' + sv(m.files && m.files.length > 1 ? DV_IC.many : DV_IC[k]) + thumbOf(m) + '</span>' }
     var star = function (n) { var on = isFav(mine[n]); return live(mine[n]) ? '<button type="button" class="dv-star' + (on ? ' on' : '') + '" data-star="' + n + '" aria-label="' + esc(on ? dv('unfav') : dv('fav')) + '" title="' + esc(on ? dv('unfav') : dv('fav')) + '">' + sv(DV_STAR) + '</button>' : '' }
     var more = function (n) { return '<button type="button" class="dv-more" data-more="' + n + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button>' }
     if (dvs.view === 'list') {
@@ -2445,6 +2447,8 @@
   function setBg(u) {
     if (!u) return
     bgSet = true
+    // within a visit (another tab of the site, back from Studio or Settings, a refresh) the picture is simply there: no fade from black again (Alex, 2 Dec: "as one page, the background does not refresh")
+    try { if (sessionStorage.getItem('rt-bg-seen')) document.documentElement.classList.add('bg-now'); sessionStorage.setItem('rt-bg-seen', '1') } catch (e) {}
     var im = $('bg-img')
     if (im.getAttribute('src') === u) return
     // the new picture fades in over the old one instead of the page going dark between them
