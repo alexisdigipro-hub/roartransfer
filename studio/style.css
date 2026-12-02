@@ -1883,3 +1883,52 @@ html.rt-in #view:not(.rs-again) > *:not(.spin) { animation: win-soft .32s cubic-
 .sso-b { justify-content: center; gap: 9px; height: 44px }
 .sso-b .sso-i { width: 18px; height: 18px; flex: none }
 .sso-b[disabled] { opacity: .55 }
+
+/* A project's files as a list or as icons, with a size slider, as a Finder window (Alex, 2 Dec) */
+.fv-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; min-width: 0 }
+.fv-row .ktabs { margin-bottom: 0; min-width: 0 }
+.fview { display: flex; align-items: center; gap: 12px; flex: none; margin-left: auto }
+.fv-size { display: flex; align-items: center; gap: 8px; color: var(--muted) }
+.fv-size input[type=range] { -webkit-appearance: none; appearance: none; width: 120px; height: 4px; margin: 0; border-radius: 999px; outline: none; cursor: pointer; background: linear-gradient(90deg, rgba(255,255,255,.78) var(--p, 30%), rgba(255,255,255,.2) var(--p, 30%)) }
+.fv-size input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 5px rgba(0,0,0,.55) }
+.fv-size input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 5px rgba(0,0,0,.55) }
+@media (max-width: 720px) { .fv-row { flex-wrap: wrap; justify-content: center } .fview { margin: 0 auto } .fv-size input[type=range] { width: 104px } }
+@keyframes fv-swap { from { opacity: 0 } to { opacity: 1 } }
+.tracks.fv-swap { animation: fv-swap .3s ease both }
+.tracks.fv-swap > * { animation: none !important }
+
+/* list: the slider grows the picture, and the row with it */
+#tracks.fv-list .trk { grid-template-columns: var(--fv-th, 64px) minmax(0, 1fr) minmax(0, 220px) auto auto }
+#tracks.fv-list .trk .th { width: var(--fv-th, 64px); height: calc(var(--fv-th, 64px) * .6875) }
+#tracks.fv-list .trk .th i { width: clamp(22px, calc(var(--fv-th, 64px) * .36), 48px); height: clamp(22px, calc(var(--fv-th, 64px) * .36), 48px) }
+#tracks.fv-list .trk .nm b { font-size: clamp(14px, calc(11.5px + var(--fv-th, 64px) * .0625), 20px) }
+@media (max-width: 720px) { #tracks.fv-list .trk { grid-template-columns: var(--fv-th, 56px) minmax(0, 1fr) auto } #tracks.fv-list .trk .th { width: var(--fv-th, 56px); height: calc(var(--fv-th, 56px) * .6875) } }
+
+/* icons: the picture on top, the name under it; each kind keeps its line across the whole width */
+#tracks.fv-icons { grid-template-columns: repeat(auto-fill, minmax(min(var(--fv-tile, 182px), 100%), 1fr)); gap: 12px }
+#tracks.fv-icons .kgroup { grid-column: 1 / -1; margin-bottom: 0 }
+#tracks.fv-icons .trk { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 8px 10px; border-radius: 18px; position: relative; min-width: 0; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07) }
+#tracks.fv-icons .trk:hover { transform: none; background: rgba(255,255,255,.1) }
+#tracks.fv-icons .trk .th { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 12px; margin: 0 }
+#tracks.fv-icons .trk .th i { width: 34px; height: 34px }
+#tracks.fv-icons .trk .th i svg { width: 16px; height: 16px }
+#tracks.fv-icons .trk .nm { text-align: center; padding: 0 4px }
+#tracks.fv-icons .trk .nm b { font-size: 13.5px }
+#tracks.fv-icons .trk .nm span { display: block; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#tracks.fv-icons .trk canvas, #tracks.fv-icons .trk .kind, #tracks.fv-icons .trk .cnt, #tracks.fv-icons .trk .nm .pv { display: none }
+#tracks.fv-icons .trk .t { position: absolute; right: 14px; top: 14px; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px }
+#tracks.fv-icons .trk [data-pick] { position: absolute; left: 14px; top: 14px; background: rgba(0,0,0,.55) }
+
+/* Name the files: what each file is, beside its name */
+.un-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: center }
+.un-row .field { min-width: 0 }
+.un-row .field label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.un-pv { position: relative; width: 96px; height: 72px; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); color: rgba(255,255,255,.75) }
+.un-pv img, .un-pv video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block }
+.un-pv i { position: relative; display: grid; place-items: center }
+.un-pv i svg { width: 24px; height: 24px }
+.un-pv video + i { width: 28px; height: 28px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff }
+.un-pv video + i svg { width: 13px; height: 13px }
+@media (max-width: 520px) { .un-row { grid-template-columns: 68px minmax(0, 1fr); gap: 10px } .un-pv { width: 68px; height: 54px; border-radius: 12px } }
+/* on a phone the same slider gives smaller tiles: three across to start, one across at its biggest */
+@media (max-width: 720px) { #tracks.fv-icons { grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--fv-tile, 182px) * .58), 100%), 1fr)); gap: 8px } }
