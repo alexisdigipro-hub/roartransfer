@@ -515,6 +515,7 @@
     var name = (me && me.name) || (session.user.email || '').split('@')[0]
     r.innerHTML = '<button class="ico srch" id="srch-b" aria-label="Search" title="Search everything (/)">' + ic('loupe') + '</button><button class="ico bell" id="bell" aria-label="Notifications">' + ic('bell') + '<b id="bell-n" hidden></b></button>'
     $('#me-btn').onclick = function () { go('#settings') }
+    var rout = $('#rt-out'); if (rout) rout.onclick = function () { sb.auth.signOut().then(function () { location.href = '../' }) }
     $('#bell').onclick = function () { activityPanel() }
     $('#srch-b').onclick = searchBox
     bellCount()
@@ -3128,7 +3129,8 @@
         return rows ? '<div class="sd-box glass">' + rows + '</div>' : ''
       }).join('')
       view.innerHTML = '<div class="head set-head"><button class="ico" data-setback aria-label="Back" title="Back">' + ic('back') + '</button><div><h1>' + (cur ? cur[1] : 'Settings') + '</h1></div></div>' +
-        '<div class="set2' + (cur ? ' one' : ' doors') + '"' + (cur ? ' data-page="' + cur[0] + '"' : '') + '>' + (cur ? html : '<div class="sd">' + doors + '</div>') + '</div>'
+        '<div class="set2' + (cur ? ' one' : ' doors') + '"' + (cur ? ' data-page="' + cur[0] + '"' : '') + '>' + (cur ? html : '<div class="sd">' + doors + '<div class="sd-out"><button type="button" class="btn danger" id="sd-out">' + ic('back') + ' Sign out</button></div></div>') + '</div>'
+      var sdo = $('#sd-out', view); if (sdo) sdo.onclick = function () { sb.auth.signOut().then(function () { location.href = '../' }) }
       if (cur) $$('.set2 > .sg', view).forEach(function (g) { if (g.id !== 'sg-' + cur[0]) g.parentNode.removeChild(g) })
       if (had && setWas === (page || '')) window.scrollTo(0, keepY); else window.scrollTo(0, 0)
       setWas = page || ''

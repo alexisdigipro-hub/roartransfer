@@ -1282,7 +1282,8 @@ html.bg-now .bg img { transition: none !important; opacity: 1 !important; }
 /* on a computer My transfers, MyDrive, MyBrand and Admin are one width, as Studio's pages, so the window does not change size from tab to tab (Alex, 2 Dec) */
 @media (min-width: 900px) {
   /* as wide as MyDrive always was: the whole page less 18 px a side (Alex, 2 Dec, second pass: "you made them smaller; all as MyDrive") */
-  .card.wide, #v-brand, .card.wide.is-drive { width: 100%; max-width: 2000px; }
+  /* 15% narrower than the whole page (Alex, 2 Dec, third pass: "all but Send the same size, 15% less wide than now") */
+  .card.wide, #v-brand, .card.wide.is-drive { width: 85%; max-width: 1700px; }
   main:has(> .card.wide:not([hidden])) { padding-left: 18px; padding-right: 18px; }
 }
 
@@ -1312,3 +1313,8 @@ html { scrollbar-gutter: stable; }
 .sso-b .sso-i { width: 18px; height: 18px; flex: none; stroke: none; }
 .sso-b[disabled] { opacity: .55; }
 #v-in.rc-on .sso { display: none; }
+
+/* Sign out: a small round button at the end of the account pill, the same on the Send pages and in Studio */
+.acc-out { width: 26px; height: 26px; flex: none; padding: 0; margin: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: inherit; background: rgba(255,255,255,.1); -webkit-appearance: none; appearance: none; }
+.acc-out:hover { background: rgba(255,255,255,.22); color: #fff; }
+.acc-out svg { width: 14px; height: 14px; display: block; }
