@@ -3408,6 +3408,9 @@
         var start = function () { if (d.kind === 'review' && d.tracks && d.tracks.length === 1 && !location.hash) { location.replace('#t/' + d.tracks[0].id); return } renderShare() }
         if (viewerWm() && !store.get('rs-guest')) { view.innerHTML = ''; prompt1('Your name', 'This studio shows your name on what you watch', '', 'Continue', function (v) { store.set('rs-guest', String(v).trim().slice(0, 60) || 'Guest'); start() }); return }
         start()
+      }).catch(function () {
+        // no connection: say so, with a way to try again (it left an empty page)
+        setTop([]); view.innerHTML = '<div class="empty glass"><h2>No connection</h2><p>Check your internet and try again.</p><button class="btn" onclick="location.reload()">Try again</button></div>'
       })
       return
     }
