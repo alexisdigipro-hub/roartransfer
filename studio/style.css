@@ -1845,3 +1845,32 @@ html.rt-in .st-tools { margin-bottom: 14px }
 
 /* Settings is a tab of the bar, where Admin was; the gear and the Admin tab are not shown (Alex, 2 Dec) */
 #rt-tabs [data-admin], .rt-end .rt-set { display: none !important }
+
+/* Studio stands exactly where the other tabs stand (Alex, 2 Dec: "from tab to tab everything kicks"): the same bar height,
+   the same wordmark on a phone, the same top and the same width for the window */
+.rt-tabs a { line-height: 16px }
+.logo.rt-mark b span { font-size: inherit }
+html { scrollbar-gutter: stable }
+html.rt-in main { padding-top: 8px }
+@media (min-width: 900px) {
+  html.rt-in .wrap { max-width: 2000px; padding-left: 18px; padding-right: 18px }
+  html.rt-in .top .wrap { max-width: none; padding-left: clamp(16px, 4vw, 40px); padding-right: clamp(16px, 4vw, 40px) }
+  /* the search and the bell stand on the bar's own row, at the right, and take no row of their own */
+  html.rt-in .top { position: relative }
+  html.rt-in main { position: relative }
+  html.rt-in .st-tools, html.rt-in .st-tools:has(.right:empty) { position: absolute; right: 0; top: -56px; height: 44px; width: auto; margin: 0; padding-top: 0; z-index: 40 }
+}
+/* a page comes in with one soft fade, as the windows of the other tabs */
+@keyframes win-soft { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+html.rt-in #view:not(.rs-again) > *:not(.spin) { animation: win-soft .32s cubic-bezier(.2, .7, .2, 1) backwards }
+@media (prefers-reduced-motion: reduce) { html.rt-in #view > * { animation: none !important } }
+
+/* the account's pill is the same pill as on the other tabs: PRO and the address (the address steps out on a phone) */
+.rt-who { padding: 4px 5px 4px 12px; font-size: 12.5px; color: rgba(214,220,228,.62); max-width: 46vw }
+.rt-who #rt-mail { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+@media (max-width: 480px) { .rt-who { padding: 3px; gap: 4px; max-width: none } .rt-who #rt-mail { display: none } }
+/* on a phone the search and the bell float at the page's top right and take no row of their own, so the page starts where the other tabs' windows start */
+@media (max-width: 899px) {
+  html.rt-in main { position: relative }
+  html.rt-in .st-tools, html.rt-in .st-tools:has(.right:empty) { position: absolute; right: 0; top: 6px; height: 44px; width: auto; margin: 0; padding-top: 0; z-index: 3 }
+}

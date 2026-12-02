@@ -498,6 +498,7 @@
     var inSet = onSet || (!!session && !share && (route().kind === 'storage' || route().kind === 'admin'))
     $$('#rt-tabs a[href="./"]').forEach(function (x) { x.classList.toggle('on', !inSet) }); $$('#rt-tabs [data-set]').forEach(function (x) { x.classList.toggle('on', inSet) }); var gb = $('#me-btn'); if (gb) gb.classList.toggle('on', onSet)
     var rw = $('#rt-who'); if (rw) rw.hidden = !session || !!share
+    var rm = $('#rt-mail'); if (rm && session && !share) rm.textContent = session.user.email || ''   // the account's address in the pill, as on the other tabs
     document.documentElement.classList.toggle('rt-in', !!session && !share)
     document.documentElement.classList.toggle('on-set', onSet)
     langMark()
