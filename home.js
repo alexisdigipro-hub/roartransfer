@@ -201,6 +201,13 @@
     $('v-fast').hidden = v !== 'v-in'
     $('tabs').hidden = !user || v === 'v-in' || v === 'v-wait' || v === 'v-pw' || dropping
     document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab) })
+    tabSee()
+  }
+  // the chosen tab is always whole in sight in the bar (a phone's bar slides sideways once Admin is in it)
+  function tabSee() {
+    var bar = $('tabs'), on = bar.querySelector('.on'); if (!on || bar.hidden || bar.scrollWidth <= bar.clientWidth + 1) return
+    var br = bar.getBoundingClientRect(), r = on.getBoundingClientRect()
+    try { bar.scrollTo({ left: bar.scrollLeft + r.left - br.left - (br.width - r.width) / 2, behavior: 'smooth' }) } catch (e) {}
   }
 
   // ---- sign in ----
@@ -833,6 +840,47 @@
     else { show('v-admin'); paintStats(); paintAdmList(); loadAdmin() }
   }
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go) })
+  // a slide left or right on the page goes to the next or the previous tab of the bar (Alex, 2 Dec); past MyBrand it opens
+  // Studio (its own page). Decided after 10 px, sideways only; fields, players, sideways scrollers and open windows are left alone.
+  ;(function () {
+    var st = null, main = document.querySelector('main')
+    var NO = 'input, textarea, select, [contenteditable], canvas, video, .aud-wave, .aud, [type=range], .dv-pv-card, .dv-pop, .lm, .sm'
+    function free(t) {
+      if (!user || $('tabs').hidden || !t || !t.closest || !t.closest('main') || t.closest(NO)) return false
+      var d = document.documentElement; if (d.classList.contains('lm-on') || d.classList.contains('dv-drawer')) return false
+      for (var n = t; n && n !== main; n = n.parentElement) { if (n.scrollWidth > n.clientWidth + 6) { var o = getComputedStyle(n).overflowX; if (o === 'auto' || o === 'scroll') return false } }
+      return true
+    }
+    function list() { return Array.prototype.filter.call($('tabs').children, function (b) { return !b.hidden && b.offsetParent !== null }) }
+    function follow() { return !document.documentElement.classList.contains('dv-on') } // MyDrive has pieces fixed to the screen: it does not move with the finger
+    function rest() { if (main.style.transform) { main.style.transition = 'transform .28s cubic-bezier(.16,1,.3,1)'; main.style.transform = ''; setTimeout(function () { main.style.transition = '' }, 300) } }
+    document.addEventListener('touchstart', function (e) {
+      st = null; if (e.touches.length !== 1 || !free(e.target)) return
+      st = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), on: null, dx: 0 }
+    }, { passive: true })
+    document.addEventListener('touchmove', function (e) {
+      if (!st) return
+      var dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y
+      if (st.on === null) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; st.on = Math.abs(dx) > Math.abs(dy) * 1.4; if (!st.on) { st = null; return } }
+      st.dx = dx
+      if (follow()) { main.style.transition = 'none'; main.style.transform = 'translateX(' + Math.round(dx * .3) + 'px)' }
+    }, { passive: true })
+    function end() {
+      if (!st || !st.on) { st = null; return }
+      var dx = st.dx, quick = Date.now() - st.t < 280 && Math.abs(dx) > 34; st = null
+      if (Math.abs(dx) < 70 && !quick) return rest()
+      var l = list(), i = -1; l.forEach(function (b, k) { if (b.classList.contains('on')) i = k })
+      var to = l[i + (dx < 0 ? 1 : -1)]
+      if (i < 0 || !to) return rest()
+      if (to.dataset.go) {
+        main.style.transition = ''; main.style.transform = ''
+        go(to.dataset.go)
+        if (main.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && follow()) main.animate([{ transform: 'translateX(' + (dx < 0 ? 36 : -36) + 'px)', opacity: .35 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.16,1,.3,1)' })
+      } else if (to.href) { location.href = to.href }
+    }
+    document.addEventListener('touchend', end, { passive: true })
+    document.addEventListener('touchcancel', function () { if (st && st.on && (Math.abs(st.dx) > 70)) end(); else { st = null; rest() } }, { passive: true })
+  })()
   // View as: a fresh start of the page as that user, and back to Admin the same way
   function setAs(v, hash) {
     try { if (v) sessionStorage.setItem('rt-as', v); else sessionStorage.removeItem('rt-as') } catch (e) {}

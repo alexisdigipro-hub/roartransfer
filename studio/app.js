@@ -334,7 +334,56 @@
   }
   function go(h) { if (location.hash === h) render(); else location.hash = h }
   window.addEventListener('hashchange', function () { render() })
-  $('#home').onclick = function () { go(share ? '#/' : '#/') }
+  $('#home').onclick = function () { if (session && !share) location.href = '../'; else go('#/') }
+  // the Studio tab from inside a project or a page goes to the projects without loading the page again
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('#rt-tabs a.on'); if (a) { e.preventDefault(); go('#/'); return }
+    var h = e.target.closest && e.target.closest('[data-home]'); if (h) go('#/')
+  })
+  // a round Back to the projects on the pages that had only the logo for it (the logo is RoarTransfer's now)
+  var BACK_HOME = '<button class="ico" data-home aria-label="Back to the projects" title="Projects">' + ic('back') + '</button>'
+  // the chosen tab whole in sight in the bar
+  function tabSee() {
+    var bar = $('#rt-tabs'), on = bar && $('a.on', bar); if (!on || bar.hidden || bar.scrollWidth <= bar.clientWidth + 1) return
+    var br = bar.getBoundingClientRect(), r = on.getBoundingClientRect()
+    bar.scrollLeft = bar.scrollLeft + r.left - br.left - (br.width - r.width) / 2
+  }
+  // slides (Alex, 2 Dec): on the projects a slide left or right goes to the next or the previous tab of the bar; on a page
+  // inside (a project, a file, Settings…) a slide to the right is its Back. Players, pictures being marked, fields and
+  // sideways scrollers are left alone.
+  ;(function () {
+    var st = null
+    var NO = 'input, textarea, select, [contenteditable], canvas, video, .wave, .stage, .ctl, [type=range], .zoom, .mini, .modal, .menu, .ctxm, .rt-tabs, .pins, .stem, .vers'
+    function free(t) {
+      if (!session || share || !t || !t.closest || !t.closest('#view') || t.closest(NO)) return false
+      if ($('#layer').firstChild || $('.menu') || $('.ctxm')) return false
+      var v = $('#view'); for (var n = t; n && n !== v; n = n.parentElement) { if (n.scrollWidth > n.clientWidth + 6) { var o = getComputedStyle(n).overflowX; if (o === 'auto' || o === 'scroll') return false } }
+      return true
+    }
+    function rest() { var v = $('#view'); if (v.style.transform) { v.style.transition = 'transform .28s cubic-bezier(.16,1,.3,1)'; v.style.transform = ''; setTimeout(function () { v.style.transition = '' }, 300) } }
+    document.addEventListener('touchstart', function (e) {
+      st = null; if (e.touches.length !== 1 || !free(e.target)) return
+      st = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), on: null, dx: 0, home: route().kind === 'home' }
+    }, { passive: true })
+    document.addEventListener('touchmove', function (e) {
+      if (!st) return
+      var dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y
+      if (st.on === null) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; st.on = Math.abs(dx) > Math.abs(dy) * 1.4 && (st.home || dx > 0); if (!st.on) { st = null; return } }
+      st.dx = st.home ? dx : Math.max(0, dx)
+      var v = $('#view'); v.style.transition = 'none'; v.style.transform = 'translateX(' + Math.round(st.dx * .3) + 'px)'
+    }, { passive: true })
+    function end() {
+      if (!st || !st.on) { st = null; return }
+      var dx = st.dx, home = st.home, quick = Date.now() - st.t < 280 && Math.abs(dx) > 34; st = null
+      if (Math.abs(dx) < 70 && !quick) return rest()
+      var v = $('#view'); v.style.transition = ''; v.style.transform = ''
+      if (!home) { var b = $('#back, #fback, [data-home]', v); if (b) b.click(); else go('#/'); return }
+      var l = $$('#rt-tabs a').filter(function (a) { return !a.hidden }), i = -1; l.forEach(function (a, k) { if (a.classList.contains('on')) i = k })
+      var to = l[i + (dx < 0 ? 1 : -1)]; if (to) location.href = to.href
+    }
+    document.addEventListener('touchend', end, { passive: true })
+    document.addEventListener('touchcancel', function () { if (st && st.on && Math.abs(st.dx) > 70) end(); else { st = null; rest() } }, { passive: true })
+  })()
 
   var live = null // realtime channel of the open project
   function unlisten() { if (live) { sb.removeChannel(live); live = null } }
@@ -417,6 +466,7 @@
   }
   function setTop(crumbs) {
     var tb = $('#rt-tabs'); if (tb) tb.hidden = !session || !!share
+    setTimeout(tabSee, 60)
     var rw = $('#rt-who'); if (rw) rw.hidden = !session || !!share
     langMark()
     proCheck()
@@ -435,7 +485,7 @@
       var old = $('.menu'); if (old) { old.remove(); return }
       var m = document.createElement('div'); m.className = 'menu'
       var br = this.getBoundingClientRect(); m.style.position = 'fixed'; m.style.top = Math.round(br.bottom + 8) + 'px'; m.style.right = Math.max(8, Math.round(window.innerWidth - br.right)) + 'px'; m.style.left = 'auto'
-      m.innerHTML = '<div class="who">' + esc(session.user.email || '') + '</div><button id="mn-pic">' + ic('image') + ' Change picture</button><button id="mn-set">' + ic('gear') + ' Settings</button><button id="mn-sto">' + ic('disk') + ' Storage</button>' + (me && me.admin ? '<button id="mn-adm">' + ic('gear') + ' Admin</button>' : '') + '<button id="mn-acc">' + ic('people') + ' My Roar account</button><button id="mn-rt">' + ic('out') + ' Open RoarTransfer</button><button id="mn-about" class="mn-about">' + ic('people') + ' About</button><button id="mn-out">' + ic('back') + ' Sign out</button>'
+      m.innerHTML = '<div class="who">' + esc(session.user.email || '') + '</div><button id="mn-pic">' + ic('image') + ' Change picture</button><button id="mn-set">' + ic('gear') + ' Settings</button><button id="mn-sto">' + ic('disk') + ' Storage</button>' + (me && me.admin ? '<button id="mn-adm">' + ic('gear') + ' Admin</button>' : '') + '<button id="mn-acc">' + ic('people') + ' My Roar account</button><button id="mn-about" class="mn-about">' + ic('people') + ' About</button><button id="mn-out">' + ic('back') + ' Sign out</button>'
       document.body.appendChild(m)
       $('#mn-set').onclick = function () { m.remove(); go('#settings') }
       $('#mn-pic').onclick = function () { m.remove(); changePhoto() }
@@ -443,7 +493,6 @@
       $('#mn-sto').onclick = function () { m.remove(); go('#storage') }
       if ($('#mn-adm')) $('#mn-adm').onclick = function () { m.remove(); go('#admin') }
       $('#mn-acc').onclick = function () { m.remove(); window.open('https://themadlions.com/account/', '_blank') }
-      $('#mn-rt').onclick = function () { location.href = '../' }
       $('#mn-out').onclick = function () { m.remove(); sb.auth.signOut() }
       setTimeout(function () { document.addEventListener('click', function f() { m.remove(); document.removeEventListener('click', f) }) })
     }
@@ -735,10 +784,10 @@
   function proCheck() {
     if (!session) { isPro = null; proAsked = null; return Promise.resolve(false) }
     if (proAsked && proAsked.uid === session.user.id) return proAsked.p
-    var p = sb.rpc('roar_transfer_pro_me').then(function (r) { isPro = r.data === true; $$('#rt-tabs [data-pro]').forEach(function (a) { a.hidden = !isPro }); var pb = $('#rt-pro'); if (pb) pb.hidden = !isPro; return isPro }, function () { return false })
+    var p = sb.rpc('roar_transfer_pro_me').then(function (r) { isPro = r.data === true; $$('#rt-tabs [data-pro]').forEach(function (a) { a.hidden = !isPro }); tabSee(); var pb = $('#rt-pro'); if (pb) pb.hidden = !isPro; return isPro }, function () { return false })
     proAsked = { uid: session.user.id, p: p }
     // Admin in the tab bar for the admin, as on RoarTransfer
-    sb.rpc('roar_is_admin').then(function (r) { $$('#rt-tabs [data-admin]').forEach(function (a) { a.hidden = r.data !== true }) }, function () {})
+    sb.rpc('roar_is_admin').then(function (r) { $$('#rt-tabs [data-admin]').forEach(function (a) { a.hidden = r.data !== true }); tabSee() }, function () {})
     // the Pro's own logo beside the mark when their RoarTransfer wears their brand (RoarTransfer's wearOwn)
     sb.auth.getSession().then(function (r) {
       var t = r.data.session && r.data.session.access_token; if (!t) return
@@ -863,7 +912,7 @@
     var pickBar = counts.image && (pickedHere.length || pickOnly) && !(share && share.data.kind === 'finals') ? '<div class="pickbar"><button class="chip-b' + (pickOnly ? ' on' : '') + '" id="pk-only"' + (pickedHere.length ? '' : ' disabled') + '>' + ic('heart') + ' Picked <b>' + pickedHere.length + '</b></button>' + (pickedHere.length ? '<button class="chip-b" id="pk-copy" title="The picked file names, ready for Lightroom\'s Library Filter (Text > Filename > Contains)">' + ic('copy') + ' Copy names for Lightroom</button>' : '') + '</div>' : ''
     var head = folder
       ? '<button class="ico" id="fback" aria-label="Back to ' + esc(pr.title) + '">' + ic('back') + '</button><span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span><div style="min-width:0"><h1>' + esc(folder.name) + '</h1><div class="sub">' + esc(pr.title) + ' · ' + here.length + ' file' + (here.length === 1 ? '' : 's') + '</div></div>'
-      : '<button class="pcover' + (edit && !share ? ' edit' : '') + '" id="pcover" style="' + coverAttr(pr) + '" aria-label="' + (edit && !share ? 'Change the cover' : esc(pr.title)) + '">' + (edit && !share ? '<i>' + ic('image') + '</i>' : '') + '</button><div style="min-width:0"><h1>' + esc(pr.title) + '</h1><div class="sub">' + esc(pr.artist || '') + (pr.artist ? ' · ' : '') + c.tracks.length + ' file' + (c.tracks.length === 1 ? '' : 's') + (share ? (share.data.project.owner_name ? ' · shared by ' + esc(share.data.project.owner_name) : '') : '') + '</div></div>'
+      : (share ? '' : BACK_HOME) + '<button class="pcover' + (edit && !share ? ' edit' : '') + '" id="pcover" style="' + coverAttr(pr) + '" aria-label="' + (edit && !share ? 'Change the cover' : esc(pr.title)) + '">' + (edit && !share ? '<i>' + ic('image') + '</i>' : '') + '</button><div style="min-width:0"><h1>' + esc(pr.title) + '</h1><div class="sub">' + esc(pr.artist || '') + (pr.artist ? ' · ' : '') + c.tracks.length + ' file' + (c.tracks.length === 1 ? '' : 's') + (share ? (share.data.project.owner_name ? ' · shared by ' + esc(share.data.project.owner_name) : '') : '') + '</div></div>'
     var tools = share ? '' : (edit ? '<button class="btn main" id="new-btn">' + ic('plus') + ' New</button>' : '') +
       (edit && !folder ? '<button class="btn" id="sh-btn" aria-label="Share">' + ic('share') + ' Share</button>' : '') +
       (!folder ? '<button class="btn" id="pp-btn" aria-label="People">' + ic('people') + ' People</button>' : '') +
@@ -2913,7 +2962,7 @@
       var pf = r[1].data || { user_id: session.user.id, notify_notes: true, notify_approvals: true, notify_versions: true, notify_shared: true, digest: false, upload_naming: false }
       var sw = function (id, on) { return '<button type="button" class="sw" id="' + id + '" aria-pressed="' + !!on + '"></button>' }
       var row = function (t, d, ctl) { return '<div class="srow"><div><b>' + t + '</b><small>' + d + '</small></div>' + ctl + '</div>' }
-      view.innerHTML = '<div class="head"><div><h1>Settings</h1><div class="sub">Your studio, your defaults and your emails</div></div><div class="tools"><button class="btn" id="go-sto">' + ic('disk') + ' Storage</button></div></div>' +
+      view.innerHTML = '<div class="head">' + BACK_HOME + '<div><h1>Settings</h1><div class="sub">Your studio, your defaults and your emails</div></div><div class="tools"><button class="btn" id="go-sto">' + ic('disk') + ' Storage</button></div></div>' +
         '<div class="sgrid">' +
         '<section class="scard glass"><h2>Your studio</h2><p class="muted">Shown at the top of every page you send: links, playlists and Finals.</p>' +
         '<div class="brandset"><div class="field"><label>Square logo</label><button class="logo-pick" id="st-logo"' + (st.logo ? ' style="background-image:url(' + cssu(st.logo) + ')"' : '') + ' aria-label="Choose the logo">' + (st.logo ? '' : ic('plus')) + '</button></div>' +
@@ -2981,7 +3030,7 @@
     api('usage').then(function (d) {
       var tot = d.bytes || 0, ps = d.projects || [], k = d.kinds || { audio: 0, video: 0, image: 0 }, top = Math.max(1, ps.reduce(function (a, p) { return Math.max(a, p.bytes) }, 0))
       var seg = function (n, col) { return tot ? '<i style="width:' + (n / tot * 100) + '%;background:' + col + '"></i>' : '' }
-      view.innerHTML = '<div class="head"><div><h1>Storage</h1><div class="sub">Your projects, stored safely in Europe</div></div><div class="tools"><button class="btn" id="go-set">' + ic('gear') + ' Settings</button></div></div>' +
+      view.innerHTML = '<div class="head">' + BACK_HOME + '<div><h1>Storage</h1><div class="sub">Your projects, stored safely in Europe</div></div><div class="tools"><button class="btn" id="go-set">' + ic('gear') + ' Settings</button></div></div>' +
         '<section class="scard glass storage"><div class="big"><b>' + size(tot) + '</b><span>in ' + ps.length + ' project' + (ps.length === 1 ? '' : 's') + '</span></div>' +
         '<div class="kbar">' + seg(k.audio, '#a78bfa') + seg(k.video, '#22d3ee') + seg(k.image, '#ffd166') + '</div>' +
         '<div class="klegend"><span><i style="background:#a78bfa"></i>Audio ' + size(k.audio) + '</span><span><i style="background:#22d3ee"></i>Video ' + size(k.video) + '</span><span><i style="background:#ffd166"></i>Pictures ' + size(k.image) + '</span></div>' +
@@ -3001,7 +3050,7 @@
       var t = d.totals, days = d.days || [], top = Math.max(1, days.reduce(function (a, x) { return Math.max(a, x.uploads + x.notes) }, 0))
       var kpi = function (n, l, s2) { return '<div class="kpi glass"><b>' + n + '</b><span>' + l + '</span>' + (s2 ? '<small>' + s2 + '</small>' : '') + '</div>' }
       var kt = d.kinds, kb = Math.max(1, kt.audio.bytes + kt.video.bytes + kt.image.bytes)
-      view.innerHTML = '<div class="head"><div><h1>Admin</h1><div class="sub">Everyone on RoarTransfer Studio, what they use and how · ' + new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</div></div><div class="tools"><button class="btn" id="ad-re">' + ic('rot') + ' Refresh</button></div></div>' +
+      view.innerHTML = '<div class="head">' + BACK_HOME + '<div><h1>Admin</h1><div class="sub">Everyone on RoarTransfer Studio, what they use and how · ' + new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</div></div><div class="tools"><button class="btn" id="ad-re">' + ic('rot') + ' Refresh</button></div></div>' +
         '<div class="kpis">' + kpi(t.accounts, 'Accounts', t.active7 + ' active this week') + kpi(t.projects, 'Projects', t.folders + ' folders · ' + t.playlists + ' playlists') + kpi(t.files, 'Files', t.finals + ' final · ' + t.approved + ' approved') + kpi(size(t.storage), 'Stored') + kpi(t.notes, 'Notes', t.guest_notes + ' from guests') + kpi(t.links, 'Links', t.finals_links + ' Finals links') + '</div>' +
         '<div class="adgrid"><section class="scard glass"><h2>Last 30 days</h2><div class="chart" role="img" aria-label="Uploads and notes per day">' + days.map(function (x) { return '<div class="col" title="' + x.day + ': ' + x.uploads + ' uploads, ' + x.notes + ' notes, ' + x.views + ' link plays/views"><i class="u" style="height:' + (x.uploads / top * 100) + '%"></i><i class="n" style="height:' + (x.notes / top * 100) + '%"></i></div>' }).join('') + '</div><div class="klegend"><span><i style="background:#a78bfa"></i>Uploads</span><span><i style="background:#22d3ee"></i>Notes</span><span>Links: ' + d.link_activity.view + ' opened · ' + d.link_activity.stream + ' played · ' + d.link_activity.download + ' downloaded</span></div></section>' +
         '<section class="scard glass"><h2>What they upload</h2>' + ['audio', 'video', 'image'].map(function (k) { return '<div class="srow"><div><b><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + '</b><small>' + kt[k].files + ' file' + (kt[k].files === 1 ? '' : 's') + '</small></div><span class="pbar" style="width:40%"><i style="width:' + Math.max(1, kt[k].bytes / kb * 100) + '%"></i></span><span class="mono" style="font-size:13px">' + size(kt[k].bytes) + '</span></div>' }).join('') + '</section></div>' +
