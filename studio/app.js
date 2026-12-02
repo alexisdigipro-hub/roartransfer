@@ -337,7 +337,7 @@
   $('#home').onclick = function () { if (session && !share) location.href = '../'; else go('#/') }
   // the Studio tab from inside a project or a page goes to the projects without loading the page again
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('#rt-tabs a.on'); if (a) { e.preventDefault(); go('#/'); return }
+    var a = e.target.closest && e.target.closest('#rt-tabs a[href="./"]'); if (a) { e.preventDefault(); go('#/'); return }
     var h = e.target.closest && e.target.closest('[data-home]'); if (h) go('#/')
   })
   // a round Back to the projects on the pages that had only the logo for it (the logo is RoarTransfer's now)
@@ -377,7 +377,7 @@
       var dx = st.dx, home = st.home, quick = Date.now() - st.t < 280 && Math.abs(dx) > 34; st = null
       if (Math.abs(dx) < 70 && !quick) return rest()
       var v = $('#view'); v.style.transition = ''; v.style.transform = ''
-      if (!home) { var b = $('#back, #fback, [data-home]', v); if (b) b.click(); else go('#/'); return }
+      if (!home) { var b = $('#back, #fback, [data-setback], [data-home]', v); if (b) b.click(); else go('#/'); return }
       var l = $$('#rt-tabs a').filter(function (a) { return !a.hidden }), i = -1; l.forEach(function (a, k) { if (a.classList.contains('on')) i = k })
       var to = l[i + (dx < 0 ? 1 : -1)]; if (to) location.href = to.href
     }
@@ -458,7 +458,7 @@
           var pub = sb.storage.from('roar-avatars').getPublicUrl(path).data.publicUrl
           return sb.from('roar_profiles').update({ avatar_url: pub }).eq('id', session.user.id).then(function (q) {
             if (q.error) throw new Error(q.error.message)
-            me.avatar = pub; paintMe(); toast('Picture saved')
+            me.avatar = pub; paintMe(); toast('Picture saved'); if (route().kind === 'settings') renderSettings()
           })
         })
       }).catch(function (e) { toast(e.message) })
@@ -467,9 +467,12 @@
   function setTop(crumbs) {
     var tb = $('#rt-tabs'); if (tb) tb.hidden = !session || !!share
     setTimeout(tabSee, 60)
+    var onSet = !!session && !share && route().kind === 'settings'
+    $$('#rt-tabs a[href="./"]').forEach(function (x) { x.classList.toggle('on', !onSet) }); var gb = $('#me-btn'); if (gb) gb.classList.toggle('on', onSet)
     var rw = $('#rt-who'); if (rw) rw.hidden = !session || !!share
     langMark()
-    proCheck()
+    // Settings is the whole site's page: someone without Pro does not get a Studio tab on it
+    proCheck().then(function (ok) { $$('#rt-tabs a[href="./"]').forEach(function (x) { x.hidden = !ok && !!session && !share && route().kind === 'settings' }) })
     $('#crumbs').innerHTML = (crumbs || []).map(function (c, i) { return '<span class="sep">/</span><span>' + esc(c) + '</span>' }).join('')
     var r = $('#right')
     if (share) {
@@ -480,22 +483,7 @@
     if (!session) { r.innerHTML = ''; return }
     var name = (me && me.name) || (session.user.email || '').split('@')[0]
     r.innerHTML = '<button class="ico srch" id="srch-b" aria-label="Search" title="Search everything (/)">' + ic('loupe') + '</button><button class="ico bell" id="bell" aria-label="Notifications">' + ic('bell') + '<b id="bell-n" hidden></b></button>'
-    $('#me-btn').onclick = function (e) {
-      e.stopPropagation()
-      var old = $('.menu'); if (old) { old.remove(); return }
-      var m = document.createElement('div'); m.className = 'menu'
-      var br = this.getBoundingClientRect(); m.style.position = 'fixed'; m.style.top = Math.round(br.bottom + 8) + 'px'; m.style.right = Math.max(8, Math.round(window.innerWidth - br.right)) + 'px'; m.style.left = 'auto'
-      m.innerHTML = '<div class="who">' + esc(session.user.email || '') + '</div><button id="mn-pic">' + ic('image') + ' Change picture</button><button id="mn-set">' + ic('gear') + ' Settings</button><button id="mn-sto">' + ic('disk') + ' Storage</button>' + (me && me.admin ? '<button id="mn-adm">' + ic('gear') + ' Admin</button>' : '') + '<button id="mn-acc">' + ic('people') + ' My Roar account</button><button id="mn-about" class="mn-about">' + ic('people') + ' About</button><button id="mn-out">' + ic('back') + ' Sign out</button>'
-      document.body.appendChild(m)
-      $('#mn-set').onclick = function () { m.remove(); go('#settings') }
-      $('#mn-pic').onclick = function () { m.remove(); changePhoto() }
-      $('#mn-about').onclick = function () { m.remove(); window.open('https://themadlions.com/lab/roarstudio/', '_blank', 'noopener') }
-      $('#mn-sto').onclick = function () { m.remove(); go('#storage') }
-      if ($('#mn-adm')) $('#mn-adm').onclick = function () { m.remove(); go('#admin') }
-      $('#mn-acc').onclick = function () { m.remove(); window.open('https://themadlions.com/account/', '_blank') }
-      $('#mn-out').onclick = function () { m.remove(); sb.auth.signOut() }
-      setTimeout(function () { document.addEventListener('click', function f() { m.remove(); document.removeEventListener('click', f) }) })
-    }
+    $('#me-btn').onclick = function () { go('#settings') }
     $('#bell').onclick = function () { activityPanel() }
     $('#srch-b').onclick = searchBox
     bellCount()
@@ -718,7 +706,7 @@
   function projCtx(ps, id, x, y) {
     var p = ps.filter(function (q) { return q.id === id })[0]; if (!p) return
     var i = ps.indexOf(p), own = p.owner === session.user.id, c = { project: p, role: own ? 'owner' : 'editor' }
-    ctxMenu(p.title, [['open', 'next', 'Open'], ['edit', 'pen', 'Edit title and artist'], ['cover', 'image', 'Change cover'], '-',
+    ctxMenu(p.title, [['open', 'next', 'Open'], ['edit', 'pen', 'Edit title and client'], ['cover', 'image', 'Change cover'], '-',
       ['first', 'up', 'Move to the start', i === 0], ['left', 'back', 'Move back', i === 0], ['right', 'next', 'Move forward', i === ps.length - 1], ['last', 'down', 'Move to the end', i === ps.length - 1]]
       .concat(own ? ['-', ['del', 'trash', 'Delete project', false, 'danger']] : []), x, y, function (k) {
       if (k === 'open') go('#p/' + id)
@@ -743,13 +731,13 @@
       if (r[0].error) { view.innerHTML = errorBox(r[0].error.message); return }
       var ps = projOrder(r[0].data || []), counts = {}
       // Studio is part of Pro (Alex, 2 Dec): without Pro and with nobody's project shared, the page says so instead
-      if (!ps.length && r[3] === false) { view.innerHTML = '<div class="empty glass pro-need pro-page"><span class="pn-ic">' + ic('music') + '</span><h2>Studio is part of <b>Pro</b></h2><p>Make projects, upload every version, collect notes on the exact second and deliver the finals in one link. Projects people share with you open here without Pro.</p><div class="row"><a class="btn" href="../">Back to RoarTransfer</a><a class="btn main" href="../pricing/">See Pro</a></div></div>'; return }
+      if (!ps.length && r[3] === false) { view.innerHTML = '<div class="empty glass pro-need pro-page"><span class="pn-ic">' + ic('star') + '</span><h2>Studio is part of <b>Pro</b></h2><p>Make projects, upload every version, collect notes on the exact second and deliver the finals in one link. Projects people share with you open here without Pro.</p><div class="row"><a class="btn" href="../">Back to RoarTransfer</a><a class="btn main" href="../pricing/">See Pro</a></div></div>'; return }
       ;(r[1].data || []).forEach(function (t) { counts[t.project_id] = (counts[t.project_id] || 0) + 1 })
       view.innerHTML = '<div class="head"><div><h1>Projects</h1><div class="sub">' + ps.length + ' project' + (ps.length === 1 ? '' : 's') + (r[2] && r[2].bytes ? ' · ' + size(r[2].bytes) + ' stored' : '') + '</div><p class="pdesc">Your workspace for sound, video and pictures: upload every version, collect notes on the exact second or spot, approve, and deliver the finals in one link.</p></div><div class="tools">' + (ps.length ? '<div class="lens-group vmode" id="vmode"><span class="lens"></span><button data-m="big" aria-label="Big tiles" title="Big tiles">' + ic('big') + '</button><button data-m="small" aria-label="Small tiles" title="Small tiles">' + ic('small') + '</button><button data-m="list" aria-label="List" title="List">' + ic('rows') + '</button></div>' : '') + '<button class="btn main" id="np">' + ic('plus') + ' New project</button></div></div>' +
         (ps.length ? '<div class="grid g-' + (store.get('rs-view') || 'big') + '" id="pgrid">' + ps.map(function (p) {
           return '<div class="proj glass" role="button" tabindex="0" data-p="' + p.id + '"><div class="cover" style="' + (p.cover ? "background:#000 url('" + cssu(p.cover) + "') center/cover" : coverStyle(p.id)) + '">' + '</div><div class="pinfo"><span class="pact"><button class="ico sm" data-pedit="' + p.id + '" aria-label="Edit ' + esc(p.title) + '" title="Edit">' + ic('pen') + '</button>' + (p.owner === session.user.id ? '<button class="ico sm danger" data-pdel="' + p.id + '" aria-label="Delete ' + esc(p.title) + '" title="Delete">' + ic('trash') + '</button>' : '') + '</span><b>' + esc(p.title) + '</b><span>' + esc(p.artist || (p.owner === session.user.id ? 'Yours' : 'Shared with you')) + ' · ' + (counts[p.id] || 0) + ' file' + (counts[p.id] === 1 ? '' : 's') + '</span><span class="when">' + ago(p.updated_at) + '</span></div></div>'
         }).join('') + '<button class="proj new-proj" id="np2"><span class="ico">' + ic('plus') + '</span>New project</button></div>'
-        : '<div class="empty glass"><span class="ico" style="width:64px;height:64px">' + ic('music') + '</span><h2>Start your first project</h2><p>A project is an album, a single or a film score. Put tracks in it, upload versions, and invite the people you work with.</p><button class="btn main" id="np2">' + ic('plus') + ' New project</button></div>')
+        : '<div class="empty glass"><span class="ico" style="width:64px;height:64px">' + ic('folder') + '</span><h2>Start your first project</h2><p>A project is one job: a film, a campaign, an album, a shoot. Put its files in it, upload versions, and invite the people you work with.</p><button class="btn main" id="np2">' + ic('plus') + ' New project</button></div>')
       ps.forEach(function (p) { fixCover(p, function (u) { var el = $('[data-p="' + p.id + '"] .cover'); if (el) el.style.background = "#000 url('" + u + "') center/cover" }) })
       $$('[data-p]').forEach(function (b) {
         b.onclick = function (e) { if (e.target.closest('.pact') || b.dataset.lp) return; go('#p/' + b.dataset.p) }; b.onkeydown = function (e) { if (e.key === 'Enter') go('#p/' + b.dataset.p) }
@@ -807,12 +795,12 @@
     if ((RSLang.lang === 'el' ? 'el' : 'en') !== b.dataset.l) RSLang.set(b.dataset.l)
   })
   function proNeed() {
-    modal('<div class="spread"><span></span><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="pro-need"><span class="pn-ic">' + ic('music') + '</span><h2>Studio is part of <b>Pro</b></h2><p>Make projects, upload every version, collect notes and deliver the finals in one link. Projects people share with you stay open to you without Pro.</p><div class="row"><button type="button" class="btn" data-x>Not now</button><a class="btn main" href="../pricing/">See Pro</a></div></div>')
+    modal('<div class="spread"><span></span><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="pro-need"><span class="pn-ic">' + ic('star') + '</span><h2>Studio is part of <b>Pro</b></h2><p>Make projects, upload every version, collect notes and deliver the finals in one link. Projects people share with you stay open to you without Pro.</p><div class="row"><button type="button" class="btn" data-x>Not now</button><a class="btn main" href="../pricing/">See Pro</a></div></div>')
   }
   function newProject() {
     if (isPro === false) return proNeed()
     if (isPro === null) return proCheck().then(function (ok) { if (ok) newProject(); else proNeed() })
-    modal('<div class="spread"><h2>New project</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="npf" style="display:grid;gap:14px"><div class="field"><label for="np-t">Title</label><input class="in" id="np-t" maxlength="120" placeholder="Night Ferry (single)"></div><div class="field"><label for="np-a">Artist</label><input class="in" id="np-a" maxlength="120" placeholder="Who it is for"></div><p class="err" id="np-e" hidden></p><div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Create</button></div></form>', function (c) {
+    modal('<div class="spread"><h2>New project</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="npf" style="display:grid;gap:14px"><div class="field"><label for="np-t">Title</label><input class="in" id="np-t" maxlength="120" placeholder="Spring campaign"></div><div class="field"><label for="np-a">Client</label><input class="in" id="np-a" maxlength="120" placeholder="Who it is for"></div><p class="err" id="np-e" hidden></p><div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Create</button></div></form>', function (c) {
       $('#npf', c).onsubmit = function (e) {
         e.preventDefault()
         var t = $('#np-t', c).value.trim() || 'Untitled'
@@ -1079,7 +1067,7 @@
     modal('<div class="spread"><h2>' + esc(c.project.title) + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="opts"><button class="btn" id="pm-r">' + ic('pen') + ' Rename</button><button class="btn" id="pm-c">' + ic('image') + ' Change cover</button>' + (owner ? '<button class="btn danger" id="pm-d">' + ic('trash') + ' Delete project</button>' : '') + '</div>', function (m) {
       $('#pm-c', m).onclick = function () { close(); coverBox(c) }
       $('#pm-r', m).onclick = function () {
-        modal('<div class="spread"><h2>Rename</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="rf" style="display:grid;gap:14px"><div class="field"><label for="rf-t">Title</label><input class="in" id="rf-t" value="' + esc(c.project.title) + '"></div><div class="field"><label for="rf-a">Artist</label><input class="in" id="rf-a" value="' + esc(c.project.artist) + '"></div><div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Save</button></div></form>', function (k) {
+        modal('<div class="spread"><h2>Rename</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="rf" style="display:grid;gap:14px"><div class="field"><label for="rf-t">Title</label><input class="in" id="rf-t" value="' + esc(c.project.title) + '"></div><div class="field"><label for="rf-a">Client</label><input class="in" id="rf-a" value="' + esc(c.project.artist) + '"></div><div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Save</button></div></form>', function (k) {
           $('#rf', k).onsubmit = function (e) { e.preventDefault(); sb.from('roarstudio_projects').update({ title: $('#rf-t', k).value.trim() || 'Untitled', artist: $('#rf-a', k).value.trim() }).eq('id', c.project.id).then(function () { close(); render() }) }
         })
       }
@@ -1113,7 +1101,7 @@
     if (!(me && me.prefs && me.prefs.upload_naming)) { files.forEach(function (f) { uploadFile(f, opt) }); return }
     var ver = !!opt.track
     modal('<div class="spread"><h2>' + (ver ? 'Name this version' : 'Name ' + (files.length === 1 ? 'the file' : 'the files')) + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="un" style="display:grid;gap:12px">' +
-      files.map(function (f, i) { return '<div class="field"><label for="un-' + i + '">' + esc(f.name) + ' · ' + size(f.size) + '</label><input class="in" id="un-' + i + '" maxlength="' + (ver ? 80 : 200) + '" value="' + esc(ver ? '' : f.name.replace(/\.[a-z0-9]{2,5}$/i, '')) + '" placeholder="' + (ver ? 'For example: mix 2, master, radio edit' : 'Title') + '"></div>' }).join('') +
+      files.map(function (f, i) { return '<div class="field"><label for="un-' + i + '">' + esc(f.name) + ' · ' + size(f.size) + '</label><input class="in" id="un-' + i + '" maxlength="' + (ver ? 80 : 200) + '" value="' + esc(ver ? '' : f.name.replace(/\.[a-z0-9]{2,5}$/i, '')) + '" placeholder="' + (ver ? 'For example: cut 2, final, master' : 'Title') + '"></div>' }).join('') +
       '<div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Upload</button></div></form>', function (m) {
       $('#un', m).onsubmit = function (e) {
         e.preventDefault()
@@ -1421,7 +1409,7 @@
     }
     function versionMenu(x) {
       modal('<div class="spread"><h2>v' + x.n + (x.label ? ' · ' + esc(x.label) : '') + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="opts"><button class="btn" id="vm-l">' + ic('pen') + ' Name this version</button><button class="btn danger" id="vm-d">' + ic('trash') + ' Delete this version</button></div>', function (m) {
-        $('#vm-l', m).onclick = function () { prompt1('Name v' + x.n, 'For example: rough mix, master, radio edit', x.label, 'Save', function (val) { return sb.from('roarstudio_versions').update({ label: val.slice(0, 80) }).eq('id', x.id).then(function () { x.label = val; paintVersions() }) }) }
+        $('#vm-l', m).onclick = function () { prompt1('Name v' + x.n, 'For example: rough cut, final, master', x.label, 'Save', function (val) { return sb.from('roarstudio_versions').update({ label: val.slice(0, 80) }).eq('id', x.id).then(function () { x.label = val; paintVersions() }) }) }
         $('#vm-d', m).onclick = function () { confirmBox('Delete v' + x.n + '?', 'The file and its notes are deleted. This cannot be undone.', 'Delete', function () { return api('delete-version', { version: x.id }).then(function (d) { if (d.error) { toast(d.error); return } toast('Version deleted'); tview = null; audio.pause(); if (d.trackGone) go('#p/' + ctx.project.id); else render() }) }) }
       })
     }
@@ -2515,7 +2503,7 @@
       }
     }
     function askName(then) {
-      prompt1('Your name', 'So the artist knows who approved it', '', 'Continue', function (v) { store.set('rs-guest', v.slice(0, 60)); then() })
+      prompt1('Your name', 'So the client knows who approved it', '', 'Continue', function (v) { store.set('rs-guest', v.slice(0, 60)); then() })
     }
 
     // play / pause, the clock, level match
@@ -2951,75 +2939,153 @@
   // =====================================================================================================
   // Settings (Alex, 7 Nov, from mixup's organisation, profile and notification pages)
   // =====================================================================================================
+  // ---- Settings (Alex, 2 Dec: "one page for the whole site, grouped"): the account, the transfers, Studio, the look,
+  // storage, Pro and Admin, each a group of cards. RoarTransfer's gear opens this page too (its own small window is gone). ----
+  function fnCall(name, body) {
+    return sb.auth.getSession().then(function (r) {
+      var t = r.data.session && r.data.session.access_token
+      return fetch(URL_ + '/functions/v1/' + name, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    }).then(function (x) { return x.json().catch(function () { return {} }).then(function (d) { if (!x.ok) throw new Error(d.error || ('Error ' + x.status)); return d }) })
+  }
   function renderSettings() {
     setTop(['Settings'])
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
+    var view = $('#view'); if (!$('.set2', view)) view.innerHTML = '<div class="spin"></div>'
+    var soft = function (p) { return Promise.resolve(p).then(function (x) { return x }, function () { return null }) }
     Promise.all([
       sb.from('roarstudio_studios').select('*').eq('owner', session.user.id).maybeSingle(),
-      sb.from('roarstudio_prefs').select('*').eq('user_id', session.user.id).maybeSingle()
+      sb.from('roarstudio_prefs').select('*').eq('user_id', session.user.id).maybeSingle(),
+      soft(sb.from('roar_transfer_mail_prefs').select('downloads, received').maybeSingle()),
+      soft(fnCall('roartransfer-r2', { action: 'pro' })),
+      soft(fnCall('roartransfer-pro', { action: 'me' })),
+      soft(sb.rpc('roar_is_admin')),
+      soft(api('usage')),
+      proCheck()
     ]).then(function (r) {
+      if (route().kind !== 'settings') return
       var st = r[0].data || { owner: session.user.id, name: '', logo: null, banner: null, invite_role: 'commenter', link_comment: true, link_approve: true, link_download: false, hide_versions: false }
       var pf = r[1].data || { user_id: session.user.id, notify_notes: true, notify_approvals: true, notify_versions: true, notify_shared: true, digest: false, upload_naming: false }
+      var mails = (r[2] && r[2].data) || { downloads: true, received: true }
+      var rx = r[3] && r[3].pro ? r[3] : null, pm = r[4] || {}, admin = !!(r[5] && r[5].data === true), usage = r[6] || {}, pro = r[7] === true
       var sw = function (id, on) { return '<button type="button" class="sw" id="' + id + '" aria-pressed="' + !!on + '"></button>' }
-      var row = function (t, d, ctl) { return '<div class="srow"><div><b>' + t + '</b><small>' + d + '</small></div>' + ctl + '</div>' }
-      view.innerHTML = '<div class="head">' + BACK_HOME + '<div><h1>Settings</h1><div class="sub">Your studio, your defaults and your emails</div></div><div class="tools"><button class="btn" id="go-sto">' + ic('disk') + ' Storage</button></div></div>' +
-        '<div class="sgrid">' +
-        '<section class="scard glass"><h2>Your studio</h2><p class="muted">Shown at the top of every page you send: links, playlists and Finals.</p>' +
-        '<div class="brandset"><div class="field"><label>Square logo</label><button class="logo-pick" id="st-logo"' + (st.logo ? ' style="background-image:url(' + cssu(st.logo) + ')"' : '') + ' aria-label="Choose the logo">' + (st.logo ? '' : ic('plus')) + '</button></div>' +
-        '<div class="field" style="flex:1;min-width:0"><label>Wide banner</label><button class="banner-pick" id="st-banner"' + (st.banner ? ' style="background-image:url(' + cssu(st.banner) + ')"' : '') + ' aria-label="Choose the banner">' + (st.banner ? '' : ic('plus')) + '</button></div></div>' +
-        '<div class="field"><label>Background of your pages</label><button class="banner-pick bd-pick" id="st-bd"' + (st.backdrop ? ' style="background-image:url(' + cssu(st.backdrop) + ')"' : '') + ' aria-label="Choose the background">' + (st.backdrop ? '' : ic('plus')) + '</button><small class="muted">Shown softly behind your Finals, playlists and links, under the glass.</small></div>' +
-        '<div class="row">' + (st.backdrop ? '<button class="btn sm" id="st-bd-x">Remove background</button>' : '') + (st.logo ? '<button class="btn sm" id="st-logo-x">Remove logo</button>' : '') + (st.banner ? '<button class="btn sm" id="st-banner-x">Remove banner</button>' : '') + '</div>' +
-        '<div class="field"><label for="st-name">Studio name</label><div class="row" style="flex-wrap:nowrap"><input class="in" id="st-name" maxlength="80" value="' + esc(st.name) + '" placeholder="The Mad Lions"><button class="btn main" id="st-save">Save</button></div></div></section>' +
-        '<section class="scard glass"><h2>Defaults</h2><p class="muted">What new invitations and links start with. You can change each one when you make it.</p>' +
-        row('Invitations', 'The role someone gets when you add them', '<select class="in" id="st-role" style="width:auto"><option value="editor">Can upload and edit</option><option value="commenter">Can listen and comment</option><option value="listener">Can listen</option></select>') +
-        row('Links: comments', 'People with a link can leave notes', sw('st-lc', st.link_comment)) +
-        row('Links: approve', 'People with a link can approve a version', sw('st-la', st.link_approve)) +
-        row('Links: download', 'People with a link can download the files', sw('st-ld', st.link_download)) +
-        row('Hide version numbers', 'People on your links see a version’s name or date, never v1, v2…', sw('st-hv', st.hide_versions)) +
-        row('Watermark on links', 'Your studio’s name over pictures seen through review links; Finals stay clean', sw('st-wm', st.watermark)) +
-        row('Viewer’s name on links', 'Whoever opens a review link gives their name, and sees it with the day over the video and pictures, so nothing leaks unnoticed', sw('st-wv', st.watermark_viewer)) + '</section>' +
-        '<section class="scard glass"><h2>Emails</h2><p class="muted">Sent to ' + esc(session.user.email || '') + ', a few minutes after it happens, grouped together.</p>' +
-        row('Notes', 'Someone leaves a note on your files', sw('pf-n', pf.notify_notes)) +
-        row('New versions', 'Someone uploads a file or a new version', sw('pf-v', pf.notify_versions)) +
-        row('Approvals and finals', 'A version is approved or made final', sw('pf-a', pf.notify_approvals)) +
-        row('Shared with me', 'Someone adds you to a project', sw('pf-s', pf.notify_shared)) +
-        row('Once a day', 'One email a day instead of a few minutes after', sw('pf-d', pf.digest)) + '</section>' +
-        '<section class="scard glass"><h2>Look</h2>' + row('Theme', 'Kept on this device', '<div class="lens-group" id="st-theme"><span class="lens"></span><button data-t="dark">Dark</button><button data-t="light">Light</button><button data-t="system">System</button></div>') +
-        '<div class="field"><label>Background</label><div class="bgpick" id="st-bg">' + BGS.map(function (b) { return '<button type="button" data-b="' + b.id + '" style="' + (b.id === 'none' ? '' : "background-image:url('" + (b.id === 'rt' ? '../stills/salon.webp' : b.id === 'desk' ? 'bg.webp' : 'bg-' + b.id + '-s.webp') + "')") + '"><span>' + b.name + '</span></button>' }).join('') + '</div></div></section>' +
-        '<section class="scard glass"><h2>Uploads</h2>' + row('Upload naming', 'Ask for a title before a new file, and a name before a new version', sw('pf-u', pf.upload_naming)) + '</section>' +
-        '<section class="scard glass"><h2>Account</h2><p class="muted">Your name, picture, password and two-step verification live in your Roar account, the same for every Roar app.</p><div class="row"><a class="btn" href="https://themadlions.com/account/" target="_blank" rel="noopener">' + ic('out') + ' Open my Roar account</a><button class="btn" id="st-out">' + ic('back') + ' Sign out</button></div></section>' +
-        '</div>'
-      // two columns that each stack their cards with the same gap, so no card leaves a hole (Alex, 7 Nov)
-      ;(function () {
-        var g = $('.sgrid'), secs = $$('.scard', g), L = document.createElement('div'), R = document.createElement('div')
-        L.className = R.className = 'scol'
-        secs.forEach(function (sec, i) { sec.style.order = i })
-        ;[0, 4, 5].forEach(function (i) { if (secs[i]) L.appendChild(secs[i]) })
-        ;[1, 2, 3].forEach(function (i) { if (secs[i]) R.appendChild(secs[i]) })
-        g.appendChild(L); g.appendChild(R)
-      })()
-      $('#st-role').value = st.invite_role || 'commenter'
+      var row = function (t, d, ctl) { return '<div class="srow"><div><b>' + t + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</div>' + (ctl || '') + '</div>' }
+      var card = function (title, sub, body) { return '<section class="scard glass"><h2>' + title + '</h2>' + (sub ? '<p class="muted">' + sub + '</p>' : '') + body + '</section>' }
+      var groups = []
+      var group = function (id, title, cards) { groups.push([id, title]); return '<section class="sg" id="sg-' + id + '"><h2 class="sg-t">' + title + '</h2><div class="sg-cards">' + cards + '</div></section>' }
+      var name = (me && me.name) || (session.user.email || '').split('@')[0]
+      var plan = !pro ? 'Free' : pm.admin || admin ? 'Pro · admin' : pm.until ? 'Pro until ' + new Date(pm.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Pro'
+      var html = ''
+      // 1 · the account
+      html += group('acc', 'Account',
+        card('Your account', '',
+          row('Email', '<span data-notr>' + esc(session.user.email || '') + '</span>') +
+          row('Plan', plan, pro ? '<b class="rt-pro">PRO</b>' : '<a class="btn sm main" href="../pricing/">See Pro</a>') +
+          row('Picture', 'Shown beside your notes and in projects', '<button class="set-ava" id="st-pic" aria-label="Change picture" style="' + (me && me.avatar ? "background-image:url('" + String(me.avatar).replace(/'/g, '%27') + "')" : 'background:hsl(' + hue(session.user.id) + ',55%,40%)') + '">' + (me && me.avatar ? '' : esc(initials(name))) + '</button>') +
+          row('Language', 'For RoarTransfer and Studio', '<div class="lens-group" id="st-lang" data-notr><span class="lens"></span><button data-l="en">English</button><button data-l="el">Ελληνικά</button></div>')) +
+        card('Sign-in and security', 'Your name, password and two-step verification live in your Roar account, the same for every Roar app.',
+          '<div class="row"><a class="btn" href="https://themadlions.com/account/" target="_blank" rel="noopener">' + ic('out') + ' Open my Roar account</a><button class="btn danger" id="st-out">' + ic('back') + ' Sign out</button></div>'))
+      // 2 · the transfers
+      html += group('tr', 'Transfers',
+        card('Emails', 'Sign-up and password emails always come.',
+          row('Downloads', 'When someone downloads what I sent', sw('em-dl', mails.downloads)) +
+          (rx ? row('Files for me', 'When someone sends me files on my page', sw('em-got', mails.received)) : '')) +
+        (rx ? card('Receive files', 'Your own page where people send files to you.',
+          row('Your page', '<span data-notr>' + (rx.slug ? 'roartransfer.com/u/' + esc(rx.slug) : '') + '</span>' + (rx.slug ? '' : 'Not set up yet'), rx.slug ? '<button class="btn sm" id="rx-copy">' + ic('share') + ' Copy</button>' : '') +
+          '<div class="field"><label for="rx-name">Name on the page</label><input class="in" id="rx-name" maxlength="80" autocomplete="off" value="' + esc(rx.name || '') + '"></div>' +
+          '<div class="field"><label for="rx-slug">Address</label><div class="row" style="flex-wrap:nowrap"><label class="set-slug" data-notr><span>roartransfer.com/u/</span><input id="rx-slug" maxlength="30" autocomplete="off" spellcheck="false" value="' + esc(rx.slug || '') + '"></label><button class="btn main" id="rx-save">Save</button></div><p class="err" id="rx-err" hidden></p></div>') : '') +
+        (pro ? card('Your brand', 'Your logo, colours and backgrounds on every page people open from your links.',
+          '<div class="row"><a class="btn" href="../#brand">' + ic('image') + ' Open MyBrand</a></div>') : ''))
+      // 3 · Studio
+      html += group('stu', 'Studio',
+        (pro ? card('Your studio', 'Shown at the top of every page you send: links, playlists and Finals.',
+          '<div class="brandset"><div class="field"><label>Square logo</label><button class="logo-pick" id="st-logo"' + (st.logo ? ' style="background-image:url(' + cssu(st.logo) + ')"' : '') + ' aria-label="Choose the logo">' + (st.logo ? '' : ic('plus')) + '</button></div>' +
+          '<div class="field" style="flex:1;min-width:0"><label>Wide banner</label><button class="banner-pick" id="st-banner"' + (st.banner ? ' style="background-image:url(' + cssu(st.banner) + ')"' : '') + ' aria-label="Choose the banner">' + (st.banner ? '' : ic('plus')) + '</button></div></div>' +
+          '<div class="field"><label>Background of your pages</label><button class="banner-pick bd-pick" id="st-bd"' + (st.backdrop ? ' style="background-image:url(' + cssu(st.backdrop) + ')"' : '') + ' aria-label="Choose the background">' + (st.backdrop ? '' : ic('plus')) + '</button><small class="muted">Shown softly behind your Finals, playlists and links, under the glass.</small></div>' +
+          '<div class="row">' + (st.backdrop ? '<button class="btn sm" id="st-bd-x">Remove background</button>' : '') + (st.logo ? '<button class="btn sm" id="st-logo-x">Remove logo</button>' : '') + (st.banner ? '<button class="btn sm" id="st-banner-x">Remove banner</button>' : '') + '</div>' +
+          '<div class="field"><label for="st-name">Studio name</label><div class="row" style="flex-wrap:nowrap"><input class="in" id="st-name" maxlength="80" value="' + esc(st.name) + '" placeholder="The Mad Lions"><button class="btn main" id="st-save">Save</button></div></div>') : '') +
+        (pro ? card('Links and invitations', 'What new invitations and links start with. You can change each one when you make it.',
+          row('Invitations', 'The role someone gets when you add them', '<select class="in" id="st-role" style="width:auto"><option value="editor">Can upload and edit</option><option value="commenter">Can listen and comment</option><option value="listener">Can listen</option></select>') +
+          row('Links: comments', 'People with a link can leave notes', sw('st-lc', st.link_comment)) +
+          row('Links: approve', 'People with a link can approve a version', sw('st-la', st.link_approve)) +
+          row('Links: download', 'People with a link can download the files', sw('st-ld', st.link_download)) +
+          row('Hide version numbers', 'People on your links see a version’s name or date, never v1, v2…', sw('st-hv', st.hide_versions)) +
+          row('Watermark on links', 'Your studio’s name over pictures seen through review links; Finals stay clean', sw('st-wm', st.watermark)) +
+          row('Viewer’s name on links', 'Whoever opens a review link gives their name, and sees it with the day over the video and pictures, so nothing leaks unnoticed', sw('st-wv', st.watermark_viewer))) : '') +
+        card('Studio emails', 'Sent to ' + esc(session.user.email || '') + ', a few minutes after it happens, grouped together.',
+          row('Notes', 'Someone leaves a note on your files', sw('pf-n', pf.notify_notes)) +
+          row('New versions', 'Someone uploads a file or a new version', sw('pf-v', pf.notify_versions)) +
+          row('Approvals and finals', 'A version is approved or made final', sw('pf-a', pf.notify_approvals)) +
+          row('Shared with me', 'Someone adds you to a project', sw('pf-s', pf.notify_shared)) +
+          row('Once a day', 'One email a day instead of a few minutes after', sw('pf-d', pf.digest))) +
+        (pro ? card('Uploads', '', row('Upload naming', 'Ask for a title before a new file, and a name before a new version', sw('pf-u', pf.upload_naming))) : ''))
+      // 4 · the look
+      html += group('look', 'Look',
+        card('Theme', 'For Studio’s pages, kept on this device.',
+          row('Theme', '', '<div class="lens-group" id="st-theme"><span class="lens"></span><button data-t="dark">Dark</button><button data-t="light">Light</button><button data-t="system">System</button></div>')) +
+        card('Background', 'RoarTransfer is where everyone starts; the others are Studio’s own.',
+          '<div class="bgpick" id="st-bg">' + BGS.map(function (b) { return '<button type="button" data-b="' + b.id + '" style="' + (b.id === 'none' ? '' : "background-image:url('" + (b.id === 'rt' ? '../stills/salon.webp' : b.id === 'desk' ? 'bg.webp' : 'bg-' + b.id + '-s.webp') + "')") + '"><span>' + b.name + '</span></button>' }).join('') + '</div>'))
+      // 5 · storage and Pro
+      html += group('sto', 'Storage and plan',
+        (pro || usage.bytes ? card('Storage', 'Your Studio projects, stored safely in Europe.',
+          row('In use', usage.bytes ? size(usage.bytes) : 'Nothing yet', '<button class="btn sm" id="go-sto">' + ic('disk') + ' See storage</button>')) : '') +
+        card(pro ? 'What Pro gives' : 'RoarTransfer Pro', pro ? '' : 'Bigger transfers, your own brand, MyDrive and Studio.',
+          '<ul class="set-perks"><li>Transfers up to 50 GB, links for up to 30 days</li><li>MyDrive: your files, folders and Favorites</li><li>MyBrand: your logo, colours and backgrounds</li><li>A page of your own where people send you files</li><li>Studio: versions, notes, approvals and Finals</li></ul>' +
+          (pro ? '' : '<div class="row"><a class="btn main" href="../pricing/">See Pro</a></div>')))
+      // 6 · admin, about
+      if (admin) html += group('adm', 'Admin', card('Admin', 'Only you see this.', '<div class="row"><a class="btn" href="../#admin">' + ic('gear') + ' RoarTransfer Admin</a><button class="btn" id="go-adm">' + ic('gear') + ' Studio Admin</button></div>'))
+      html += group('abt', 'About', card('RoarTransfer', 'By The Mad Lions.', '<div class="row"><a class="btn sm" href="../about/">About</a><a class="btn sm" href="../pricing/">Pricing</a><a class="btn sm" href="../privacy/">Privacy</a><a class="btn sm" href="../terms/">Terms</a><a class="btn sm" href="https://themadlions.com/lab/roarstudio/" target="_blank" rel="noopener">About Studio</a></div>'))
+      var keepY = window.scrollY, had = !!$('.set2', view)
+      view.innerHTML = '<div class="head set-head"><button class="ico" data-setback aria-label="Back" title="Back">' + ic('back') + '</button><div><h1>Settings</h1><div class="sub">Your account, your transfers and your Studio</div></div></div>' +
+        '<nav class="sg-nav" aria-label="Settings">' + groups.map(function (g) { return '<button type="button" data-sg="' + g[0] + '">' + g[1] + '</button>' }).join('') + '</nav>' +
+        '<div class="set2">' + html + '</div>'
+      if (had) window.scrollTo(0, keepY)
+      var on = function (id, fn) { var el = $(id); if (el) fn(el) }
+      $('.sg-nav').onclick = function (e) { var b = e.target.closest('[data-sg]'); if (!b) return; var g = $('#sg-' + b.dataset.sg); if (g) window.scrollTo({ top: g.getBoundingClientRect().top + window.scrollY - 12, behavior: 'smooth' }) }
+      $('[data-setback]').onclick = function () { if (history.length > 1 && document.referrer !== '' || history.length > 2) history.back(); else location.href = '../' }
+      // account
+      on('#st-pic', function (b) { b.onclick = changePhoto })
+      on('#st-lang', function (g) {
+        var l = window.RSLang && RSLang.lang === 'el' ? 'el' : 'en'
+        $$('button', g).forEach(function (b) { b.classList.toggle('on', b.dataset.l === l) }); setTimeout(function () { lens(g) }, 30)
+        g.onclick = function (e) { var b = e.target.closest('button'); if (!b || b.dataset.l === l) return; try { localStorage.setItem('roartransfer.lang', b.dataset.l) } catch (er) {} RSLang.set(b.dataset.l) }
+      })
+      on('#st-out', function (b) { b.onclick = function () { sb.auth.signOut().then(function () { location.href = '../' }) } })
+      // transfers
+      var flip = function (id, fn) { on(id, function (el) { el.onclick = function () { var v = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', v); fn(v, this) } }) }
+      var setMail = function (k, v, el) {
+        var rowm = { user_id: session.user.id, downloads: mails.downloads, received: mails.received }; rowm[k] = v
+        sb.from('roar_transfer_mail_prefs').upsert(rowm).then(function (q) { if (q.error) { el.setAttribute('aria-pressed', !v); toast(q.error.message) } else { mails = rowm; toast('Saved') } })
+      }
+      flip('#em-dl', function (v, el) { setMail('downloads', v, el) }); flip('#em-got', function (v, el) { setMail('received', v, el) })
+      on('#rx-copy', function (b) { b.onclick = function () { copyText('https://roartransfer.com/u/' + rx.slug, 'Link copied') } })
+      on('#rx-slug', function (i) { i.oninput = function () { var v = i.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); if (v !== i.value) i.value = v } })
+      on('#rx-save', function (b) { b.onclick = function () {
+        var er = $('#rx-err'); er.hidden = true; b.disabled = true
+        fnCall('roartransfer-r2', { action: 'pro-set', slug: $('#rx-slug').value, name: $('#rx-name').value }).then(function () { toast('Saved'); renderSettings() }, function (e) { b.disabled = false; er.textContent = e.message; er.hidden = false })
+      } })
+      // Studio
+      on('#st-role', function (el) { el.value = st.invite_role || 'commenter' })
+      var saveSt = function (patch, msg) { Object.assign(st, patch, { owner: session.user.id, updated_at: new Date().toISOString() }); return sb.from('roarstudio_studios').upsert(st).then(function (q) { if (q.error) toast(q.error.message); else { if (msg) toast(msg); if (me) me.studio = st } }) }
+      var savePf = function (patch) { Object.assign(pf, patch, { user_id: session.user.id, updated_at: new Date().toISOString() }); return sb.from('roarstudio_prefs').upsert(pf).then(function (q) { if (q.error) toast(q.error.message); else { if (me) me.prefs = pf; toast('Saved') } }) }
+      flip('#st-lc', function (v) { saveSt({ link_comment: v }, 'Saved') }); flip('#st-la', function (v) { saveSt({ link_approve: v }, 'Saved') }); flip('#st-ld', function (v) { saveSt({ link_download: v }, 'Saved') }); flip('#st-wm', function (v) { saveSt({ watermark: v }, 'Saved') }); flip('#st-wv', function (v) { saveSt({ watermark_viewer: v }, 'Saved') }); flip('#st-hv', function (v) { saveSt({ hide_versions: v }, 'Saved') })
+      flip('#pf-n', function (v) { savePf({ notify_notes: v }) }); flip('#pf-v', function (v) { savePf({ notify_versions: v }) }); flip('#pf-a', function (v) { savePf({ notify_approvals: v }) }); flip('#pf-s', function (v) { savePf({ notify_shared: v }) }); flip('#pf-d', function (v) { savePf({ digest: v }) }); flip('#pf-u', function (v) { savePf({ upload_naming: v }) })
+      on('#st-role', function (el) { el.onchange = function () { saveSt({ invite_role: this.value }, 'Saved') } })
+      on('#st-save', function (b) { b.onclick = function () { saveSt({ name: $('#st-name').value.trim() }, 'Studio name saved') } })
+      on('#st-logo', function (b) { b.onclick = function () { cropBox({ title: 'Square logo', w: 400, h: 400, current: st.logo, png: true, onDone: function (u) { return saveSt({ logo: u }, 'Logo saved').then(renderSettings) } }) } })
+      on('#st-banner', function (b) { b.onclick = function () { cropBox({ title: 'Wide banner', w: 1600, h: 400, current: st.banner, onDone: function (u) { return saveSt({ banner: u }, 'Banner saved').then(renderSettings) } }) } })
+      on('#st-bd', function (b) { b.onclick = function () { cropBox({ title: 'Background of your pages', w: 1920, h: 1080, current: st.backdrop, onDone: function (u) { return saveSt({ backdrop: u }, 'Background saved').then(renderSettings) } }) } })
+      on('#st-bd-x', function (b) { b.onclick = function () { saveSt({ backdrop: null }, 'Background removed').then(renderSettings) } })
+      on('#st-logo-x', function (b) { b.onclick = function () { saveSt({ logo: null }, 'Logo removed').then(renderSettings) } })
+      on('#st-banner-x', function (b) { b.onclick = function () { saveSt({ banner: null }, 'Banner removed').then(renderSettings) } })
+      // look
       var thg = $('#st-theme'), th = store.get('rs-theme') || 'dark'
       $$('button', thg).forEach(function (b) { b.classList.toggle('on', b.dataset.t === th) }); setTimeout(function () { lens(thg) }, 30)
+      thg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-theme', b.dataset.t); $$('button', thg).forEach(function (x) { x.classList.toggle('on', x === b) }); lens(thg); wearTheme() }
       var bgg = $('#st-bg'), bnow = store.get('rs-bg') || 'rt'
       $$('button', bgg).forEach(function (b) { b.classList.toggle('on', b.dataset.b === bnow) })
       bgg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-bg', b.dataset.b); $$('button', bgg).forEach(function (x) { x.classList.toggle('on', x === b) }); wearBg() }
-      thg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-theme', b.dataset.t); $$('button', thg).forEach(function (x) { x.classList.toggle('on', x === b) }); lens(thg); wearTheme() }
-      var saveSt = function (patch, msg) { Object.assign(st, patch, { owner: session.user.id, updated_at: new Date().toISOString() }); return sb.from('roarstudio_studios').upsert(st).then(function (q) { if (q.error) toast(q.error.message); else { if (msg) toast(msg); if (me) me.studio = st } }) }
-      var savePf = function (patch) { Object.assign(pf, patch, { user_id: session.user.id, updated_at: new Date().toISOString() }); return sb.from('roarstudio_prefs').upsert(pf).then(function (q) { if (q.error) toast(q.error.message); else { if (me) me.prefs = pf; toast('Saved') } }) }
-      var flip = function (id, fn) { $(id).onclick = function () { var on = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', on); fn(on) } }
-      flip('#st-lc', function (on) { saveSt({ link_comment: on }, 'Saved') }); flip('#st-la', function (on) { saveSt({ link_approve: on }, 'Saved') }); flip('#st-ld', function (on) { saveSt({ link_download: on }, 'Saved') }); flip('#st-wm', function (on) { saveSt({ watermark: on }, 'Saved') }); flip('#st-wv', function (on) { saveSt({ watermark_viewer: on }, 'Saved') }); flip('#st-hv', function (on) { saveSt({ hide_versions: on }, 'Saved') })
-      flip('#pf-n', function (on) { savePf({ notify_notes: on }) }); flip('#pf-v', function (on) { savePf({ notify_versions: on }) }); flip('#pf-a', function (on) { savePf({ notify_approvals: on }) }); flip('#pf-s', function (on) { savePf({ notify_shared: on }) }); flip('#pf-d', function (on) { savePf({ digest: on }) }); flip('#pf-u', function (on) { savePf({ upload_naming: on }) })
-      $('#st-role').onchange = function () { saveSt({ invite_role: this.value }, 'Saved') }
-      $('#st-save').onclick = function () { saveSt({ name: $('#st-name').value.trim() }, 'Studio name saved') }
-      $('#st-logo').onclick = function () { cropBox({ title: 'Square logo', w: 400, h: 400, current: st.logo, png: true, onDone: function (u) { return saveSt({ logo: u }, 'Logo saved').then(renderSettings) } }) }
-      $('#st-banner').onclick = function () { cropBox({ title: 'Wide banner', w: 1600, h: 400, current: st.banner, onDone: function (u) { return saveSt({ banner: u }, 'Banner saved').then(renderSettings) } }) }
-      $('#st-bd').onclick = function () { cropBox({ title: 'Background of your pages', w: 1920, h: 1080, current: st.backdrop, onDone: function (u) { return saveSt({ backdrop: u }, 'Background saved').then(renderSettings) } }) }
-      if ($('#st-bd-x')) $('#st-bd-x').onclick = function () { saveSt({ backdrop: null }, 'Background removed').then(renderSettings) }
-      if ($('#st-logo-x')) $('#st-logo-x').onclick = function () { saveSt({ logo: null }, 'Logo removed').then(renderSettings) }
-      if ($('#st-banner-x')) $('#st-banner-x').onclick = function () { saveSt({ banner: null }, 'Banner removed').then(renderSettings) }
-      $('#st-out').onclick = function () { sb.auth.signOut() }
-      $('#go-sto').onclick = function () { go('#storage') }
+      // storage, admin
+      on('#go-sto', function (b) { b.onclick = function () { go('#storage') } })
+      on('#go-adm', function (b) { b.onclick = function () { go('#admin') } })
     })
   }
 

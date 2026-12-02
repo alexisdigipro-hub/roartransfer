@@ -3133,7 +3133,8 @@
   }
   function setOpen() { paintSet(); $('sm').hidden = false; document.documentElement.classList.add('lm-on') }
   function setClose() { $('sm').hidden = true; if ($('lm').hidden) document.documentElement.classList.remove('lm-on') }
-  $('set-btn').addEventListener('click', setOpen)
+  // one Settings page for the whole site since 2 Dec (Alex: "one page, grouped"): it lives with Studio's, at /studio/#settings
+  $('set-btn').addEventListener('click', function () { location.href = '/studio/#settings' })
   $('sm').addEventListener('click', function (e) { if (e.target.closest('[data-smx]')) setClose() })
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sm').hidden) setClose() })
   $('set-out').addEventListener('click', function () { if (busy) return; setClose(); sb.auth.signOut() })
