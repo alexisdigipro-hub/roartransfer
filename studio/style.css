@@ -1874,3 +1874,12 @@ html.rt-in #view:not(.rs-again) > *:not(.spin) { animation: win-soft .32s cubic-
   html.rt-in main { position: relative }
   html.rt-in .st-tools, html.rt-in .st-tools:has(.right:empty) { position: absolute; right: 0; top: 6px; height: 44px; width: auto; margin: 0; padding-top: 0; z-index: 3 }
 }
+
+/* Apple and Google under Sign in, as on the Send page */
+.sso { display: grid; gap: 10px }
+.sso-or { display: flex; align-items: center; gap: 12px; font-size: 12px; opacity: .6 }
+.sso-or::before, .sso-or::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: .25 }
+.sso-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px }
+.sso-b { justify-content: center; gap: 9px; height: 44px }
+.sso-b .sso-i { width: 18px; height: 18px; flex: none }
+.sso-b[disabled] { opacity: .55 }

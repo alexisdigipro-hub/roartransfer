@@ -1302,3 +1302,13 @@ html { scrollbar-gutter: stable; }
 
 /* the time left while uploading: one quiet line that keeps its height, so nothing moves when it appears */
 .up-eta { margin: 4px 0 0; min-height: 20px; font-size: 14px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; opacity: .92; }
+
+/* Apple and Google under Sign in: a quiet "or" with a line each side, then two even glass pills */
+.sso { display: grid; gap: 10px; }
+.sso-or { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--dim); text-transform: lowercase; }
+.sso-or::before, .sso-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.sso-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.sso-b { justify-content: center; gap: 9px; height: 44px; }
+.sso-b .sso-i { width: 18px; height: 18px; flex: none; stroke: none; }
+.sso-b[disabled] { opacity: .55; }
+#v-in.rc-on .sso { display: none; }

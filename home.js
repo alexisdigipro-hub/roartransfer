@@ -39,7 +39,7 @@
     'ios.tip': 'Για το πρωτότυπο βίντεο, διάλεξε «Επιλογή αρχείου» και όχι «Βιβλιοθήκη φωτογραφιών»: το iPhone μικραίνει τα βίντεο της βιβλιοθήκης.', 'pay.h': 'Σχεδόν έτοιμα', 'pay.p': 'Τα αρχεία σας είναι έτοιμα. Θα ανοίξουν μόλις ολοκληρωθεί η εξόφληση. Σας ευχαριστούμε για την εμπιστοσύνη.', 'pay.o': 'Your files are ready. They will open as soon as the final payment is settled. Thank you for trusting us.',
     'up.keep': 'Κράτα τη σελίδα ανοιχτή ώσπου να τελειώσει. Αν πέσει η σύνδεση, συνεχίζει από εκεί που σταμάτησε.', 'up.stop': 'Διακοπή',
     'dn.all': 'Αντιγραφή link', 'dn.share': 'Κοινοποίηση', 'dn.mail': 'Email', 'dn.again': 'Στείλε κι άλλα αρχεία',
-    'cr': 'Ένα καρέ από', 'in.name': 'Το όνομά σου', 'in.forgot': 'Ξέχασα κωδικό', 'pw.title': 'Νέος <b>κωδικός</b>.', 'pw.label': 'Νέος κωδικός', 'pw.go': 'Αποθήκευση και σύνδεση', 'lg.price': 'Τιμές', 'lg.priv': 'Πολιτική Απορρήτου', 'lg.terms': 'Όροι Χρήσης', 'agree': 'Συνεχίζοντας αποδέχεσαι τους <a href="terms/">Όρους</a> και την <a href="privacy/">Πολιτική Απορρήτου</a>.', 'sgn': 'Σύνδεση', 'rc.go': 'Roar Account', 'set.h': 'Ρυθμίσεις', 'set.acc': 'Λογαριασμός', 'set.plan': 'Πακέτο', 'rc.or': 'ή με email', 'rc.wait': 'Επίτρεψε το RoarTransfer στην άλλη καρτέλα', 'rc.waitP': 'Συνδέσου εκεί με τον Roar Account σου και πάτα Allow. Αυτή η σελίδα συνδέεται μόνη της.', 'rc.again': 'Άνοιξε ξανά τη σελίδα', 'rc.x': 'Άκυρο', 'mf.t': 'Επαλήθευση δύο βημάτων', 'mf.p': 'Γράψε τον 6ψήφιο κωδικό από την εφαρμογή επαλήθευσης.', 'mf.go': 'Επαλήθευση', 'rep': 'Αναφορά κατάχρησης', 'of.line': 'Χωρίς λογαριασμό · ως 1 GB', 'of.go': 'Αποστολή', 'more': 'Σχετικά με εμάς',
+    'cr': 'Ένα καρέ από', 'in.name': 'Το όνομά σου', 'in.forgot': 'Ξέχασα κωδικό', 'in.or': 'ή', 'pw.title': 'Νέος <b>κωδικός</b>.', 'pw.label': 'Νέος κωδικός', 'pw.go': 'Αποθήκευση και σύνδεση', 'lg.price': 'Τιμές', 'lg.priv': 'Πολιτική Απορρήτου', 'lg.terms': 'Όροι Χρήσης', 'agree': 'Συνεχίζοντας αποδέχεσαι τους <a href="terms/">Όρους</a> και την <a href="privacy/">Πολιτική Απορρήτου</a>.', 'sgn': 'Σύνδεση', 'rc.go': 'Roar Account', 'set.h': 'Ρυθμίσεις', 'set.acc': 'Λογαριασμός', 'set.plan': 'Πακέτο', 'rc.or': 'ή με email', 'rc.wait': 'Επίτρεψε το RoarTransfer στην άλλη καρτέλα', 'rc.waitP': 'Συνδέσου εκεί με τον Roar Account σου και πάτα Allow. Αυτή η σελίδα συνδέεται μόνη της.', 'rc.again': 'Άνοιξε ξανά τη σελίδα', 'rc.x': 'Άκυρο', 'mf.t': 'Επαλήθευση δύο βημάτων', 'mf.p': 'Γράψε τον 6ψήφιο κωδικό από την εφαρμογή επαλήθευσης.', 'mf.go': 'Επαλήθευση', 'rep': 'Αναφορά κατάχρησης', 'of.line': 'Χωρίς λογαριασμό · ως 1 GB', 'of.go': 'Αποστολή', 'more': 'Σχετικά με εμάς',
     'tb.send': 'Αποστολή', 'tb.mine': 'Οι αποστολές μου', 'tb.admin': 'Διαχείριση', 'tb.set': 'Ρυθμίσεις',
     'gr.exp': 'Αυτή η αποστολή έληξε', 'gr.t': 'Μία τελευταία<br><em>λήψη</em>', 'gr.p': 'Κάνε δωρεάν εγγραφή και μπορείς να το κατεβάσεις ακόμα, μία τελευταία φορά.', 'gr.up': 'Δωρεάν εγγραφή', 'gr.in': 'Σύνδεση', 'gr.last': 'Το link έληξε: αυτή είναι η τελευταία σου λήψη για κάθε αρχείο.',
     'mn.title': 'Οι <b>αποστολές</b> μου.', 'mn.sub': 'Ό,τι έστειλες, από εδώ, το RoarMail και τις συνομιλίες σου. Τα links ισχύουν 1 με 7 μέρες, ως 30 με Pro.',
@@ -287,6 +287,26 @@
     return fetch(RC, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return { error: 'Error ' + r.status } }) })
   }
+  // Apple or Google: to their page and back to this very page; supabase-js reads the answer from the address
+  // (detectSessionInUrl) and the usual onAuth takes over. An ended link keeps its ?t= so the person lands back on it.
+  document.querySelectorAll('#sso [data-sso]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var all = document.querySelectorAll('#sso [data-sso]'), err = $('in-err')
+      err.hidden = true; all.forEach(function (x) { x.disabled = true })
+      var fail = function (m) { all.forEach(function (x) { x.disabled = false }); err.textContent = /fetch|network/i.test(m || '') || !m ? w('offline') : m; err.hidden = false }
+      sb.auth.signInWithOAuth({ provider: b.getAttribute('data-sso'), options: { redirectTo: location.origin + location.pathname + location.search } })
+        .then(function (r) { if (r.error) fail(r.error.message) }).catch(function () { fail('') })
+    })
+  })
+  // came back with a refusal (the person pressed Cancel there, or the address is not allowed): say so, and clean the address
+  ;(function () {
+    var q = (location.hash || '').replace(/^#/, '') + '&' + (location.search || '').replace(/^\?/, '')
+    var m = /(?:^|&)error_description=([^&]*)/.exec(q); if (!m) return
+    var t = ''; try { t = decodeURIComponent(m[1].replace(/\+/g, ' ')) } catch (x) {}
+    try { history.replaceState(null, '', location.pathname) } catch (x) {}
+    if (/denied|cancel/i.test(t)) return
+    setTimeout(function () { var e = $('in-err'); if (e && t) { e.textContent = t; e.hidden = false } }, 600)
+  })()
   function rcMode(on, which) {
     $('v-in').classList.toggle('rc-on', !!on)
     $('v-in').noValidate = !!on // the hidden email fields must not stop the code's Verify

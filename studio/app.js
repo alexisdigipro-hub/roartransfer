@@ -560,6 +560,7 @@
       '<div class="field"><label for="pw">Password</label><input class="in" id="pw" type="password" autocomplete="current-password" required></div>' +
       '<p class="err" id="in-err" hidden></p><p class="ok" id="in-ok" hidden></p>' +
       '<button class="btn" id="in-go" style="height:46px">Sign in</button>' +
+      '<div class="sso"><span class="sso-or">or</span><div class="sso-row"><button type="button" class="btn sso-b" data-sso="apple"><svg class="sso-i" width="17" height="19" viewBox="0 0 17 20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1.1 7.4c-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.6 1-1.4 1.4-2.9 1.4-3-.1 0-2.7-1-2.7-4.3zM11.6 3c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span data-notr>Apple</span></button><button type="button" class="btn sso-b" data-sso="google"><svg class="sso-i" width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span data-notr>Google</span></button></div></div>' +
       '<div class="row" style="justify-content:space-between"><button type="button" class="btn sm" id="in-sw">Create an account</button><button type="button" class="btn sm" id="in-forgot">Forgot password</button></div></div>' +
       '<div id="rc-wait" hidden style="display:grid;gap:12px"><h2>Allow it on your Roar account</h2><p class="muted" style="margin:0">A tab opened on themadlions.com. Check the code is the same there and press Allow.</p><div class="code" id="rc-code">······</div><p class="err" id="rc-err" hidden></p><div class="row"><button type="button" class="btn" id="rc-again">Open the page again</button><button type="button" class="btn" id="rc-x">Cancel</button></div></div>' +
       '<div id="mfa" hidden style="display:grid;gap:12px"><h2>Two-step verification</h2><p class="muted" style="margin:0">Type the 6-digit code from your authenticator app.</p><input class="in mono" id="mfa-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="text-align:center;letter-spacing:.3em;font-size:20px"><p class="err" id="mfa-err" hidden></p><div class="row"><button class="btn main" id="mfa-go">Verify</button><button type="button" class="btn" id="mfa-x">Cancel</button></div></div>' +
@@ -569,6 +570,15 @@
     var paint = function () { $('#in-h').textContent = up ? 'Create your Roar account' : 'Sign in'; $('#in-go').textContent = up ? 'Create account' : 'Sign in'; $('#in-sw').textContent = up ? 'I have an account' : 'Create an account'; $('#nm-f').hidden = !up; $('#in-forgot').hidden = up; $('#pw').autocomplete = up ? 'new-password' : 'current-password' }
     var mode = function (w) { $('#in-main').hidden = !!w; $('#rc-wait').hidden = w !== 'wait'; $('#mfa').hidden = w !== 'mfa' }
     $('#in-sw').onclick = function () { up = !up; err(''); paint() }
+    // Apple or Google, as on the Send page: there and back to Studio, where the session is read from the address
+    form.querySelectorAll('[data-sso]').forEach(function (b) {
+      b.onclick = function () {
+        var all = form.querySelectorAll('[data-sso]'); err(''); all.forEach(function (x) { x.disabled = true })
+        var fail = function (m) { all.forEach(function (x) { x.disabled = false }); err(m && !/fetch|network/i.test(m) ? m : 'Could not reach the server. Check your connection.') }
+        sb.auth.signInWithOAuth({ provider: b.getAttribute('data-sso'), options: { redirectTo: location.origin + location.pathname + location.search } })
+          .then(function (r) { if (r.error) fail(r.error.message) }).catch(function () { fail('') })
+      }
+    })
     var authFn = function (b) { return fetch(URL_ + '/functions/v1/roartransfer-auth', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json().catch(function () { return { error: 'Error ' + r.status } }) }) }
     $('#in-forgot').onclick = function () {
       var email = $('#em').value.trim()
