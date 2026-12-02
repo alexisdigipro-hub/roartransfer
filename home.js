@@ -2315,7 +2315,7 @@
     wearLook(on ? b.style : null)
     var lg = $('own-logo')
     lg.hidden = !(on && b.logo); if (on && b.logo && lg.getAttribute('src') !== b.logo) lg.src = b.logo
-    if (on && b.bgs && b.bgs.length && !wearOwn.bg) { wearOwn.bg = true; setBg(pick(b.bgs)) }
+    if (on && b.bgs && b.bgs.length && !wearOwn.bg) { wearOwn.bg = true; var ob1 = pick(b.bgs); setBg(ob1); try { localStorage.setItem('rt-own-bg', ob1) } catch (e) {} }   // remembered, so the next visit shows another
     // kept for the next visit, so the page opens in this look and picture at once instead of changing a moment later (Alex, 2 Dec: "something loads and loads again")
     if (proMe && proKnown) try { if (on) localStorage.setItem('rt-own', JSON.stringify({ style: b.style, logo: b.logo || '', bgs: b.bgs || [] })); else localStorage.removeItem('rt-own') } catch (e) {}
   }
