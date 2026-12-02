@@ -1213,3 +1213,6 @@ html.branded .dv-acts3 .dv-new { color: var(--text); box-shadow: inset 0 1px 0 r
 .dv-tr.dv-stu.off { opacity: .5; cursor: default; }
 .dv-up-back { width: 34px; height: 34px; margin-right: 8px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.07); color: var(--text); display: inline-grid; place-items: center; vertical-align: middle; cursor: pointer; }
 .dv-up-back svg { width: 18px; height: 18px; }
+
+/* Studio's tab only for a Pro (Alex, 2 Dec) */
+.tabs a.tab-studio[hidden] { display: none; }

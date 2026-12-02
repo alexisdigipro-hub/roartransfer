@@ -1058,6 +1058,7 @@
   function paintDrive(shown) {
     var ok = driveOk(), on = ok && drive
     $('tab-drive').hidden = !ok
+    $('tab-studio').hidden = !ok // Studio is part of Pro (Alex, 2 Dec), as MyDrive
     $('v-mine').classList.toggle('is-drive', on)
     $('dv').hidden = !on
     document.documentElement.classList.toggle('dv-on', on)
