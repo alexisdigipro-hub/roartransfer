@@ -55,6 +55,7 @@
       noTo: 'Add at least one email to send to.', badTo: function (e) { return 'This does not look like an email: ' + e },
       mailed: function (n) { return n === 1 ? 'Sent by email to 1 person.' : 'Sent by email to ' + n + ' people.' }, unmailed: 'Some emails could not be sent:',
       gFrom: function (n) { return n + '\nsent you' }, gLocked: 'This transfer has a password', gPw: 'Password', gOpen: 'Open', gWrong: 'Wrong password, try again.', gSlow: 'Too many wrong tries. Wait 15 minutes and try again.', gLeft: function (n) { return n === 1 ? '1 download left' : n + ' downloads left' }, gUsed: 'Download limit reached', gUsedN: 'This file has been downloaded as many times as it can be. Ask for it to be sent again.',
+      left: 'left', etaWait: 'Working out the time left…', etaS: function (n) { return n + ' sec' }, etaM: function (m, s) { return m + ' min' + (s ? ' ' + s + ' sec' : '') }, etaH: function (h, m) { return h + ' h' + (m ? ' ' + m + ' min' : '') },
       until: 'until', sent: 'uploaded', sentOne: 'Uploaded!', sentMany: function (n) { return n + ' files uploaded!' }, none: 'Nothing was uploaded',
       lmOpen: 'Open link',
       left: 'Anyone with the link can download until', copy: 'Copy link', copied: 'Copied', allCopied: 'All links copied', cant: 'Could not copy',
@@ -100,6 +101,7 @@
       noTo: 'Γράψε τουλάχιστον ένα email παραλήπτη.', badTo: function (e) { return 'Αυτό δεν μοιάζει με email: ' + e },
       mailed: function (n) { return n === 1 ? 'Στάλθηκε με email σε 1 άτομο.' : 'Στάλθηκε με email σε ' + n + ' άτομα.' }, unmailed: 'Κάποια email δεν στάλθηκαν:',
       gFrom: function (n) { return n + '\nσου έστειλε' }, gLocked: 'Αυτή η αποστολή έχει κωδικό', gPw: 'Κωδικός', gOpen: 'Άνοιγμα', gWrong: 'Λάθος κωδικός, δοκίμασε ξανά.', gSlow: 'Πάρα πολλές λάθος προσπάθειες. Περίμενε 15 λεπτά και δοκίμασε ξανά.', gLeft: function (n) { return n === 1 ? 'απομένει 1 λήψη' : 'απομένουν ' + n + ' λήψεις' }, gUsed: 'Έφτασε το όριο λήψεων', gUsedN: 'Αυτό το αρχείο κατέβηκε όσες φορές επιτρέπεται. Ζήτα να σου το ξαναστείλουν.',
+      left: 'ακόμα', etaWait: 'Υπολογίζω πόσο θέλει ακόμα…', etaS: function (n) { return n + ' δευτ.' }, etaM: function (m, s) { return m + (m === 1 ? ' λεπτό' : ' λεπτά') + (s ? ' ' + s + ' δευτ.' : '') }, etaH: function (h, m) { return h + ' ώρ.' + (m ? ' ' + m + ' λεπτά' : '') },
       until: 'ως', sent: 'ανέβηκαν', sentOne: 'Ανέβηκε!', sentMany: function (n) { return 'Ανέβηκαν ' + n + ' αρχεία!' }, none: 'Δεν ανέβηκε τίποτα',
       lmOpen: 'Άνοιγμα',
       left: 'Όποιος έχει τον σύνδεσμο μπορεί να κατεβάσει ως', copy: 'Αντιγραφή', copied: 'Αντιγράφηκε', allCopied: 'Αντιγράφηκαν όλοι', cant: 'Δεν αντιγράφηκε',
@@ -553,9 +555,33 @@
   var sent = [], errs = []
   var C = 2 * Math.PI * 56
   $('ring').style.strokeDasharray = C
+  // Time left (Alex, 2 Dec: "while a file uploads, show how much is left"): the speed of the last 10 seconds, so one slow
+  // moment does not throw it; nothing is shown for the first 3 seconds, and the words change at most once a second.
+  var eta = { pts: [], text: '', at: 0, speed: 0 }
+  function etaWords(sec) {
+    if (sec < 60) return w('etaS')(Math.max(1, Math.round(sec / 5) * 5 || 1))
+    if (sec < 3600) { var m = Math.floor(sec / 60), s = sec < 600 ? Math.round((sec % 60) / 10) * 10 : 0; if (s === 60) { m++; s = 0 } return w('etaM')(m, s) }
+    var h = Math.floor(sec / 3600); return w('etaH')(h, Math.round((sec % 3600) / 60 / 5) * 5 % 60)
+  }
+  function etaOf(done, all) {
+    var now = Date.now()
+    if (!done || done < (eta.pts.length ? eta.pts[eta.pts.length - 1].b : 0)) { eta.pts = []; eta.text = ''; eta.at = 0 }
+    if (!eta.pts.length) eta.pts.push({ t: now, b: done })
+    else if (now - eta.pts[eta.pts.length - 1].t >= 250) eta.pts.push({ t: now, b: done })
+    while (eta.pts.length > 2 && now - eta.pts[0].t > 10000) eta.pts.shift()
+    if (done >= all) { eta.text = ''; return '' }
+    if (now - eta.at < 1000 && eta.text) return eta.text
+    var f = eta.pts[0], dt = (now - f.t) / 1000, db = done - f.b
+    if (dt < 3 || db <= 0) return eta.text || w('etaWait')
+    eta.speed = db / dt; eta.at = now
+    eta.text = size(eta.speed) + '/s · ' + w('left') + ' ' + etaWords((all - done) / eta.speed)
+    return eta.text
+  }
   function progress(done) {
-    if (dvUp && !dvUp.end) { dvUp.done = done; upPaint() }
     var t = total(), p = t ? Math.min(1, done / t) : 0
+    var left = busy || (dvUp && !dvUp.end) ? etaOf(done, dvUp && !dvUp.end ? dvUp.total || t : t) : ''
+    if (dvUp && !dvUp.end) { dvUp.done = done; dvUp.left = left; upPaint() }
+    $('up-eta').textContent = left
     $('ring').style.strokeDashoffset = C * (1 - p)
     $('pct').textContent = Math.round(p * 100) + '%'
     $('up-t').textContent = size(done) + ' / ' + size(t) + ' · ' + sent.length + ' / ' + files.length + ' ' + w('sent')
@@ -1736,7 +1762,7 @@
     upBox.hidden = false
     upBox.innerHTML = '<div class="dv-up-h"><b>' + esc(u.end ? (u.ok ? dv('upped')(u.ok) : dv('upNone')) : dv('upping')(Math.min(u.i + 1, u.n), u.n)) + '</b>'
       + (u.end ? '<button type="button" class="dv-up-x" data-upx aria-label="Close">' + sv('<path d="M6 6l12 12M18 6 6 18"/>') + '</button>' : '<button type="button" class="pill sm" data-upstop>' + esc(dv('upStop')) + '</button>') + '</div>'
-      + (u.end ? (u.err ? '<small class="dv-up-err">' + esc(u.err) + '</small>' : '') : '<small>' + esc(u.name) + ' · ' + Math.round(p * 100) + '%</small><i class="dv-bar"><i style="width:' + Math.round(p * 100) + '%"></i></i>')
+      + (u.end ? (u.err ? '<small class="dv-up-err">' + esc(u.err) + '</small>' : '') : '<small>' + esc(u.name) + ' · ' + Math.round(p * 100) + '%' + (u.left ? ' · ' + esc(u.left) : '') + '</small><i class="dv-bar"><i style="width:' + Math.round(p * 100) + '%"></i></i>')
   }
   upBox.addEventListener('click', function (e) {
     if (e.target.closest('[data-upx]')) { dvUp = null; upPaint(); return }
