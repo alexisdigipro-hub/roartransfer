@@ -509,7 +509,11 @@
   function render() {
     var view = $('#view')
     if (vidEl.parentNode && !vidEl.paused) { var mv = $('#mini-v'); if (mv) mv.appendChild(vidEl) }
-    view.classList.remove('enter', 'lux'); void view.offsetWidth; view.classList.add('enter')
+    // the same page drawn again within a few seconds (the account, the people and Pro each answer in turn) keeps still: its entrance plays once (Alex, 2 Dec: "the frames and buttons flicker as it loads")
+    var rk = (share ? 's' : session ? 'in' : 'out') + location.hash, again = rk === render.k && Date.now() - (render.at || 0) < 5000
+    render.k = rk; render.at = Date.now()
+    view.classList.toggle('still', again)
+    if (!again) { view.classList.remove('enter', 'lux'); void view.offsetWidth; view.classList.add('enter') }
     unlisten(); close()
     if (share) return renderShare()
     if (!session) { setTop([]); return renderSignedOut(view) }

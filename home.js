@@ -144,6 +144,8 @@
   function nf(n) { return Number(n || 0).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB') }
   var w = function (k) { return W[lang][k] }
   var $ = function (id) { return document.getElementById(id) }
+  // a list written again with the very same content is left alone, so its rows, pictures and entrance do not flash each time an answer comes (Alex, 2 Dec: "the frames and buttons flicker as it loads")
+  var H = function (id) { var e = $(id); return { set innerHTML(v) { if (e.__h === v && e.firstChild && e.firstChild === e.__n) return; e.innerHTML = v; e.__h = v; e.__n = e.firstChild } } }
 
   // the language: the one picked here before, else the browser's
   var nodes = [].slice.call(document.querySelectorAll('[data-t]'))
@@ -1126,8 +1128,8 @@
   function paintGot(got) {
     var q = ($('dv-q').value || '').trim().toLowerCase()
     var list = got.filter(function (g) { return !q || [g.sender_name, g.sender_email, g.message].some(function (x) { return (x || '').toLowerCase().indexOf(q) >= 0 }) })
-    if (!list.length) { $('dv-body').innerHTML = '<p class="dv-empty">' + sv(DV_IC.many) + '<span>' + esc(got.length ? dv('none') : pw('noneGot')) + '</span></p>'; return }
-    $('dv-body').innerHTML = '<div class="dv-table got"><div class="dv-tr dv-thead"><span>' + esc(lang === 'el' ? 'Από' : 'From') + '</span><span class="c-to">Email</span><span class="col-s">' + esc(dv('sent')) + '</span><span>' + esc(dv('size')) + '</span><span></span></div>'
+    if (!list.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(DV_IC.many) + '<span>' + esc(got.length ? dv('none') : pw('noneGot')) + '</span></p>'; return }
+    H('dv-body').innerHTML = '<div class="dv-table got"><div class="dv-tr dv-thead"><span>' + esc(lang === 'el' ? 'Από' : 'From') + '</span><span class="c-to">Email</span><span class="col-s">' + esc(dv('sent')) + '</span><span>' + esc(dv('size')) + '</span><span></span></div>'
       + list.map(function (g) {
         var u = PAGE + g.bundle
         return '<a class="dv-tr" href="' + esc(u) + '" target="_blank" rel="noopener">'
@@ -1156,7 +1158,7 @@
     if (dvs.nav === 'got' && !got) dvs.nav = 'all'
     if (dvs.nav.indexOf('f:') === 0 ? !dvFolder(dvs.nav.slice(2)) : dvs.nav !== 'got' && dvs.nav !== 'studio' && !DV_NAV.some(function (n) { return n[0] === dvs.nav })) dvs.nav = 'all'
     var navBtn = function (key, ic, label, c) { return '<button type="button" data-nav="' + key + '"' + (dvs.nav === key ? ' class="on"' : '') + '>' + sv(ic) + '<span>' + esc(label) + '</span><em>' + c + '</em></button>' }
-    $('dv-nav').innerHTML = DV_NAV.map(function (n, i) {
+    H('dv-nav').innerHTML = DV_NAV.map(function (n, i) {
       var c = all.filter(function (m) { return inNav(m, n[0]) }).length
       return navBtn(n[0], n[1], dv(n[2]), c) + (i === 0 && got ? navBtn('got', '<path d="M4 13.5V17a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-3.5"/><path d="M12 4v10M8 10.5l4 4 4-4"/>', dv('got'), got.length) : '')
     }).join('')
@@ -1167,17 +1169,17 @@
       }).join('')
     // what is kept
     var act = all.filter(live), actSz = sum(act, 'size'), allSz = sum(all, 'size')
-    $('dv-store').innerHTML = '<span class="dv-st-k">' + esc(dv('keptT')) + '</span><b>' + esc(sz(actSz)) + '</b><small>' + esc(dv('inN')(act.length)) + '</small>'
+    H('dv-store').innerHTML = '<span class="dv-st-k">' + esc(dv('keptT')) + '</span><b>' + esc(sz(actSz)) + '</b><small>' + esc(dv('inN')(act.length)) + '</small>'
       + '<i class="dv-bar"><i style="width:' + (allSz ? Math.max(2, Math.round(actSz / allSz * 100)) : 0) + '%"></i></i>'
       + '<small>' + esc(dv('allT')) + ' · ' + esc(sz(allSz)) + ' · ' + esc(w('dls')(sum(all, 'downloads'))) + '</small>'
     $('dv-q').placeholder = dv('search')
     var inF = dvs.nav.indexOf('f:') === 0 ? dvFolder(dvs.nav.slice(2)) : null
     $('dv-title').textContent = inF ? (inF.kind === 'fav' ? dv('favs') : inF.name) : dvs.nav === 'got' ? dv('got') : dv((DV_NAV.filter(function (n) { return n[0] === dvs.nav })[0] || DV_NAV[0])[2])
-    if (dvs.nav === 'got') { $('dv-chips').innerHTML = ''; paintGot(got); return true }
+    if (dvs.nav === 'got') { H('dv-chips').innerHTML = ''; paintGot(got); return true }
     if (dvs.nav === 'studio') {
       loadStudio()
-      $('dv-title').innerHTML = (dvs.sp ? '<button type="button" class="dv-up-back" id="dv-stu-up" aria-label="Back">' + sv('<path d="m14.5 6-6 6 6 6"/>') + '</button>' : '') + esc(stuTitle())
-      $('dv-chips').innerHTML = ''; $('dv-sortbtn').hidden = true; $('dv-flink').hidden = true
+      H('dv-title').innerHTML = (dvs.sp ? '<button type="button" class="dv-up-back" id="dv-stu-up" aria-label="Back">' + sv('<path d="m14.5 6-6 6 6 6"/>') + '</button>' : '') + esc(stuTitle())
+      H('dv-chips').innerHTML = ''; $('dv-sortbtn').hidden = true; $('dv-flink').hidden = true
       paintStudio(); return true
     }
     $('dv-new').querySelector('span').textContent = dv('newT')
@@ -1186,10 +1188,10 @@
     $('dv-exit').title = $('dv-exit').ariaLabel = dv('classic')
     Array.prototype.forEach.call($('dv-views').children, function (b) { b.classList.toggle('on', b.dataset.v === dvs.view); b.title = dv(b.dataset.v) })
     var SORT_L = { name: dv('name'), date: dv('sent'), exp: dv('exp'), size: dv('size'), dl: dv('dls') }
-    $('dv-sortbtn').innerHTML = '<span>' + esc(SORT_L[dvs.sort]) + '</span>' + sv(dvs.dir > 0 ? '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>' : '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>')
+    H('dv-sortbtn').innerHTML = '<span>' + esc(SORT_L[dvs.sort]) + '</span>' + sv(dvs.dir > 0 ? '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>' : '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>')
     $('dv-sortbtn').hidden = dvs.nav === 'got'
     var whenL = { today: dv('today'), d7: dv('d7'), d30: dv('d30'), year: dv('year') }
-    $('dv-chips').innerHTML = dvChip('type', dv('type'), dvs.type ? KIND_LABEL(dvs.type) : '')
+    H('dv-chips').innerHTML = dvChip('type', dv('type'), dvs.type ? KIND_LABEL(dvs.type) : '')
       + dvChip('who', dv('people'), dvs.who === '-' ? dv('linkOnly') : dvs.who)
       + dvChip('when', dv('when'), whenL[dvs.when] || '')
       + dvChip('src', dv('src'), dvs.src)
@@ -1199,13 +1201,13 @@
     var folds = dvs.nav === 'all' ? dvF.list.filter(function (f) { return f.kind !== 'fav' && (!q2 || f.name.toLowerCase().indexOf(q2) >= 0) }) : []
     $('dv-flink').hidden = !inF; $('dv-flink').querySelector('span').textContent = dv('linkT')
     var fcount = function (f) { return all.filter(function (m) { return inNav(m, 'f:' + f.id) }).length }
-    if (!list.length && !folds.length) { $('dv-body').innerHTML = '<p class="dv-empty">' + sv(inF ? DV_FOLD : DV_IC.many) + '<span>' + esc(inF ? dv('emptyF') : all.length ? dv('none') : w('noneYet')) + '</span></p>'; return true }
+    if (!list.length && !folds.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(inF ? DV_FOLD : DV_IC.many) + '<span>' + esc(inF ? dv('emptyF') : all.length ? dv('none') : w('noneYet')) + '</span></p>'; return true }
     var icon2 = function (m, k) { return '<span class="dv-ic" style="--kc:' + KC[k] + '">' + sv(m.files && m.files.length > 1 ? DV_IC.many : DV_IC[k]) + '</span>' }
     var star = function (n) { var on = isFav(mine[n]); return live(mine[n]) ? '<button type="button" class="dv-star' + (on ? ' on' : '') + '" data-star="' + n + '" aria-label="' + esc(on ? dv('unfav') : dv('fav')) + '" title="' + esc(on ? dv('unfav') : dv('fav')) + '">' + sv(DV_STAR) + '</button>' : '' }
     var more = function (n) { return '<button type="button" class="dv-more" data-more="' + n + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button>' }
     if (dvs.view === 'list') {
       var th = function (k, label) { return '<button type="button" class="dv-th' + (k === 'date' ? ' col-s' : k === 'dl' ? ' col-dl' : '') + (dvs.sort === k ? ' on' : '') + '" data-sort="' + k + '">' + esc(label) + (dvs.sort === k ? sv(dvs.dir > 0 ? '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>' : '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>', 'dv-ar') : '') + '</button>' }
-      $('dv-body').innerHTML = '<div class="dv-table"><div class="dv-tr dv-thead">' + th('name', dv('name')) + '<span class="c-to">' + esc(dv('to')) + '</span>' + th('date', dv('sent')) + th('exp', dv('exp')) + th('size', dv('size')) + th('dl', dv('dls')) + '<span></span></div>'
+      H('dv-body').innerHTML = '<div class="dv-table"><div class="dv-tr dv-thead">' + th('name', dv('name')) + '<span class="c-to">' + esc(dv('to')) + '</span>' + th('date', dv('sent')) + th('exp', dv('exp')) + th('size', dv('size')) + th('dl', dv('dls')) + '<span></span></div>'
         + folds.map(function (f) {
           return '<div class="dv-tr dv-ftr" data-fold="' + f.id + '" role="button" tabindex="0"><span class="c-name"><span class="dv-ic dv-fic">' + sv(DV_FOLD) + '</span><span class="dv-nm"><b>' + esc(f.name) + '</b><small class="keep">' + esc(dv('nFiles')(fcount(f))) + '</small></span></span><span class="c-to"></span><span class="c-d col-s"></span><span class="c-d"></span><span class="c-d"></span><span class="c-d col-dl"></span><span class="c-m"><button type="button" class="dv-more" data-fmore="' + f.id + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button></span></div>'
         }).join('')
@@ -1223,7 +1225,7 @@
             + '<span class="c-m">' + star(n) + more(n) + '</span></div>'
         }).join('') + '</div>'
     } else {
-      $('dv-body').innerHTML = (folds.length ? '<div class="dv-fgrid">' + folds.map(function (f) {
+      H('dv-body').innerHTML = (folds.length ? '<div class="dv-fgrid">' + folds.map(function (f) {
         return '<div class="dv-ftile" data-fold="' + f.id + '" role="button" tabindex="0">' + sv(DV_FOLD) + '<b>' + esc(f.name) + '</b><em>' + fcount(f) + '</em></div>'
       }).join('') + '</div>' : '') + '<div class="dv-grid">' + list.map(function (m) {
         var n = mine.indexOf(m), k = dvKindOf(m), on2 = live(m), left = new Date(m.expires).getTime() - Date.now()
@@ -1625,7 +1627,7 @@
   function paintStudio() {
     var q = ($('dv-q').value || '').trim().toLowerCase()
     var row = function (attrs, ic, kc, name, sub, cls) { return '<div class="dv-tr dv-stu' + (cls ? ' ' + cls : '') + '" ' + attrs + ' role="button" tabindex="0"><span class="c-name"><span class="dv-ic" style="--kc:' + kc + '">' + sv(ic) + '</span><span class="dv-nm"><b>' + esc(name) + '</b><small class="keep">' + esc(sub) + '</small></span></span></div>' }
-    if (!stu.p) { $('dv-body').innerHTML = '<p class="dv-empty"><span class="wait"></span></p>'; return }
+    if (!stu.p) { H('dv-body').innerHTML = '<p class="dv-empty"><span class="wait"></span></p>'; return }
     var pr = dvs.sp ? stu.p.filter(function (x) { return x.id === dvs.sp })[0] : null
     if (dvs.sp && !pr) { dvs.sp = ''; dvs.sf = '' }
     var h = ''
@@ -1635,7 +1637,7 @@
         var n = stu.t.filter(function (t) { return t.project_id === x.id }).length
         return row('data-sp="' + x.id + '"', DV_FOLD, '#a78bfa', x.title || 'Untitled', [x.artist, dv('nFiles')(n)].filter(Boolean).join(' · '))
       }).join('')
-      $('dv-body').innerHTML = h ? '<div class="dv-table dv-stu-t">' + h + '</div>' : '<p class="dv-empty">' + sv(DV_STU) + '<span>' + esc(stu.p.length ? dv('none') : dv('stuNone')) + '</span></p>'
+      H('dv-body').innerHTML = h ? '<div class="dv-table dv-stu-t">' + h + '</div>' : '<p class="dv-empty">' + sv(DV_STU) + '<span>' + esc(stu.p.length ? dv('none') : dv('stuNone')) + '</span></p>'
       return
     }
     var fid = dvs.sf || null
@@ -1649,7 +1651,7 @@
       var v = stu.v[t.id], k = stuKind(v)
       return row(v ? 'data-sv="' + v.id + '"' : '', DV_IC[k], KC[k], t.title || (v && v.file_name) || 'Untitled', v ? (hideNum(v)) + sz(v.size) : dv('noPv'), v ? '' : 'off')
     }).join('')
-    $('dv-body').innerHTML = h ? '<div class="dv-table dv-stu-t">' + h + '</div>' : '<p class="dv-empty">' + sv(DV_FOLD) + '<span>' + esc(dv('none')) + '</span></p>'
+    H('dv-body').innerHTML = h ? '<div class="dv-table dv-stu-t">' + h + '</div>' : '<p class="dv-empty">' + sv(DV_FOLD) + '<span>' + esc(dv('none')) + '</span></p>'
   }
   function hideNum(v) { return 'v' + v.n + (v.label ? ' · ' + v.label : '') + ' · ' }
   function stuTitle() {
@@ -1848,13 +1850,13 @@
   function proTok(m) { return m && m.files ? m.files[0].token : m && m.token }
   function paintMine() {
     $('mine-q').placeholder = w('find')
-    if (!mine) { $('mine-facts').textContent = '\u00a0'; $('mine-list').innerHTML = loading; return }   // the totals' line keeps its place while the list comes, so nothing drops when it fills (Alex, 2 Dec)
+    if (!mine) { $('mine-facts').textContent = '\u00a0'; H('mine-list').innerHTML = loading; return }   // the totals' line keeps its place while the list comes, so nothing drops when it fills (Alex, 2 Dec)
     // the totals in one quiet line (Alex, 10 Nov: "too many lines"; four big tiles until then)
     var act = mine.filter(live)
     $('mine-facts').textContent = mine.length ? [w('nTransfers')(mine.length), sz(sum(mine, 'size')), fmtN(act.length) + ' ' + w('tActive'), w('dls')(sum(mine, 'downloads'))].join(' · ') : ''
     var shown = filt(mine.filter(function (m) { return !m.stopped }), mineF, $('mine-q').value)
     if (paintDrive(shown)) return
-    $('mine-list').innerHTML = shown.length ? shown.map(function (m) { return row(m, mine.indexOf(m), false) }).join('') : note(mine.length ? w('noneFound') : w('noneYet'))
+    H('mine-list').innerHTML = shown.length ? shown.map(function (m) { return row(m, mine.indexOf(m), false) }).join('') : note(mine.length ? w('noneFound') : w('noneYet'))
     paintPick(shown)
   }
   // ---- Select (Alex, 2 Nov: "select, to delete many links at once") ----

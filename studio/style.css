@@ -1829,3 +1829,6 @@ html.on-set .set-head { margin-top: 6px }
   .sfoot .wrap { flex-direction: column; align-items: center; text-align: center; gap: 10px }
   .sfoot nav { justify-content: center; flex-wrap: wrap }
 }
+
+/* a page drawn again a moment after it opened does not play its entrance a second time */
+#view.still, #view.still *:not(.spin):not(.wait) { animation: none !important }
