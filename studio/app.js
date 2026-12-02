@@ -32,6 +32,15 @@
   // the RoarTransfer look wears the still RoarTransfer showed in this visit, else one of its pictures
   function rtStill() {
     var u = ''
+    // a Pro who wears their own brand on their RoarTransfer sees the same picture here as on the other tabs (Alex, 2 Dec: "Studio is the only one with a different background"): the one their home page shows this visit (rt-own-bg)
+    try {
+      var own = hopeOwn() ? JSON.parse(localStorage.getItem('rt-own') || 'null') : null
+      if (own && own.style && own.style.self && Array.isArray(own.bgs) && own.bgs.length) {
+        var ob = localStorage.getItem('rt-own-bg') || ''
+        if (own.bgs.indexOf(ob) < 0) { ob = own.bgs[Math.floor(Math.random() * own.bgs.length)]; localStorage.setItem('rt-own-bg', ob) }
+        if (/^https?:\/\//.test(ob)) return ob
+      }
+    } catch (e) {}
     try { u = sessionStorage.getItem('rt-bg') || '' } catch (e) {}
     if (!u) {
       var l = []
@@ -42,6 +51,8 @@
     }
     return /^https:\/\//.test(u) ? u : '../' + u.replace(/^\/+/, '')
   }
+  // signed in on this device, and not on a link's page (a link wears its sender's look, never the visitor's)
+  function hopeOwn() { try { return !/[?&]s=/.test(location.search) && !!localStorage.getItem('roarme-auth-2') } catch (e) { return false } }
   function wearBg() {
     var b = store.get('rs-bg') || 'rt'
     if (b === 'rt') document.documentElement.setAttribute('data-look', 'rt'); else document.documentElement.removeAttribute('data-look')
@@ -512,7 +523,7 @@
     // the same page drawn again within a few seconds (the account, the people and Pro each answer in turn) keeps still: its entrance plays once (Alex, 2 Dec: "the frames and buttons flicker as it loads")
     var rk = (share ? 's' : session ? 'in' : 'out') + location.hash, again = rk === render.k && Date.now() - (render.at || 0) < 5000
     render.k = rk; render.at = Date.now()
-    view.classList.toggle('still', again)
+    view.classList.toggle('rs-again', again)
     if (!again) { view.classList.remove('enter', 'lux'); void view.offsetWidth; view.classList.add('enter') }
     unlisten(); close()
     if (share) return renderShare()

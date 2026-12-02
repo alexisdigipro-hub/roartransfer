@@ -1831,4 +1831,10 @@ html.on-set .set-head { margin-top: 6px }
 }
 
 /* a page drawn again a moment after it opened does not play its entrance a second time */
-#view.still, #view.still *:not(.spin):not(.wait) { animation: none !important }
+#view.rs-again, #view.rs-again *:not(.spin):not(.wait) { animation: none !important }
+
+/* Studio wears the very picture and veil of the other tabs, so it does not stand apart (Alex, 2 Dec) */
+html[data-look="rt"]:not([data-theme="light"]) body::after { background: radial-gradient(60% 70% at 50% 50%, rgba(10,11,13,.38), rgba(10,11,13,.16) 70%), linear-gradient(180deg, rgba(10,11,13,.55), transparent 22%, transparent 70%, rgba(10,11,13,.7)) }
+/* on the brighter picture the words that stand straight on it stay readable */
+html[data-look="rt"]:not([data-theme="light"]) #view .head { text-shadow: 0 1px 14px rgba(0,0,0,.65), 0 0 2px rgba(0,0,0,.4) }
+html[data-look="rt"]:not([data-theme="light"]) #view .head .sub, html[data-look="rt"]:not([data-theme="light"]) #view .head .pdesc { color: rgba(255,255,255,.88) }
