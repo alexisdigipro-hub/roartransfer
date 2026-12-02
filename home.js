@@ -825,7 +825,7 @@
   $('again').addEventListener('click', function () { pcNote(''); files = []; sent = []; errs = []; $('op-to').value = ''; $('op-title').value = ''; $('op-msg').value = ''; $('op-pw').value = ''; show('v-pick'); paint() })
 
   // ---- the panels (Alex, 21 Oct): My transfers for everyone, Admin for the admin (supabase/transfer-panel.sql) ----
-  var mine = null, mineF = 'all'
+  var mine = null, mineF = 'on'   // Active first, no All (Alex, 2 Dec)
   var adm = { stats: null, list: null, more: false, who: null, f: 'all', busy: false }
   var ADM_PAGE = 100
   function signedIn() {
