@@ -424,6 +424,8 @@
     })
   })
   $('out').addEventListener('click', function () { if (busy) return; sb.auth.signOut() })
+  // Sign out, a round button at the end of the account pill on every tab (Alex, 2 Dec: "there is no sign out anywhere")
+  $('out2').addEventListener('click', function () { if (busy) return; sb.auth.signOut() })
   // while a sign-in waits for its two-step code (or for the check whether it needs one), the page stays signed out
   if (hope) {
     try {

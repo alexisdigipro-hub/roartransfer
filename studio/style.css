@@ -1853,8 +1853,8 @@ html.rt-in .st-tools { margin-bottom: 14px }
 html { scrollbar-gutter: stable }
 html.rt-in main { padding-top: 8px }
 @media (min-width: 900px) {
-  html.rt-in .wrap { max-width: 2000px; padding-left: 18px; padding-right: 18px }
-  html.rt-in .top .wrap { max-width: none; padding-left: clamp(16px, 4vw, 40px); padding-right: clamp(16px, 4vw, 40px) }
+  html.rt-in .wrap { width: calc((100% - 36px) * .85); max-width: 1700px; padding-left: 0; padding-right: 0; margin-left: auto; margin-right: auto }
+  html.rt-in .top .wrap { width: auto; margin-left: 0; margin-right: 0; max-width: none; padding-left: clamp(16px, 4vw, 40px); padding-right: clamp(16px, 4vw, 40px) }
   /* the search and the bell stand on the bar's own row, at the right, and take no row of their own */
   html.rt-in .top { position: relative }
   html.rt-in main { position: relative }
@@ -1932,3 +1932,19 @@ html.rt-in #view:not(.rs-again) > *:not(.spin) { animation: win-soft .32s cubic-
 @media (max-width: 520px) { .un-row { grid-template-columns: 68px minmax(0, 1fr); gap: 10px } .un-pv { width: 68px; height: 54px; border-radius: 12px } }
 /* on a phone the same slider gives smaller tiles: three across to start, one across at its biggest */
 @media (max-width: 720px) { #tracks.fv-icons { grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--fv-tile, 182px) * .58), 100%), 1fr)); gap: 8px } }
+
+/* Sign out: a small round button at the end of the account pill, the same on the Send pages and in Studio */
+.acc-out { width: 26px; height: 26px; flex: none; padding: 0; margin: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: inherit; background: rgba(255,255,255,.1); -webkit-appearance: none; appearance: none; }
+.acc-out:hover { background: rgba(255,255,255,.22); color: #fff; }
+.acc-out svg { width: 14px; height: 14px; display: block; }
+.sd-out { display: flex; justify-content: center; padding-top: 6px }
+
+@media (max-width: 480px) { .rt-who { gap: 2px } }
+/* Settings stands in a window as the other tabs (Alex, 2 Dec: "make it as the other windows, with a frame like theirs"):
+   the card glass of My transfers round the whole page, and what is inside it flat, so there is one frame, not two */
+html.rt-in #view:has(> .set2) { padding: clamp(18px, 2.4vw, 30px); border-radius: 30px; background: linear-gradient(170deg, rgba(43,48,56,.42), rgba(20,22,26,.5)); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 50px 120px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14); -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%); animation: win-soft .32s cubic-bezier(.2, .7, .2, 1) backwards }
+html.rt-in #view:has(> .set2) > * { animation: none !important }
+html.rt-in #view:has(> .set2) .set-head { margin-bottom: 16px }
+html.rt-in #view:has(> .set2) .set2 { max-width: 760px }
+html.rt-in #view:has(> .set2) .sd-box, html.rt-in #view:has(> .set2) .scard { background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.1); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none }
+@media (max-width: 899px) { html.rt-in #view:has(> .set2) { padding: 14px; border-radius: 24px } }
