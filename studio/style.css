@@ -1722,3 +1722,34 @@ html[data-look="rt"] a.btn.main, html[data-look="rt"] a.btn.main:visited { color
 .pro-page { max-width: 560px; margin: 24px auto 0; padding: 34px 22px }
 /* Settings on a phone is one column again (2 Dec: the Stills tab's own .sgrid rule, written later, had put its two columns back) */
 @media (max-width: 900px) { .sgrid:has(.scol) { grid-template-columns: minmax(0, 1fr) } }
+/* ===================== Settings, one page for the whole site (Alex, 2 Dec): groups of cards ===================== */
+.sg-nav { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 4px 0 18px }
+.sg-nav button { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--edge); background: var(--glass); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; transition: background .2s, color .2s, transform .2s }
+.sg-nav button:hover { color: var(--text); background: var(--glass-2) }
+.sg-nav button:active { transform: scale(.95) }
+.set2 { display: grid; gap: 26px; max-width: 1100px; margin: 0 auto }
+.sg { display: grid; gap: 10px; scroll-margin-top: 12px }
+.sg-t { margin: 0 0 0 6px; font: 700 11.5px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted) }
+.sg-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start }
+.sg-cards > .scard:only-child { grid-column: 1 / -1 }
+.sg-cards .scard { min-width: 0 }
+.sg-cards .srow > div:first-child { min-width: 0 }
+.sg-cards .srow small { overflow-wrap: anywhere }
+.set-ava { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--edge); background: var(--glass) center / cover; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #fff; cursor: pointer; transition: transform .2s }
+.set-ava:active { transform: scale(.94) }
+.set-slug { flex: 1; min-width: 0; display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--edge); background: rgba(0,0,0,.3) }
+.set-slug span { color: var(--muted); font-size: 14px; white-space: nowrap }
+.set-slug input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; height: 100% }
+html[data-theme="light"] .set-slug { background: rgba(255,255,255,.8) }
+.set-perks { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px }
+.set-perks li { position: relative; padding-left: 18px; color: var(--muted); font-size: 14px }
+.set-perks li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--red-hi) }
+.rt-set.on { background: rgba(255,255,255,.22) }
+.srow .rt-pro { margin: 0 }
+@media (max-width: 900px) { .sg-cards { grid-template-columns: minmax(0, 1fr) } .set2 { gap: 22px } }
+@media (max-width: 600px) {
+  .sg-nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 2px -16px 14px; padding: 0 16px }
+  .sg-nav::-webkit-scrollbar { display: none }
+  .sg-nav button { flex: none }
+}
+.head.set-head { max-width: 1100px; margin-left: auto; margin-right: auto }
