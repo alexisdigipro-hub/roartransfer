@@ -178,6 +178,9 @@
   // a Pro's Receive-files page (Alex, 23 Oct): roartransfer.com/u/<name> (404.html brings it here as ?u=<name>)
   var dropSlug = getting ? '' : (new URLSearchParams(location.search).get('u') || (location.pathname.match(/^\/u\/([A-Za-z0-9-]{3,30})\/?$/) || [])[1] || '').toLowerCase()
   var dropping = /^[a-z0-9-]{3,30}$/.test(dropSlug)
+  // a sign-in kept on this device is about to be read (not on a link's or a Receive page): the page starts as signed in
+  var hope = false
+  try { hope = !getting && !dropping && !!localStorage.getItem('roarme-auth-2') } catch (e) {}
   if (dropping && location.hostname === 'roartransfer.com' && location.search) try { history.replaceState(null, '', '/u/' + dropSlug + location.hash) } catch (e) {}
   // a download page is private: never in search results (Alex, 22 Oct: SEO for the rest of the site)
   if (getting) { var rb = document.querySelector('meta[name="robots"]'); if (rb) rb.content = 'noindex, nofollow' }
@@ -196,13 +199,27 @@
     if (SEND[v]) { sendView = v; if (tab !== 'send') return }
     view = v
     views.forEach(function (id) { $(id).hidden = id !== v })
-    $('who').hidden = !user || v === 'v-in' || v === 'v-pw' || dropping
+    var u = user || (hope && v === 'v-wait') // a saved sign-in being read: its bar is already there, so nothing jumps when it is
+    $('who').hidden = !u || v === 'v-in' || v === 'v-pw' || dropping
     $('signin').hidden = !!user || v === 'v-in' || v === 'v-wait' || v === 'v-get' || dropping // a download page: only the logo, Studio and the language (Alex, 10 Nov)
     $('v-fast').hidden = v !== 'v-in'
-    $('tabs').hidden = !user || v === 'v-in' || v === 'v-wait' || v === 'v-pw' || dropping
+    $('tabs').hidden = !u || v === 'v-in' || (v === 'v-wait' && !hope) || v === 'v-pw' || dropping
     document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab) })
-    tabSee()
+    tabSee(); tabLens()
   }
+  // which tabs this account had last time (Pro's, Admin), kept on the device so the bar is whole from the first frame
+  function navKeep() {
+    if (!user) return
+    try { localStorage.setItem('rt-nav', JSON.stringify({ d: !$('tab-drive').hidden, b: !$('tab-brand').hidden, s: !$('tab-studio').hidden, a: !$('tab-admin').hidden, p: !$('who-pro').hidden })) } catch (e) {}
+  }
+  // the chosen tab's glass slides from the old tab to the new one
+  function tabLens() {
+    var bar = $('tabs'), on = bar.querySelector('.on')
+    if (!on || bar.hidden) { bar.classList.remove('lensed'); return }
+    bar.style.setProperty('--lx', on.offsetLeft + 'px'); bar.style.setProperty('--lw', on.offsetWidth + 'px')
+    if (!bar.classList.contains('lensed')) requestAnimationFrame(function () { bar.classList.add('lensed') })
+  }
+  window.addEventListener('resize', function () { try { tabLens() } catch (e) {} })
   // the chosen tab is always whole in sight in the bar (a phone's bar slides sideways once Admin is in it)
   function tabSee() {
     var bar = $('tabs'), on = bar.querySelector('.on'); if (!on || bar.hidden || bar.scrollWidth <= bar.clientWidth + 1) return
@@ -376,6 +393,15 @@
   })
   $('out').addEventListener('click', function () { if (busy) return; sb.auth.signOut() })
   // while a sign-in waits for its two-step code (or for the check whether it needs one), the page stays signed out
+  if (hope) {
+    try {
+      var nv = JSON.parse(localStorage.getItem('rt-nav') || '{}')
+      $('tab-drive').hidden = !nv.d; $('tab-brand').hidden = !nv.b; $('tab-studio').hidden = !nv.s; $('tab-admin').hidden = !nv.a; $('who-pro').hidden = !nv.p
+      var h0 = (location.hash || '').slice(1); if (/^(mine|drive|brand|admin)$/.test(h0)) tab = h0
+      $('who').hidden = false; $('tabs').hidden = false
+      document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab) }); tabLens()
+    } catch (e) {}
+  }
   var gate = false, gated = false
   sb.auth.onAuthStateChange(function (ev, session) { if (gate) { gated = true; return } onAuth(ev, session) })
   function onAuth(ev, session) {
@@ -388,7 +414,7 @@
     var was = user && user.id
     user = session && session.user || null
     $('who-mail').textContent = user ? user.email || '' : ''
-    if (!user) { wearLook(null); $('own-logo').hidden = true; br = null; wearOwn.bg = false; pro = proMe = null; if (admPro) admPro.list = null; paintPro(); isAdmin = false; $('as-bar').hidden = true; mine = null; adm.stats = adm.list = adm.who = adm.acc = adm.usage = null; $('tab-admin').hidden = true; tab = 'send'; if (!busy) show('v-in'); loadGuest() }
+    if (!user) { hope = false; try { localStorage.removeItem('rt-nav') } catch (x) {} wearLook(null); $('own-logo').hidden = true; br = null; wearOwn.bg = false; pro = proMe = null; if (admPro) admPro.list = null; paintPro(); isAdmin = false; $('as-bar').hidden = true; mine = null; adm.stats = adm.list = adm.who = adm.acc = adm.usage = null; $('tab-admin').hidden = true; tab = 'send'; if (!busy) show('v-in'); loadGuest() }
     else if (resetting) { $('who').hidden = true }
     else if (view === 'v-wait' || view === 'v-in' || was !== user.id) { $('pw').value = ''; signedIn() }
     else $('who').hidden = false
@@ -818,6 +844,7 @@
       if (viewAs) isAdmin = false
       try { if (isAdmin) localStorage.setItem('rt-admin', '1') } catch (e) {}
       $('tab-admin').hidden = !isAdmin
+      navKeep(); tabLens()
       if (mine) paintMine(); else paintDrive(null)
       $('op-pc-row').hidden = !isAdmin
       try { $('op-pc').checked = isAdmin && localStorage.getItem('rt-pcloud') === '1' } catch (e) {}
@@ -2303,6 +2330,7 @@
   function paintBrandPage() {
     var ok = brandOk()
     $('tab-brand').hidden = !ok
+    navKeep(); tabLens()
     if (tab !== 'brand') return
     var box = $('v-brand')
     if (!ok) { box.innerHTML = '<p class="empty">' + esc(bw('proOnly')) + '</p>'; return }
