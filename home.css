@@ -80,6 +80,8 @@ header { view-transition-name: rt-head; }
 #v-wait { animation: late-in .3s .45s both !important; }
 #v-wait > * { animation: none; }
 .tabs:not([hidden]) { animation: item-in .5s var(--ease) both; }
+/* a sign-in kept on this device has its bar from the first frame: it does not come in a second time */
+html.rt-kept .tabs:not([hidden]) { animation: none; }
 /* panes (Admin and My Pro transfers, Alex 26 Oct): one shows at a time, its parts coming in one after another */
 .pane { display: grid; gap: 14px; min-width: 0; animation: item-in .5s var(--ease) both; }
 .pane[hidden] { display: none !important; }
