@@ -213,7 +213,12 @@
   // which tabs this account had last time (Pro's, Admin), kept on the device so the bar is whole from the first frame
   function navKeep() {
     if (!user) return
-    try { localStorage.setItem('rt-nav', JSON.stringify({ d: !$('tab-drive').hidden, b: !$('tab-brand').hidden, s: !$('tab-studio').hidden, a: !$('tab-admin').hidden, p: !$('who-pro').hidden })) } catch (e) {}
+    // what Pro gives is written only once Pro is known: written earlier it said "no Pro" and the next visit opened without the PRO mark and the Pro tabs, which then popped in (Alex, 2 Dec: "it kicks")
+    try {
+      var was = {}; try { was = JSON.parse(localStorage.getItem('rt-nav') || '{}') || {} } catch (e) {}
+      var k = proKnown
+      localStorage.setItem('rt-nav', JSON.stringify({ d: k ? !$('tab-drive').hidden : !!was.d, b: k ? !$('tab-brand').hidden : !!was.b, s: k ? !$('tab-studio').hidden : !!was.s, a: !$('tab-admin').hidden, p: k ? !$('who-pro').hidden : !!was.p }))
+    } catch (e) {}
   }
   // the chosen tab's glass slides from the old tab to the new one
   function tabLens() {
@@ -2337,7 +2342,7 @@
   }
   function paintBrandPage() {
     var ok = brandOk()
-    $('tab-brand').hidden = !ok
+    if (proKnown || (!user && !hope)) $('tab-brand').hidden = !ok   // as last time until Pro is known
     navKeep(); tabLens()
     if (tab !== 'brand') return
     var box = $('v-brand')
@@ -3113,7 +3118,7 @@
   }
   var proMe = null
   function loadPro() {
-    bridge({ action: 'pro' }).then(function (d) { proKnown = true; pro = d && d.pro && viewAs !== 'free' ? d : null; if (pro && !pro.slug) proEd = true; if (tab === 'drive' && !driveOk()) go('mine'); paintPro(); paintDrive(null); paintBrandPage(); wearOwn(); if (drive && mine) paintMine(); if (wantDrive && tab === 'mine' && driveOk()) { wantDrive = false; go('drive') } if (wantBrand && tab === 'send' && brandOk()) { wantBrand = false; go('brand') } }).catch(function () { proKnown = true; pro = null; if (tab === 'drive' && !driveOk()) go('mine'); paintPro() })
+    bridge({ action: 'pro' }).then(function (d) { proKnown = true; pro = d && d.pro && viewAs !== 'free' ? d : null; if (pro && !pro.slug) proEd = true; if (tab === 'drive' && !driveOk()) go('mine'); paintPro(); paintDrive(null); navKeep(); paintBrandPage(); wearOwn(); if (drive && mine) paintMine(); if (wantDrive && tab === 'mine' && driveOk()) { wantDrive = false; go('drive') } if (wantBrand && tab === 'send' && brandOk()) { wantBrand = false; go('brand') } }).catch(function () { proKnown = true; pro = null; if (tab === 'drive' && !driveOk()) go('mine'); paintPro() })
     proCall({ action: 'me' }).then(function (d) { proMe = viewAs === 'free' ? null : viewAs === 'pro' ? Object.assign({}, d, { admin: false }) : d; paintPro(); wearOwn(); paintBrandPage() }).catch(function () {})
   }
   function paintPro() {
@@ -3122,7 +3127,8 @@
     var isPro = !!pro && !!user
     $('em-got-row').hidden = !isPro // only a Pro has a page people send files to
     // the PRO mark on the account at the top (Alex, 25 Oct)
-    $('who-pro').hidden = !isPro
+    // until the answer has come the mark stays as it was last time, so the pill does not shrink and grow (Alex, 2 Dec: "it kicks")
+    if (proKnown || (!user && !hope)) $('who-pro').hidden = !isPro
     // My transfers for everyone (Alex, 10 Nov: the PRO mark already says Pro)
     if (!isPro) $('mn-sub').textContent = (lang === 'el' ? EL : EN)['mn.sub'] || EN['mn.sub']
     // a Pro sees Sent and Received; everyone else only what they sent. A Pro's own things live in Settings.
