@@ -1177,15 +1177,19 @@
       box.innerHTML = '<div class="sgv-top"><span class="sgv-c">' + (i + 1) + ' / ' + list.length + '</span><span class="sgv-name">' + esc(t.title) + '</span><button class="ico" id="sgv-x" aria-label="Close">' + ic('x') + '</button></div>' +
         '<div class="sgv-stage" id="sgv-stage"><div class="sgv-pic"><img id="sgv-img" alt="" draggable="false"' + (v.thumb ? ' src="' + esc(v.thumb) + '"' : '') + '>' + wmOver(S, true) + '</div></div>' +
         (list.length > 1 ? '<button class="ico sgv-prev" id="sgv-p" aria-label="Previous">' + ic('back') + '</button><button class="ico sgv-next" id="sgv-n" aria-label="Next">' + ic('next') + '</button>' : '') +
-        '<div class="sgv-foot">' + (share ? '<button class="sgv-heart' + (on ? ' on' : '') + '" id="sgv-h" aria-label="Pick">' + ic('heart') + '</button>' : (n ? '<span class="sgv-by">' + ic('heart') + ' ' + esc(pickBy(t.id).join(', ')) + '</span>' : '<span class="sgv-by muted">Not picked yet</span>')) +
+        '<div class="sgv-foot">' + (share ? '<button class="sgv-heart' + (on ? ' on' : '') + '" id="sgv-h" aria-label="Pick">' + ic('heart') + '</button>' + selMeter(S, photos) : (n ? '<span class="sgv-by">' + ic('heart') + ' ' + esc(pickBy(t.id).join(', ')) + '</span>' : '<span class="sgv-by muted">Not picked yet</span>')) +
         (share && S.dl ? '<button class="ico sgv-dl" id="sgv-d" aria-label="Download">' + ic('down') + '</button>' : '') + '</div>'
+      var mb = $('.sgv-bar i', box)
+      if (mb) { var to = mb.style.width; if (box.dataset.pc && box.dataset.pc !== to) { mb.style.width = box.dataset.pc; mb.offsetWidth; mb.style.width = to } box.dataset.pc = to }
       var img = $('#sgv-img', box), want = t.id
       // the picture takes its full size at once, the small copy stretched until the big one is here (Alex, 3 Dec: "small, then it grows")
       var fit = function (r) {
         if (!r) return
         var st = $('#sgv-stage', box); if (!st) return
         var W = Math.min(st.clientWidth - 24, 1600), H = Math.min(st.clientHeight, window.innerHeight - 170)
-        var w = Math.min(W, H * r); img.style.width = Math.round(w) + 'px'; img.style.height = Math.round(w / r) + 'px'
+        var w = Math.max(40, Math.min(W, H * r)), pic = img.parentNode
+        img.style.width = Math.round(w) + 'px'; img.style.height = Math.round(w / r) + 'px'; img.style.maxWidth = 'none'; img.style.maxHeight = 'none'
+        pic.style.width = img.style.width; pic.style.height = img.style.height
       }
       fit(v.width && v.height ? v.width / v.height : 0)
       if (!(v.width && v.height)) img.onload = function () { if (!img.style.width && img.naturalHeight) fit(img.naturalWidth / img.naturalHeight) }
@@ -1207,6 +1211,12 @@
     box.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) { x0 = null; return } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY }, { passive: true })
     box.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) step(dx < 0 ? 1 : -1); else if (dy > 110 && Math.abs(dy) > Math.abs(dx) * 1.5) close1() }, { passive: true })
     paint()
+  }
+  // beside the heart, how many are chosen and a bar that fills: of the limit, or of all the photos (Alex, 3 Dec)
+  function selMeter(S, photos) {
+    var cnt = photos.filter(function (t) { return myPick(t.id) }).length, lim = Number(S.limit) || 0, of = lim || photos.length || 1
+    var pc = Math.min(100, Math.round(cnt / of * 100))
+    return '<div class="sgv-meter' + (lim && cnt >= lim ? ' full' : '') + '"><div class="sgv-mt"><b>' + cnt + '</b> of ' + of + '<span>' + pc + '%</span></div><div class="sgv-bar"><i style="width:' + pc + '%"></i></div></div>'
   }
   // a download, when allowed: the PIN first if there is one; the watermark written into the file when it is on
   function selDownload(t, v, S, url) {

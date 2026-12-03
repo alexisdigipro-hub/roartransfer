@@ -161,6 +161,7 @@
     [/^Selection folder · (.+)$/, function (m, a) { return 'Φάκελος επιλογής · ' + a }],
     [/^Up to (\d+) picks$/, function (m, n) { return 'Έως ' + n + ' επιλογές' }],
     [/^(\d+) of (\d+) chosen$/, function (m, a, b) { return a + ' από ' + b + ' επιλεγμένες' }],
+    [/^of (\d+)$/, function (m, a) { return 'από ' + a }],
     [/^You can choose up to (\d+) photos\. Take one out first\.$/, function (m, n) { return 'Μπορείς να διαλέξεις έως ' + n + ' φωτογραφίες. Βγάλε πρώτα μία.' }],
     [/^Photo library · (\d+) photos?$/, function (m, n) { return 'Φωτογραφίες για επιλογή · ' + n }],
     [/^(\d+) photos? chosen$/, function (m, n) { return n + ' επιλεγμένες' }],
