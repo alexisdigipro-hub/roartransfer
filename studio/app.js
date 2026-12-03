@@ -847,7 +847,7 @@
   function newProject() {
     if (isPro === false) return proNeed()
     if (isPro === null) return proCheck().then(function (ok) { if (ok) newProject(); else proNeed() })
-    modal('<div class="spread"><h2>New project</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="npf" style="display:grid;gap:14px"><div class="field"><label for="np-t">Title</label><input class="in" id="np-t" maxlength="120" placeholder="Spring campaign"></div><div class="field"><label for="np-a">Client</label><input class="in" id="np-a" maxlength="120" placeholder="Who it is for"></div><p class="err" id="np-e" hidden></p><div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Create</button></div></form>', function (c) {
+    modal('<div class="spread"><h2>New project</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="npf" style="display:grid;gap:14px"><div class="field"><label for="np-a">Client</label><input class="in" id="np-a" maxlength="120" placeholder="Who it is for"></div><div class="field"><label for="np-t">Title</label><input class="in" id="np-t" maxlength="120" placeholder="Spring campaign"></div><p class="err" id="np-e" hidden></p><div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Create</button></div></form>', function (c) {
       $('#npf', c).onsubmit = function (e) {
         e.preventDefault()
         var t = $('#np-t', c).value.trim() || 'Untitled'
@@ -1180,9 +1180,20 @@
         '<div class="sgv-foot">' + (share ? '<button class="sgv-heart' + (on ? ' on' : '') + '" id="sgv-h" aria-label="Pick">' + ic('heart') + '</button>' : (n ? '<span class="sgv-by">' + ic('heart') + ' ' + esc(pickBy(t.id).join(', ')) + '</span>' : '<span class="sgv-by muted">Not picked yet</span>')) +
         (share && S.dl ? '<button class="ico sgv-dl" id="sgv-d" aria-label="Download">' + ic('down') + '</button>' : '') + '</div>'
       var img = $('#sgv-img', box), want = t.id
-      var put = function (u) { var im = new Image(); im.onload = function () { if (!gone && list[i].id === want) img.src = u }; im.src = u }
-      if (urls[v.id]) put(urls[v.id])
-      else (share ? api('share-url', { version: v.id }) : api('url', { version: v.id })).then(function (d) { if (d.url) { urls[v.id] = d.url; put(d.url) } }).catch(function () {})
+      // the picture takes its full size at once, the small copy stretched until the big one is here (Alex, 3 Dec: "small, then it grows")
+      var fit = function (r) {
+        if (!r) return
+        var st = $('#sgv-stage', box); if (!st) return
+        var W = Math.min(st.clientWidth - 24, 1600), H = Math.min(st.clientHeight, window.innerHeight - 170)
+        var w = Math.min(W, H * r); img.style.width = Math.round(w) + 'px'; img.style.height = Math.round(w / r) + 'px'
+      }
+      fit(v.width && v.height ? v.width / v.height : 0)
+      if (!(v.width && v.height)) img.onload = function () { if (!img.style.width && img.naturalHeight) fit(img.naturalWidth / img.naturalHeight) }
+      var put = function (u) { var im = new Image(); im.onload = function () { if (!gone && list[i].id === want) { if (!img.style.width) fit(im.naturalWidth / im.naturalHeight); img.src = u } }; im.src = u }
+      var full = function (vv) { return urls[vv.id] ? Promise.resolve(urls[vv.id]) : (share ? api('share-url', { version: vv.id }) : api('url', { version: vv.id })).then(function (d) { if (d.url) urls[vv.id] = d.url; return d.url }) }
+      full(v).then(function (u) { if (u) put(u) }).catch(function () {})
+      // the next and the previous are fetched ahead, so a swipe lands on the big one
+      ;[1, -1].forEach(function (d) { var nt = list[(i + d + list.length) % list.length], nv = nt && latest(nt.id); if (nv && nt.id !== t.id) full(nv).then(function (u) { if (u) { var im = new Image(); im.src = u } }).catch(function () {}) })
       $('#sgv-x', box).onclick = close1
       if ($('#sgv-p', box)) $('#sgv-p', box).onclick = function () { step(-1) }
       if ($('#sgv-n', box)) $('#sgv-n', box).onclick = function () { step(1) }
@@ -1389,10 +1400,12 @@
     modal('<div class="spread"><h2>Create a new item</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="newgrid">' +
       '<button class="newcard glass" id="nb-f"><span>' + ic('file') + '</span><b>New file</b><small>Audio, video, a picture, MIDI or any file</small></button>' +
       // a Photo library takes photos only from the computer, so each one is made small with the watermark (Alex, 3 Dec)
+      // the order (Alex, 3 Dec): New file, New folder, Selection folder, New playlist, then From RoarTransfer
+      (folder ? '' : '<button class="newcard glass" id="nb-d"><span>' + ic('fplus') + '</span><b>New folder</b><small>Keep files together</small></button>' +
+      '<button class="newcard glass nb-lib" id="nb-lib"><span>' + ic('heart') + '</span><b>Selection folder</b><small>Photos your client chooses from</small></button>' +
+      '<button class="newcard glass" id="nb-p"><span>' + ic('list') + '</span><b>New playlist</b><small>Audio or video, in order</small></button>') +
       (folder && folder.photos ? '' : '<button class="newcard glass" id="nb-rt"><span>' + ic('file') + '</span><b>From RoarTransfer</b><small>Files you have on RoarTransfer, copied here</small></button>') +
-      (folder ? '' : '<button class="newcard glass" id="nb-p"><span>' + ic('list') + '</span><b>New playlist</b><small>Audio or video, in order</small></button>' +
-      '<button class="newcard glass" id="nb-d"><span>' + ic('fplus') + '</span><b>New folder</b><small>Keep files together</small></button>' +
-      '<button class="newcard glass nb-lib" id="nb-lib"><span>' + ic('heart') + '</span><b>Selection folder</b><small>Photos your client chooses from</small></button>') + '</div>', function (m) {
+      '</div>', function (m) {
       $('#nb-f', m).onclick = function () { close(); $('#files').click() }
       if ($('#nb-rt', m)) $('#nb-rt', m).onclick = function () { fromTransfer(c.project.id, folder ? folder.id : null) }
       if ($('#nb-p', m)) $('#nb-p', m).onclick = function () { prompt1('New playlist', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_playlists').insert({ project_id: c.project.id, title: v, created_by: session.user.id }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#l/' + r.data.id) }) }) }

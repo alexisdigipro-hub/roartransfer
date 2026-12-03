@@ -1951,7 +1951,6 @@ html.rt-in #view:has(> .set2) .sd-box, html.rt-in #view:has(> .set2) .scard { ba
 
 /* Photo library (Alex, 2 Dec): photos for a client's selection */
 .fi.lib-fi { background: linear-gradient(160deg, #ffb4c8, #e5483f); color: #fff }
-.newcard.nb-lib > span { background: linear-gradient(160deg, #ffb4c8, #e5483f); color: #fff }
 .selhi { position: relative; padding: 18px 20px; border-radius: 22px; margin: 0 0 14px; display: grid; gap: 8px; text-align: center; justify-items: center }
 .selhi > b { font-size: 17px }
 .selhi p { margin: 0; max-width: 560px }
@@ -2035,3 +2034,12 @@ html.sg-shield .sg-t, html.sg-shield .sgv-pic, html.sg-shield .sg-cover { filter
 html.no-save .sg-t, html.no-save .sgv-pic, html.no-save .sg-cover { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
 /* the viewer sits over the page and the bar at the foot, under windows (a PIN) and notices */
 .sgv { z-index: 75; background: #060608 }
+
+/* Every Studio page in MyDrive's frame (Alex, 3 Dec: "the same frame as MyDrive"): on a computer the page stands in one
+   panel of the same glass, corners and shadow as MyDrive's; drawn on ::before so nothing fixed inside the page (viewer,
+   bars) is held by the glass */
+@media (min-width: 761px) {
+  html.rt-in #view:not(:has(> .set2)) { position: relative; padding: clamp(18px, 2.2vw, 28px); margin-top: 6px }
+  html.rt-in #view:not(:has(> .set2))::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: 26px; background: linear-gradient(170deg, rgba(43,48,56,.42), rgba(20,22,26,.5)); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14); -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%) }
+  html.rt-in #view:not(:has(> .set2)) .drop { border-color: rgba(255,255,255,.18) }
+}
