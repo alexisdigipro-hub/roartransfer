@@ -3572,14 +3572,20 @@
       DOOR.brand = ['image', 'Logo, colours, backgrounds and the look of the site']; DOOR.tr = ['share', 'Your page for files, links and invitations']
       var BOXES = [['acc'], ['brand', 'tr', 'mail'], ['look', 'sto'], ['adm', 'abt']]
       var page = route().page, cur = groups.filter(function (g) { return g[0] === page })[0]
+      // on a computer Settings is two panes, as MyDrive (Alex, 3 Dec: "two windows, the list and the chosen one open on the right"):
+      // the list of sections at the left with Sign out at its foot, the chosen section open at the right; Account to start
+      var wide = window.matchMedia('(min-width: 900px)').matches
+      if (wide && !cur) { cur = groups[0]; page = cur && cur[0] }
       var doors = BOXES.map(function (bx) {
         var rows = bx.filter(function (id) { return groups.some(function (g) { return g[0] === id }) }).map(function (id) {
           var g = groups.filter(function (x) { return x[0] === id })[0]
-          return '<button type="button" class="sd-row" data-sd="' + id + '"><span class="sd-i">' + ic(DOOR[id][0]) + '</span><span class="sd-t"><b>' + g[1] + '</b><small' + (id === 'acc' ? ' data-notr' : '') + '>' + DOOR[id][1] + '</small></span>' + (id === 'acc' && pro ? '<b class="rt-pro">PRO</b>' : '') + '<span class="sd-c">' + ic('chev') + '</span></button>'
+          return '<button type="button" class="sd-row' + (cur && cur[0] === id ? ' on' : '') + '" data-sd="' + id + '"><span class="sd-i">' + ic(DOOR[id][0]) + '</span><span class="sd-t"><b>' + g[1] + '</b><small' + (id === 'acc' ? ' data-notr' : '') + '>' + DOOR[id][1] + '</small></span>' + (id === 'acc' && pro ? '<b class="rt-pro">PRO</b>' : '') + '<span class="sd-c">' + ic('chev') + '</span></button>'
         }).join('')
         return rows ? '<div class="sd-box glass">' + rows + '</div>' : ''
       }).join('')
-      view.innerHTML = '<div class="head set-head"><button class="ico" data-setback aria-label="Back" title="Back">' + ic('back') + '</button><div><h1>' + (cur ? cur[1] : 'Settings') + '</h1></div></div>' +
+      if (wide) view.innerHTML = '<div class="set3"><aside class="s3-side"><div class="sd">' + doors + '</div><button type="button" class="btn danger s3-out" id="sd-out">' + ic('back') + ' Sign out</button></aside>' +
+        '<section class="s3-main"><h1 class="s3-h">' + (cur ? cur[1] : 'Settings') + '</h1><div class="set2 one" data-page="' + (cur ? cur[0] : '') + '">' + html + '</div></section></div>'
+      else view.innerHTML = '<div class="head set-head"><button class="ico" data-setback aria-label="Back" title="Back">' + ic('back') + '</button><div><h1>' + (cur ? cur[1] : 'Settings') + '</h1></div></div>' +
         '<div class="set2' + (cur ? ' one' : ' doors') + '"' + (cur ? ' data-page="' + cur[0] + '"' : '') + '>' + (cur ? html : '<div class="sd">' + doors + '<div class="sd-out"><button type="button" class="btn danger" id="sd-out">' + ic('back') + ' Sign out</button></div></div>') + '</div>'
       var sdo = $('#sd-out', view); if (sdo) sdo.onclick = function () { sb.auth.signOut().then(function () { location.href = '../' }) }
       if (cur) $$('.set2 > .sg', view).forEach(function (g) { if (g.id !== 'sg-' + cur[0]) g.parentNode.removeChild(g) })
@@ -3587,7 +3593,7 @@
       setWas = page || ''
       var on = function (id, fn) { var el = $(id); if (el) fn(el) }
       $$('[data-sd]', view).forEach(function (b) { b.onclick = function () { if (b.dataset.sd === 'brand') { location.href = '../#brand'; return } go('#settings/' + b.dataset.sd) } })
-      $('[data-setback]').onclick = function () { if (cur) { go('#settings'); return } if (history.length > 1 && document.referrer !== '' || history.length > 2) history.back(); else location.href = '../' }
+      if ($('[data-setback]')) $('[data-setback]').onclick = function () { if (cur) { go('#settings'); return } if (history.length > 1 && document.referrer !== '' || history.length > 2) history.back(); else location.href = '../' }
       // account
       on('#st-pic', function (b) { b.onclick = changePhoto })
       on('#st-lang', function (g) {
