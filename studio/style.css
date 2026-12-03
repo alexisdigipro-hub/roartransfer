@@ -2118,3 +2118,23 @@ html.rt-in:not([data-theme="light"]) #view:not(:has(> .set2))::before, html.rt-i
   html.rt-in:not([data-theme="light"]) #view::after { content: ''; position: absolute; top: -40%; left: -30%; width: 40%; height: 180%; z-index: -1; pointer-events: none; transform: rotate(18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.05), transparent) }
 }
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) { html.rt-in:not([data-theme="light"]) #view::after { animation: lq-sweep 9s ease-in-out infinite } }
+
+/* Settings on a computer (Alex, 3 Dec: "spread out, roomy, use the whole frame"): the doors are tiles across the frame,
+   each a pane of the Liquid glass; a door's page lays its cards two to a row over the full width */
+@media (min-width: 900px) {
+  html.rt-in #view .set2.doors, html.rt-in #view .set2.one, .set2.doors, .set2.one { max-width: none; width: 100% }
+  .set2.doors .sd { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px }
+  .set2.doors .sd-box { display: contents }
+  .set2.doors .sd-row { position: relative; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 150px; padding: 22px 22px 20px; border: 0; border-radius: 24px; background: var(--lq-gloss), var(--lq-fill); box-shadow: var(--lq-small); -webkit-backdrop-filter: blur(34px) saturate(180%); backdrop-filter: blur(34px) saturate(180%); transition: transform .25s var(--ease), box-shadow .25s }
+  .set2.doors .sd-row:hover { transform: translateY(-3px); background: radial-gradient(60% 70% at 0% 0%, rgba(255,255,255,.26), transparent 60%), var(--lq-fill); box-shadow: 0 26px 50px -24px rgba(0,0,0,.7), 0 0 40px -18px rgba(var(--acc-rgb, 229,48,42), .35) }
+  .set2.doors .sd-i { width: 46px; height: 46px; border: 0; background: rgba(255,255,255,.1) }
+  .set2.doors .sd-i svg { width: 21px; height: 21px }
+  .set2.doors .sd-t { gap: 4px }
+  .set2.doors .sd-t b { font-size: 17px }
+  .set2.doors .sd-t small { white-space: normal; font-size: 13px; line-height: 1.45 }
+  .set2.doors .sd-c { position: absolute; top: 22px; right: 20px }
+  .set2.doors .sd-row .rt-pro { position: absolute; top: 34px; right: 46px }
+  .set2.doors .sd-out { grid-column: 1 / -1; justify-self: center; margin-top: 8px }
+  .set2.one .sg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start }
+}
+
