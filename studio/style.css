@@ -2138,3 +2138,18 @@ html.rt-in:not([data-theme="light"]) #view:not(:has(> .set2))::before, html.rt-i
   .set2.one .sg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start }
 }
 
+
+/* ===================== SHEEN (Alex, 3 Dec: "in the end I want this", version A of https://claude.ai/artifact/Qi3DZs7mZCNrm5ADvXMnuL)
+   replaces Liquid: no outline, a soft light falling from the top, lighter glass; corners kept clean (no sweep, no clip) */
+:root { --lq-fill: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 38%, rgba(20,22,26,.38));
+  --lq-gloss: radial-gradient(70% 55% at 22% 0%, rgba(255,255,255,.16), transparent 70%);
+  --lq-shadow: 0 30px 70px -20px rgba(0,0,0,.55);
+  --lq-small: 0 16px 36px -20px rgba(0,0,0,.5) }
+html.rt-in #view::after { content: none !important; animation: none !important }
+html.rt-in #view { overflow: visible !important }
+html.rt-in #view:not(:has(> .set2))::before { border: 0 }
+html[data-look="rt"]:not([data-theme="light"]) .glass { -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%) }
+/* the waveform keeps clear of its rounded corners: the bars and the pins start 14px in (Alex, 3 Dec) */
+.wave { overflow: visible }
+.wave canvas { left: 14px; right: 14px; width: auto }
+.wave .pins { left: 14px; right: 14px }

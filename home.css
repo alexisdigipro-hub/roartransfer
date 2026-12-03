@@ -1351,3 +1351,11 @@ html { scrollbar-gutter: stable; }
 .fm-seg { justify-self: center; align-self: center; margin: 0 auto 4px }
 .card.is-drive > #files-mode:not([hidden]) { display: inline-flex !important; margin: 0 auto 12px }
 .card.wide.is-drive { display: grid }
+
+/* ===================== SHEEN (Alex, 3 Dec: "in the end I want this", version A of https://claude.ai/artifact/Qi3DZs7mZCNrm5ADvXMnuL)
+   replaces Liquid: no outline, a soft light falling from the top, lighter glass; corners kept clean (no sweep, no clip) */
+:root { --lq-fill: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 38%, rgba(20,22,26,.38));
+  --lq-gloss: radial-gradient(70% 55% at 22% 0%, rgba(255,255,255,.16), transparent 70%);
+  --lq-shadow: 0 30px 70px -20px rgba(0,0,0,.55);
+  --lq-small: 0 16px 36px -20px rgba(0,0,0,.5) }
+.card, .brp-card, .card.wide.is-drive .dv-side, .card.wide.is-drive .dv-main, html.glassed .card, html.glassed .card.wide.is-drive .dv-side, html.glassed .card.wide.is-drive .dv-main { -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%) }
