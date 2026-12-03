@@ -2692,12 +2692,62 @@
     })
   }
   function showPane(map, tab) { for (var k in map) { var e = $(map[k]); if (e) e.hidden = k !== tab } }
-  var ADM = { ov: 'pane-ov', all: 'pane-all', acc: 'pane-acc', pro: 'pane-pro', bg: 'pane-bg', web: 'adm-web' }
-  var AT = { ov: ['ad.title', 'ad.sub'], all: ['h.all', 's.all'], acc: ['h.acc', 's.acc'], pro: ['h.pro', 's.pro'], bg: ['h.bg', 's.bg'], web: ['webH', 'webSub'] }
+  var ADM = { ov: 'pane-ov', all: 'pane-all', acc: 'pane-acc', pro: 'pane-pro', bg: 'pane-bg', web: 'adm-web', design: 'pane-design' }
+  var AT = { ov: ['ad.title', 'ad.sub'], all: ['h.all', 's.all'], acc: ['h.acc', 's.acc'], pro: ['h.pro', 's.pro'], bg: ['h.bg', 's.bg'], web: ['webH', 'webSub'], design: ['dsH', 'dsSub'] }
   web.tab = 'ov'
   // one Admin for RoarTransfer and Studio (Alex, 3 Dec): Studio is a tab of it, which opens Studio's admin page
   $('adm-tab').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-f="studio"]'); if (b) { e.stopImmediatePropagation(); e.preventDefault(); location.href = '/studio/#admin' } }, true)
-  panes('adm-tab', ADM, web, function (f) { paintWebTab(); if (f === 'web') loadWeb() }, ['adm-h1', 'adm-sub'])
+  panes('adm-tab', ADM, web, function (f) { paintWebTab(); if (f === 'web') loadWeb(); if (f === 'design') paintDesign() }, ['adm-h1', 'adm-sub'])
+  // Admin > Design (Alex, 3 Dec): sliders for the frames and the letters, the menu's words, a sample; live on this page, Save for everyone
+  var dsSaved = null, dsNow = null
+  var DS_EL = { 'Big windows: corners': 'Μεγάλα παράθυρα: γωνίες', 'Boxes and rows: corners': 'Κουτιά και γραμμές: γωνίες', 'Buttons and menus: roundness': 'Κουμπιά και μενού: στρογγύλεμα', 'Edge line': 'Περίγραμμα', 'Shadow': 'Σκιά', 'Window blur': 'Θόλωμα παραθύρων', 'Box glass': 'Γυαλί κουτιών', 'Window darkness': 'Σκούρο παραθύρων', 'Title size': 'Μέγεθος τίτλων', 'Menu text size': 'Γράμματα μενού', 'Main colour': 'Κύριο χρώμα', 'Menu: Send': 'Μενού: Send', 'Menu: My Files': 'Μενού: My Files', 'Menu: Studio': 'Μενού: Studio', 'Menu: Settings': 'Μενού: Settings', 'Frames': 'Πλαίσια', 'Letters and colour': 'Γράμματα και χρώμα', 'The menu': 'Το μενού', 'Sample': 'Δείγμα', 'Save for everyone': 'Αποθήκευση για όλους', 'Undo changes': 'Αναίρεση αλλαγών', 'Back to the original': 'Επαναφορά στα αρχικά', 'Saved. Everyone sees it now.': 'Αποθηκεύτηκε. Το βλέπουν όλοι τώρα.', 'Not saved yet': 'Δεν έχει αποθηκευτεί ακόμα', 'The site’s own': 'Το αρχικό του site', 'Put back the site’s own look? Press Save afterwards to put it on for everyone.': 'Να γυρίσει η αρχική εμφάνιση του site; Μετά πάτα Αποθήκευση για να μπει για όλους.', 'A row like the ones in your lists': 'Μια γραμμή σαν αυτές στις λίστες σου', 'Button': 'Κουμπί', 'Main button': 'Κύριο κουμπί', 'Full': 'Πλήρες' }
+  function dw(t) { return lang === 'el' && DS_EL[t] ? DS_EL[t] : t }
+  function paintDesign() {
+    var box = $('pane-design'); if (!box || !window.rtDesign) return
+    var D = window.rtDesign
+    if (!dsNow) { dsSaved = D.get(); dsNow = D.get() }
+    var GROUPS = [['Frames', ['frameR', 'boxR', 'pillR', 'rim', 'shadow', 'blur', 'glass', 'tint']], ['Letters and colour', ['title', 'menu', 'accent']], ['The menu', ['l_send', 'l_mine', 'l_studio', 'l_settings']]]
+    var F = {}; D.FIELDS.forEach(function (f) { F[f[0]] = f })
+    var shown = function (f) { var v = dsNow[f[0]]; return v == null || v === '' ? f[6] : v }
+    var valTxt = function (f) { var v = shown(f); if (f[0] === 'pillR' && v >= 30) return dw('Full'); return v + (f[7] || '') }
+    var row = function (k) {
+      var f = F[k], set = dsNow[k] != null && dsNow[k] !== '', ctl
+      if (f[2] === 'range') ctl = '<input type="range" data-ds="' + k + '" min="' + f[3] + '" max="' + f[4] + '" step="' + f[5] + '" value="' + shown(f) + '">'
+      else if (f[2] === 'color') ctl = '<input type="color" data-ds="' + k + '" value="' + esc(shown(f)) + '">'
+      else ctl = '<input class="in" type="text" data-ds="' + k + '" maxlength="' + f[4] + '" value="' + esc(set ? dsNow[k] : '') + '" placeholder="' + esc(f[6]) + '">'
+      return '<div class="ds-row' + (set ? ' set' : '') + '"><div class="ds-top"><b>' + esc(dw(f[1])) + '</b>' + (f[2] === 'text' ? '' : '<span class="ds-v" data-dv="' + k + '">' + esc(valTxt(f)) + '</span>') +
+        '<button type="button" class="ds-x" data-dx="' + k + '" title="' + esc(dw('The site’s own')) + '" aria-label="' + esc(dw('The site’s own')) + '"' + (set ? '' : ' hidden') + '><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div>' + ctl + '</div>'
+    }
+    var dirty = JSON.stringify(dsNow) !== JSON.stringify(dsSaved)
+    box.innerHTML = '<div class="ds">' +
+      '<section class="ds-sample"><h3>' + esc(dw('Sample')) + '</h3><div class="files"><li class="ds-li"><span class="ds-th"></span><span class="ds-tx"><b>' + esc(dw('A row like the ones in your lists')) + '</b><small>v1 · 3.4 MB</small></span></li></div>' +
+      '<div class="ds-btns"><button type="button" class="pill">' + esc(dw('Button')) + '</button><button type="button" class="pill main">' + esc(dw('Main button')) + '</button></div></section>' +
+      GROUPS.map(function (g) { return '<section class="ds-group"><h3>' + esc(dw(g[0])) + '</h3><div class="ds-grid">' + g[1].map(row).join('') + '</div></section>' }).join('') +
+      '<div class="ds-acts"><span class="ds-note" id="ds-note">' + (dirty ? esc(dw('Not saved yet')) : '') + '</span><button type="button" class="pill sm" id="ds-reset">' + esc(dw('Back to the original')) + '</button><button type="button" class="pill sm" id="ds-undo"' + (dirty ? '' : ' disabled') + '>' + esc(dw('Undo changes')) + '</button><button type="button" class="pill sm main" id="ds-save"' + (dirty ? '' : ' disabled') + '>' + esc(dw('Save for everyone')) + '</button></div></div>'
+    var mark = function () {
+      var d = JSON.stringify(dsNow) !== JSON.stringify(dsSaved)
+      $('ds-save').disabled = !d; $('ds-undo').disabled = !d; $('ds-note').textContent = d ? dw('Not saved yet') : ''
+    }
+    box.querySelectorAll('[data-ds]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        var k = inp.dataset.ds, f = F[k]
+        if (f[2] === 'range') dsNow[k] = Number(inp.value); else if (f[2] === 'color') dsNow[k] = inp.value; else { var t = inp.value.trim(); if (t) dsNow[k] = t; else delete dsNow[k] }
+        var dv = box.querySelector('[data-dv="' + k + '"]'); if (dv) dv.textContent = valTxt(f)
+        var x = box.querySelector('[data-dx="' + k + '"]'); if (x) x.hidden = dsNow[k] == null
+        inp.closest('.ds-row').classList.toggle('set', dsNow[k] != null)
+        D.preview(dsNow); mark()
+      })
+    })
+    box.querySelectorAll('[data-dx]').forEach(function (b) { b.onclick = function () { delete dsNow[b.dataset.dx]; D.preview(dsNow); paintDesign() } })
+    $('ds-undo').onclick = function () { dsNow = JSON.parse(JSON.stringify(dsSaved)); D.preview(dsNow); paintDesign() }
+    $('ds-reset').onclick = function () { if (!window.confirm(dw('Put back the site’s own look? Press Save afterwards to put it on for everyone.'))) return; dsNow = {}; D.preview(dsNow); paintDesign() }
+    $('ds-save').onclick = function () {
+      var b = $('ds-save'); b.disabled = true
+      D.save(sb, dsNow).then(function (v) { dsSaved = JSON.parse(JSON.stringify(v)); paintDesign(); $('ds-note').textContent = dw('Saved. Everyone sees it now.') })
+        .catch(function (e) { b.disabled = false; $('ds-note').textContent = (e && e.message) || 'Could not save' })
+    }
+  }
+
   segs('web-seg', function (f) { web.days = f; web.s = null; paintWeb(); loadWeb() })
   segs('tx-seg', function (f) {
     adm.days = f; adm.stats = null; paintStats()
@@ -3158,6 +3208,7 @@
       'h.acc': 'The <b>accounts</b>.', 's.acc': 'Who signed up or sent from RoarTransfer, and how much each one sent.',
       'h.pro': 'The <b>Pros</b>.', 's.pro': 'Make an account Pro for a month, a year or for life, or take it away.',
       'h.bg': 'The <b>backgrounds</b>.', 's.bg': 'The pictures behind every page; one shows at random on each visit.',
+      dsH: 'The <b>design</b>.', dsSub: 'The frames, the letters and the menu of the whole site. You see each change here at once; Save puts it on for everyone.', 'ad.ds': 'Design',
       webH: 'The <b>website</b>.', webSub: 'Who visits roartransfer.com: no cookies, no addresses, your own visits left out.',
       wVis: 'visitors', wViews: 'page views', wToday: function (v, n) { return 'today · ' + n + ' views' }, wNow: 'here right now', wWeek: 'last 7 days',
       wRet: 'came back another day', wPer: function (n) { return n + ' pages a visitor' }, wNone: 'No visits counted yet.',
@@ -3192,6 +3243,7 @@
       'h.acc': 'Οι <b>λογαριασμοί</b>.', 's.acc': 'Ποιοι γράφτηκαν ή έστειλαν από το RoarTransfer, και πόσα έστειλε ο καθένας.',
       'h.pro': 'Οι <b>Pro</b>.', 's.pro': 'Κάνε έναν λογαριασμό Pro για έναν μήνα, έναν χρόνο ή για πάντα, ή αφαίρεσέ το.',
       'h.bg': 'Τα <b>φόντα</b>.', 's.bg': 'Οι εικόνες πίσω από κάθε σελίδα· μία εμφανίζεται τυχαία σε κάθε επίσκεψη.',
+      dsH: 'Ο <b>σχεδιασμός</b>.', dsSub: 'Τα πλαίσια, τα γράμματα και το μενού όλου του site. Βλέπεις κάθε αλλαγή εδώ αμέσως· το Αποθήκευση τη βάζει για όλους.', 'ad.ds': 'Design',
       webH: 'Ο <b>ιστότοπος</b>.', webSub: 'Ποιοι επισκέπτονται το roartransfer.com: χωρίς cookies, χωρίς διευθύνσεις, χωρίς τις δικές σου επισκέψεις.',
       wVis: 'επισκέπτες', wViews: 'προβολές σελίδων', wToday: function (v, n) { return 'σήμερα · ' + n + ' προβολές' }, wNow: 'εδώ αυτή τη στιγμή', wWeek: 'τελευταίες 7 μέρες',
       wRet: 'ξαναήρθαν άλλη μέρα', wPer: function (n) { return n + ' σελίδες ανά επισκέπτη' }, wNone: 'Δεν έχουν μετρηθεί επισκέψεις ακόμα.',
