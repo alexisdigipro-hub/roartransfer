@@ -40,7 +40,7 @@
     'up.keep': 'Κράτα τη σελίδα ανοιχτή ώσπου να τελειώσει. Αν πέσει η σύνδεση, συνεχίζει από εκεί που σταμάτησε.', 'up.stop': 'Διακοπή',
     'dn.all': 'Αντιγραφή link', 'dn.share': 'Κοινοποίηση', 'dn.mail': 'Email', 'dn.again': 'Στείλε κι άλλα αρχεία',
     'cr': 'Ένα καρέ από', 'in.name': 'Το όνομά σου', 'in.forgot': 'Ξέχασα κωδικό', 'in.or': 'ή', 'pw.title': 'Νέος <b>κωδικός</b>.', 'pw.label': 'Νέος κωδικός', 'pw.go': 'Αποθήκευση και σύνδεση', 'lg.price': 'Τιμές', 'lg.priv': 'Πολιτική Απορρήτου', 'lg.terms': 'Όροι Χρήσης', 'agree': 'Συνεχίζοντας αποδέχεσαι τους <a href="terms/">Όρους</a> και την <a href="privacy/">Πολιτική Απορρήτου</a>.', 'sgn': 'Σύνδεση', 'rc.go': 'Roar Account', 'set.h': 'Ρυθμίσεις', 'set.acc': 'Λογαριασμός', 'set.plan': 'Πακέτο', 'rc.or': 'ή με email', 'rc.wait': 'Επίτρεψε το RoarTransfer στην άλλη καρτέλα', 'rc.waitP': 'Συνδέσου εκεί με τον Roar Account σου και πάτα Allow. Αυτή η σελίδα συνδέεται μόνη της.', 'rc.again': 'Άνοιξε ξανά τη σελίδα', 'rc.x': 'Άκυρο', 'mf.t': 'Επαλήθευση δύο βημάτων', 'mf.p': 'Γράψε τον 6ψήφιο κωδικό από την εφαρμογή επαλήθευσης.', 'mf.go': 'Επαλήθευση', 'rep': 'Αναφορά κατάχρησης', 'of.line': 'Χωρίς λογαριασμό · ως 1 GB', 'of.go': 'Αποστολή', 'more': 'Σχετικά με εμάς',
-    'tb.send': 'Αποστολή', 'tb.mine': 'Οι αποστολές μου', 'tb.admin': 'Διαχείριση', 'tb.set': 'Ρυθμίσεις',
+    'tb.send': 'Αποστολή', 'tb.mine': 'Τα αρχεία μου', 'fm.tr': 'Αποστολές', 'tb.admin': 'Διαχείριση', 'tb.set': 'Ρυθμίσεις',
     'gr.exp': 'Αυτή η αποστολή έληξε', 'gr.t': 'Μία τελευταία<br><em>λήψη</em>', 'gr.p': 'Κάνε δωρεάν εγγραφή και μπορείς να το κατεβάσεις ακόμα, μία τελευταία φορά.', 'gr.up': 'Δωρεάν εγγραφή', 'gr.in': 'Σύνδεση', 'gr.last': 'Το link έληξε: αυτή είναι η τελευταία σου λήψη για κάθε αρχείο.',
     'mn.title': 'Οι <b>αποστολές</b> μου.', 'mn.sub': 'Ό,τι έστειλες, από εδώ, το RoarMail και τις συνομιλίες σου. Τα links ισχύουν 1 με 7 μέρες, ως 30 με Pro.',
     'f.all': 'Όλα', 'f.on': 'Ενεργά', 'f.off': 'Έληξαν',
@@ -211,7 +211,7 @@
     $('signin').hidden = !!user || v === 'v-in' || v === 'v-wait' || v === 'v-get' || dropping // a download page: only the logo, Studio and the language (Alex, 10 Nov)
     $('v-fast').hidden = v !== 'v-in'
     $('tabs').hidden = !u || v === 'v-in' || (v === 'v-wait' && !hope) || v === 'v-pw' || dropping
-    document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab) }); $('tab-set').classList.toggle('on', tab === 'admin' || tab === 'brand')
+    document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab || (tab === 'drive' && b.dataset.go === 'mine')) }); $('tab-set').classList.toggle('on', tab === 'admin' || tab === 'brand')
     tabSee(); tabLens()
   }
   // which tabs this account had last time (Pro's, Admin), kept on the device so the bar is whole from the first frame
@@ -433,7 +433,7 @@
       $('tab-drive').hidden = !nv.d; $('tab-brand').hidden = !nv.b; $('tab-studio').hidden = !nv.s; $('tab-admin').hidden = !nv.a; $('who-pro').hidden = !nv.p
       var h0 = (location.hash || '').slice(1); if (/^(mine|drive|brand|admin)$/.test(h0)) tab = h0
       $('who').hidden = false; $('tabs').hidden = false
-      document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab) }); $('tab-set').classList.toggle('on', tab === 'admin' || tab === 'brand'); tabLens()
+      document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab || (tab === 'drive' && b.dataset.go === 'mine')) }); $('tab-set').classList.toggle('on', tab === 'admin' || tab === 'brand'); tabLens()
     } catch (e) {}
   }
   var gate = false, gated = false
@@ -921,7 +921,7 @@
     if (t === 'mine' || t === 'drive') drive = t === 'drive'
     if (t !== 'drive') { document.documentElement.classList.remove('dv-on'); try { pvClose() } catch (e) {} }
     if (t === 'send') { show(sendView); paint() }
-    else if (t === 'mine' || t === 'drive') { show('v-mine'); paintMine(); loadMine() }
+    else if (t === 'mine' || t === 'drive') { show('v-mine'); paintMine(); loadMine(); filesMode() }
     else if (t === 'brand') { show('v-brand'); br = null; paintBrandPage() }
     else { show('v-admin'); paintStats(); paintAdmList(); loadAdmin() }
   }
@@ -1191,7 +1191,16 @@
       }).join('') + '</div>'
   }
   var KIND_LABEL = function (k) { return w('k_' + k) }
+  // My Files: Transfers | Drive at the top of the one tab (Alex, 3 Dec)
+  function filesMode() {
+    var fm = $('files-mode'); if (!fm) return
+    fm.hidden = !driveOk()
+    fm.querySelectorAll('[data-fm]').forEach(function (b) { b.classList.toggle('on', b.dataset.fm === (tab === 'drive' ? 'drive' : 'mine')) })
+    if (!fm.hidden && !fm.classList.contains('lens')) lens(fm)
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#files-mode [data-fm]'); if (b && b.dataset.fm !== tab) go(b.dataset.fm) })
   function paintDrive(shown) {
+    filesMode()
     var ok = driveOk(), on = ok && drive
     $('tab-drive').hidden = !ok
     $('tab-studio').hidden = !ok // Studio is part of Pro (Alex, 2 Dec), as MyDrive
