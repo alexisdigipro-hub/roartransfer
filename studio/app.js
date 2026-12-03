@@ -1929,7 +1929,7 @@
     // follows at once; the time under the pointer; zoom in to work on a few seconds, the view follows the playhead
     var wv = $('#wv'), wave = $('#wave'), hoverX = -1, zw = { z: 1, start: 0 }, scrub = null
     function span(dur) { return dur / zw.z }
-    function tAt(clientX) { var r = wave.getBoundingClientRect(), x = curV(), dur = x.duration || audio.duration || 0; return Math.max(0, Math.min(dur, zw.start + Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * span(dur))) }
+    function tAt(clientX) { var r = wv.getBoundingClientRect(), x = curV(), dur = x.duration || audio.duration || 0; return Math.max(0, Math.min(dur, zw.start + Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * span(dur))) }
     function nowT() { return cur.version === curV() ? (scrub ? scrub.t : audio.currentTime) : 0 }
     function drawWave() {
       var x = curV(), r = wv.getBoundingClientRect(), d = devicePixelRatio || 1
@@ -1975,9 +1975,9 @@
       seekNow(scrub.t); drawWave()
     })
     wave.addEventListener('pointermove', function (e) {
-      var r = wave.getBoundingClientRect(), d = devicePixelRatio || 1
+      var r = wv.getBoundingClientRect(), d = devicePixelRatio || 1
       hoverX = (e.clientX - r.left) * d
-      var ht = $('#hover-t'); ht.hidden = false; ht.style.left = (e.clientX - r.left) + 'px'; ht.textContent = mmss(tAt(e.clientX))
+      var ht = $('#hover-t'); ht.hidden = false; ht.style.left = (e.clientX - wave.getBoundingClientRect().left) + 'px'; ht.textContent = mmss(tAt(e.clientX))
       if (rsel) { tview.range.b = tAt(e.clientX) }
       if (scrub) { scrub.t = tAt(e.clientX); if (!scrubFrame) scrubFrame = requestAnimationFrame(function () { scrubFrame = 0; if (scrub) seekNow(scrub.t) }) }
       drawWave()
