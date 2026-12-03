@@ -341,6 +341,60 @@
     })
   }
   function play() { if (audio.playbackRate !== audio.defaultPlaybackRate) audio.playbackRate = audio.defaultPlaybackRate; if (audio === audEl) { ensureGraph(); if (actx && actx.state === 'suspended') actx.resume() } applyGain(); var p = audio.play(); if (p && p.catch) p.catch(function () {}) }
+  // Reading documents on the file's page (Alex, 3 Dec: "I cannot read text files, PDF, doc, the classic ones"):
+  // a PDF in the browser's own reader, Word (.docx) as its paragraphs, text kinds as text; the rest keep Download
+  var DOC_TEXT = /^(txt|md|markdown|csv|tsv|json|srt|vtt|xml|log|ini|yaml|yml|fountain|html?|css|js|rtf)$/
+  function docKind(v) { var e = (String(v.file_name || '').split('.').pop() || '').toLowerCase(); return e === 'pdf' ? 'pdf' : e === 'docx' ? 'docx' : DOC_TEXT.test(e) ? 'text' : '' }
+  function docRead(box, x, canDl) {
+    var dk = docKind(x); if (!dk || Number(x.size || 0) > 80e6) return
+    var want = x.id
+    var card = box.querySelector('.fcardx'); if (card) card.classList.add('fc-slim')
+    var pane = document.createElement('div'); pane.className = 'docv docv-' + dk; pane.innerHTML = '<div class="spin"></div>'; box.appendChild(pane)
+    var fail = function () { if (pane.isConnected) pane.remove(); if (card) card.classList.remove('fc-slim') }
+    ;(share ? api('share-url', { version: x.id }) : api('url', { version: x.id })).then(function (d) {
+      if (!d.url) throw new Error('no url')
+      return fetch(d.url, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('fetch'); return dk === 'text' ? r.text() : r.arrayBuffer() })
+    }).then(function (data) {
+      if (!pane.isConnected) return
+      if (dk === 'pdf') {
+        var u = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }))
+        pane.innerHTML = '<iframe title="' + esc(x.file_name) + '" src="' + u + (canDl ? '' : '#toolbar=0&navpanes=0') + '"></iframe>'
+      } else if (dk === 'text') {
+        pane.innerHTML = '<pre class="docv-pre"></pre>'; pane.firstChild.textContent = String(data).slice(0, 400000)
+      } else {
+        return docxParas(data).then(function (ps) {
+          if (!ps.length) return fail()
+          pane.innerHTML = '<article class="docv-page">' + ps.map(function (p) { return p.h ? '<h3>' + esc(p.t) + '</h3>' : '<p>' + (esc(p.t) || '&nbsp;') + '</p>' }).join('') + '</article>'
+        })
+      }
+    }).catch(fail)
+  }
+  // .docx is a zip: find word/document.xml, inflate it in the browser (DecompressionStream) and read its paragraphs
+  function docxParas(buf) {
+    var b = new Uint8Array(buf), dv = new DataView(buf), i = b.length - 22
+    while (i >= 0 && dv.getUint32(i, true) !== 0x06054b50) i--
+    if (i < 0) return Promise.resolve([])
+    var n = dv.getUint16(i + 10, true), p = dv.getUint32(i + 16, true), dec = new TextDecoder()
+    for (var k = 0; k < n; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break
+      var meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true)
+      var name = dec.decode(b.subarray(p + 46, p + 46 + nl))
+      if (name === 'word/document.xml') {
+        var start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), raw = b.subarray(start, start + csz)
+        var xmlP = meth === 0 ? Promise.resolve(dec.decode(raw)) : typeof DecompressionStream === 'undefined' ? Promise.resolve('') : new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
+        return xmlP.then(function (xml) {
+          var doc = new DOMParser().parseFromString(xml, 'application/xml'), W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+          return [].slice.call(doc.getElementsByTagNameNS(W, 'p')).map(function (pp) {
+            var t = [].slice.call(pp.getElementsByTagNameNS(W, 't')).map(function (x) { return x.textContent }).join('')
+            var st = pp.getElementsByTagNameNS(W, 'pStyle')[0], sv = st ? st.getAttributeNS(W, 'val') || st.getAttribute('w:val') || '' : ''
+            return { t: t, h: /^(Heading|Title)/i.test(sv) }
+          })
+        })
+      }
+      p += 46 + nl + el + cl
+    }
+    return Promise.resolve([])
+  }
   function download(v) {
     if (kindOf(v) === 'suno') { window.open(linkOf(v).open, '_blank', 'noopener'); return }
     (share ? api('share-url', { version: v.id, download: true }) : api('url', { version: v.id, download: true })).then(function (d) {
@@ -1786,6 +1840,7 @@
         var canDl = !share || (share.data.can && share.data.can.download) || share.data.kind === 'finals'
         box.innerHTML = '<div class="fcardx"><span class="fbig">' + ic(fileType(x) === 'MIDI file' ? 'music' : 'file') + '</span><b>' + esc(x.file_name) + '</b><small>' + esc(fileType(x)) + ' · ' + size(x.size) + '</small>' + (canDl ? '<button class="btn main" id="fdl" type="button">' + ic('down') + ' Download</button>' : '<small>Downloads are off on this link.</small>') + '</div>'
         if ($('#fdl')) $('#fdl').onclick = function () { download(x) }
+        docRead(box, x, canDl)
       } else { box.innerHTML = ''; box.hidden = true }
     }
     function setVersion(vid, keep) {
