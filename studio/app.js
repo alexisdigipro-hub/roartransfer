@@ -366,10 +366,44 @@
   function docKind(v) { var e = (String(v.file_name || '').split('.').pop() || '').toLowerCase(); return e === 'pdf' ? 'pdf' : e === 'docx' ? 'docx' : DOC_TEXT.test(e) ? 'text' : '' }
   function docRead(box, x, canDl) {
     var dk = docKind(x); if (!dk || Number(x.size || 0) > 80e6) return
-    var want = x.id
-    var card = box.querySelector('.fcardx'); if (card) card.classList.add('fc-slim')
-    var pane = document.createElement('div'); pane.className = 'docv docv-' + dk; pane.innerHTML = '<div class="spin"></div>'; box.appendChild(pane)
-    var fail = function () { if (pane.isConnected) pane.remove(); if (card) card.classList.remove('fc-slim') }
+    // closed when the page opens (Alex, 3 Dec: "it need not be open, you may have three"): Read slides it open, and only then is it fetched
+    var card = box.querySelector('.fcardx')
+    var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn'; rb.id = 'fread'; rb.innerHTML = ic('full') + ' Read'
+    if (card) { var dlb = card.querySelector('#fdl'), acts = document.createElement('span'); acts.className = 'fc-acts'; acts.appendChild(rb); if (dlb) { card.insertBefore(acts, dlb); acts.appendChild(dlb) } else card.appendChild(acts) }
+    var pane = document.createElement('div'); pane.className = 'docv docv-' + dk; pane.innerHTML = '<div class="docv-in"><div class="docv-body"><div class="spin"></div></div></div>'; box.appendChild(pane)
+    var body = pane.querySelector('.docv-body'), loaded = false
+    var fail = function () { if (pane.isConnected) pane.remove(); if (rb.isConnected) rb.remove() }
+    rb.onclick = function () {
+      var open = !pane.classList.contains('open'); pane.classList.toggle('open', open)
+      rb.innerHTML = open ? ic('x') + ' Close' : ic('full') + ' Read'
+      if (open && !loaded) { loaded = true; load() }
+      if (open) setTimeout(function () { pane.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, 120)
+    }
+    // words picked in the text become the start of a note about them (Alex, 3 Dec: "work on the text, to correct it")
+    if (dk !== 'pdf' && canDo('commenter')) {
+      var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'btn sm main docv-note'; nb.hidden = true; nb.innerHTML = ic('pin') + ' Note on this'; pane.appendChild(nb)
+      var picked = ''
+      var seen = function () {
+        setTimeout(function () {
+          var sel = window.getSelection(), t = sel && String(sel).trim()
+          if (!t || !sel.rangeCount || !body.contains(sel.anchorNode)) { nb.hidden = true; return }
+          picked = t.replace(/\s+/g, ' ').slice(0, 300)
+          var r = sel.getRangeAt(0).getBoundingClientRect(), pr = pane.getBoundingClientRect()
+          nb.style.left = Math.max(8, Math.min(pr.width - 150, r.left - pr.left + r.width / 2 - 70)) + 'px'
+          nb.style.top = Math.max(8, r.top - pr.top - 44) + 'px'; nb.hidden = false
+        }, 10)
+      }
+      body.addEventListener('mouseup', seen); body.addEventListener('touchend', seen); body.addEventListener('scroll', function () { nb.hidden = true }, true)
+      nb.addEventListener('mousedown', function (e) { e.preventDefault() })
+      nb.onclick = function () {
+        var ta = $('#cmp-t'); nb.hidden = true; if (!ta) return
+        ta.value = '\u201C' + picked + '\u201D \u2192 ' + ta.value
+        ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length)
+        if (window.innerWidth < 900) ta.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        try { window.getSelection().removeAllRanges() } catch (e) {}
+      }
+    }
+    function load() {
     ;(share ? api('share-url', { version: x.id }) : api('url', { version: x.id })).then(function (d) {
       if (!d.url) throw new Error('no url')
       return fetch(d.url, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('fetch'); return dk === 'text' ? r.text() : r.arrayBuffer() })
@@ -377,16 +411,17 @@
       if (!pane.isConnected) return
       if (dk === 'pdf') {
         var u = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }))
-        pane.innerHTML = '<iframe title="' + esc(x.file_name) + '" src="' + u + (canDl ? '' : '#toolbar=0&navpanes=0') + '"></iframe>'
+        body.innerHTML = '<iframe title="' + esc(x.file_name) + '" src="' + u + (canDl ? '' : '#toolbar=0&navpanes=0') + '"></iframe>'
       } else if (dk === 'text') {
-        pane.innerHTML = '<pre class="docv-pre"></pre>'; pane.firstChild.textContent = String(data).slice(0, 400000)
+        body.innerHTML = '<pre class="docv-pre"></pre>'; body.firstChild.textContent = String(data).slice(0, 400000)
       } else {
         return docxParas(data).then(function (ps) {
           if (!ps.length) return fail()
-          pane.innerHTML = '<article class="docv-page">' + ps.map(function (p) { return p.h ? '<h3>' + esc(p.t) + '</h3>' : '<p>' + (esc(p.t) || '&nbsp;') + '</p>' }).join('') + '</article>'
+          body.innerHTML = '<article class="docv-page">' + ps.map(function (p) { return p.h ? '<h3>' + esc(p.t) + '</h3>' : '<p>' + (esc(p.t) || '&nbsp;') + '</p>' }).join('') + '</article>'
         })
       }
     }).catch(fail)
+    }
   }
   // .docx is a zip: find word/document.xml, inflate it in the browser (DecompressionStream) and read its paragraphs
   function docxParas(buf) {
