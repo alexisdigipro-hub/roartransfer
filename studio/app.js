@@ -966,8 +966,8 @@
         var fk = { audio: 0, video: 0, image: 0, file: 0, suno: 0 }; f.forEach(function (v) { fk[kindOf(v)]++ })
         extraTop = '<button class="finbar" id="fin-btn"><span class="fb-ic">' + ic('star') + '</span><span class="nm"><small>Delivery</small><b>Finals</b></span><span class="fb-k">' + ['audio', 'video', 'image', 'file'].filter(function (k) { return fk[k] }).map(function (k) { return '<span><i class="kdot k-' + k + '"></i>' + fk[k] + ' ' + KIND_PLURAL[k] + '</span>' }).join('') + '</span><span class="fb-size">' + f.length + ' file' + (f.length === 1 ? '' : 's') + ' · ' + size(f.reduce(function (a, v) { return a + Number(v.size || 0) }, 0)) + '</span><span class="fb-go">' + ic('next') + '</span></button>'
       }
-      ;(c.playlists || []).forEach(function (pl) { tiles += '<button class="tile glass" data-pl="' + pl.id + '"><span class="fi" style="background:linear-gradient(160deg,#c4b5fd,#6d28d9);color:#fff">' + ic('list') + '</span><span class="nm"><b>' + esc(pl.title) + '</b><span>Playlist · ' + (pl.items || []).length + ' file' + ((pl.items || []).length === 1 ? '' : 's') + '</span></span></button>' })
-      ;(c.folders || []).forEach(function (fd) { var n = c.tracks.filter(function (t) { return t.folder_id === fd.id }).length; tiles += '<button class="tile glass" data-fd="' + fd.id + '">' + (fd.photos ? '<span class="fi lib-fi">' + ic('heart') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span>') + '<span class="nm"><b>' + esc(fd.name) + '</b><span>' + (fd.photos ? 'Selection folder · ' + n + ' photo' + (n === 1 ? '' : 's') : n + ' file' + (n === 1 ? '' : 's')) + '</span></span></button>' })
+      if (false) (c.playlists || []).forEach(function (pl) { tiles += '<button class="tile glass" data-pl="' + pl.id + '"><span class="fi" style="background:linear-gradient(160deg,#c4b5fd,#6d28d9);color:#fff">' + ic('list') + '</span><span class="nm"><b>' + esc(pl.title) + '</b><span>Playlist · ' + (pl.items || []).length + ' file' + ((pl.items || []).length === 1 ? '' : 's') + '</span></span></button>' })
+      if (false) (c.folders || []).forEach(function (fd) { var n = c.tracks.filter(function (t) { return t.folder_id === fd.id }).length; tiles += '<button class="tile glass" data-fd="' + fd.id + '">' + (fd.photos ? '<span class="fi lib-fi">' + ic('heart') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span>') + '<span class="nm"><b>' + esc(fd.name) + '</b><span>' + (fd.photos ? 'Selection folder · ' + n + ' photo' + (n === 1 ? '' : 's') : n + ' file' + (n === 1 ? '' : 's')) + '</span></span></button>' })
       extra = extraTop + (tiles ? '<div class="tiles">' + tiles + '</div>' : '')
     }
     function row(t) {
@@ -988,7 +988,23 @@
     // List or icons, with a size slider as a Finder window (Alex, 2 Dec: "as icons and as a list, and bigger or smaller as in macOS")
     var fvMode = store.get('rs-fview') === 'icons' || ((sel || lib) && !store.get('rs-fview')) ? 'icons' : 'list', fvSize = function (m) { var n = parseInt(store.get('rs-fsize-' + m), 10); return n >= 0 && n <= 100 ? n : (m === 'icons' ? 30 : 17) }
     var fvVar = function (m, n) { return m === 'icons' ? '--fv-tile:' + Math.round(110 + n * 2.4) + 'px' : '--fv-th:' + Math.round(44 + n * 1.2) + 'px' }
-    var fvCtl = here.length ? '<div class="fview"><div class="lens-group vmode" id="fvm"><span class="lens"></span>' +
+    // folders, Selection folders and playlists stand in the same grid as the files, first, as cards of the same size
+    // (Alex, 3 Dec: "one grid, not one for folders and another for files; smarter, more 2026")
+    var holders = share || folder ? [] : (c.folders || []).map(function (fd) {
+      var ts = c.tracks.filter(function (t) { return t.folder_id === fd.id }), n = ts.length
+      return { id: fd.id, kind: fd.photos ? 'sel' : 'fold', name: fd.name, ts: ts, line: fd.photos ? 'Selection folder · ' + n + ' photo' + (n === 1 ? '' : 's') : 'Folder · ' + n + ' file' + (n === 1 ? '' : 's') }
+    }).concat((c.playlists || []).map(function (pl) {
+      var ts = (pl.items || []).map(function (id) { return c.tracks.filter(function (t) { return t.id === id })[0] }).filter(Boolean), n = (pl.items || []).length
+      return { id: pl.id, kind: 'pl', name: pl.title, ts: ts, line: 'Playlist · ' + n + ' file' + (n === 1 ? '' : 's') }
+    }))
+    var holderCard = function (h) {
+      var pics = h.ts.map(function (t) { var v = latest(t.id); return v && v.thumb }).filter(Boolean).slice(0, 3)
+      var sign = h.kind === 'sel' ? 'heart' : h.kind === 'pl' ? 'list' : 'folder'
+      var art = pics.length ? '<span class="hc-art n' + pics.length + '">' + pics.map(function (u) { return '<span class="hc-p" style="background-image:url(' + cssu(u) + ')"></span>' }).join('') + '</span>' : '<span class="hc-art n0"><span class="hc-p"></span></span>'
+      return '<div class="trk glass hold hc-' + h.kind + '" role="button" tabindex="0" ' + (h.kind === 'pl' ? 'data-pl' : 'data-fd') + '="' + h.id + '"><span class="th hc-th">' + art + '<span class="hc-sign">' + ic(sign) + '</span></span><div class="nm"><b>' + esc(h.name) + '</b><span>' + esc(h.line) + '</span></div><span class="hc-go">' + ic('next') + '</span></div>'
+    }
+    var holdersHtml = kindTab === 'all' && holders.length ? holders.map(holderCard).join('') : ''
+    var fvCtl = here.length || holders.length ? '<div class="fview"><div class="lens-group vmode" id="fvm"><span class="lens"></span>' +
       '<button data-m="list" aria-label="List" title="List"' + (fvMode === 'list' ? ' class="on"' : '') + '><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7 5.5h9M7 10h9M7 14.5h9"/><circle cx="3.6" cy="5.5" r=".9" fill="currentColor" stroke="none"/><circle cx="3.6" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="3.6" cy="14.5" r=".9" fill="currentColor" stroke="none"/></svg></button>' +
       '<button data-m="icons" aria-label="Icons" title="Icons"' + (fvMode === 'icons' ? ' class="on"' : '') + '><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="3" width="5.6" height="5.6" rx="1.4"/><rect x="11.4" y="3" width="5.6" height="5.6" rx="1.4"/><rect x="3" y="11.4" width="5.6" height="5.6" rx="1.4"/><rect x="11.4" y="11.4" width="5.6" height="5.6" rx="1.4"/></svg></button></div>' +
       '<label class="fv-size" title="Size"><svg viewBox="0 0 20 20" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="3"/></svg><input type="range" id="fvs" min="0" max="100" step="1" value="' + fvSize(fvMode) + '" aria-label="Size"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3.5"/></svg></label></div>' : ''
@@ -997,7 +1013,7 @@
     var sendBar = sel ? '<div class="selbar glass" id="selbar"><span><b>' + mine + '</b> photo' + (mine === 1 ? '' : 's') + ' chosen</span><button class="btn main" id="sel-send"' + (mine ? '' : ' disabled') + '>' + ic('check') + ' Send my selection</button></div>' : ''
     view.innerHTML = brandBanner() + '<div class="head">' + head + '<div class="tools">' + tools + '</div></div>' + extra + hello + (lib && edit ? '<div id="lib-sels"></div>' : '') +
       '<div class="fv-row">' + (kinds.length > 1 ? '<div class="lens-group ktabs" id="ktabs"><span class="lens"></span><button data-k="all"' + (kindTab === 'all' ? ' class="on"' : '') + '>All <small>' + here.length + '</small></button>' + kinds.map(function (k) { return '<button data-k="' + k + '"' + (kindTab === k ? ' class="on"' : '') + '><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + ' <small>' + counts[k] + '</small></button>' }).join('') + '</div>' : '<span></span>') + fvCtl + '</div>' +
-      pickBar + '<div class="tracks fv-' + fvMode + '" id="tracks" style="' + fvVar(fvMode, fvSize(fvMode)) + '">' + (function () {
+      pickBar + '<div class="tracks fv-' + fvMode + '" id="tracks" style="' + fvVar(fvMode, fvSize(fvMode)) + '">' + holdersHtml + (function () {
         // in All, the files go in groups by kind, each under its own line
         var order = kindTab === 'all' && kinds.length > 1 ? kinds : [null]
         return order.map(function (k) {
@@ -1005,7 +1021,7 @@
           return (k ? '<div class="kgroup"><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + '<span>' + list.length + '</span></div>' : '') + list.map(row).join('')
         }).join('')
       })() + '</div>' +
-      (edit && !share ? '<label class="drop" id="drop"><input type="file" id="files" multiple hidden><span class="ico" style="width:50px;height:50px">' + ic('up') + '</span><b>' + (here.length ? 'Drop more files here' : folder ? 'Drop files into this folder' : 'Drop your first files here') + '</b><span>Audio, video, pictures, MIDI or any other file, up to 20 GB each. Each file gets its own page, with versions and notes.</span></label><div class="ups" id="ups"></div>'
+      (edit && !share ? '<label class="drop' + (here.length || holders.length ? ' slim' : '') + '" id="drop"><input type="file" id="files" multiple hidden><span class="ico" style="width:50px;height:50px">' + ic('up') + '</span><b>' + (here.length ? 'Drop more files here' : folder ? 'Drop files into this folder' : 'Drop your first files here') + '</b><span>Audio, video, pictures, MIDI or any other file, up to 20 GB each. Each file gets its own page, with versions and notes.</span></label><div class="ups" id="ups"></div>'
         : (!here.length ? '<div class="empty glass"><h2>Nothing here yet</h2><p>When someone uploads a file it shows up here.</p></div>' : '')) + sendBar
     document.body.classList.toggle('has-selbar', sel)
     if (sel) {
@@ -1031,7 +1047,7 @@
       fvs.onchange = function () { store.set('rs-fsize-' + fvMode, String(fvs.value)) }
     }
     $$('canvas[data-wave]').forEach(function (cv) { var v = c.versions.filter(function (x) { return x.id === cv.dataset.wave })[0]; drawMini(cv, v && v.peaks) })
-    $$('.trk').forEach(function (r) { r.onclick = function (e) { if (e.target.closest('[data-play]') || r.dataset.lp) return; go('#t/' + r.dataset.t) } })
+    $$('.trk[data-t]').forEach(function (r) { r.onclick = function (e) { if (e.target.closest('[data-play]') || r.dataset.lp) return; go('#t/' + r.dataset.t) } })
     if (!share && edit) $$('.trk[data-t]').forEach(function (r) {
       var open = function (x, y) { fileCtx(c, r.dataset.t, x, y) }
       r.oncontextmenu = function (e) { e.preventDefault(); open(e.clientX, e.clientY) }
