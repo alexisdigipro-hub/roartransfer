@@ -326,6 +326,9 @@
     })
   }
   function load(v, keepTime, autoplay) {
+    // what is playing keeps playing while you look at other files, photos and pages (Alex, 3 Dec): another file's page
+    // takes the player only when its own play is pressed
+    if (!autoplay && !keepTime && !audio.paused && cur.version && cur.version.track_id !== v.track_id) return Promise.resolve()
     var t = keepTime ? audio.currentTime : 0, was = !audio.paused
     var el = kindOf(v) === 'video' ? vidEl : audEl
     if (el !== audio) { audio.pause(); audio = el; cur.url = '' }
@@ -3325,7 +3328,7 @@
   function preview(v) {
     if (!v) return
     var k = kindOf(v)
-    audio.pause()
+    if (k === 'audio' || k === 'video') audio.pause()
     var m = modal('<div class="pv2" id="pv"><div class="spin"></div></div><div class="pv2-bar"><button class="btn sm main" id="pv-dl">' + ic('down') + ' Download</button><button class="ico sm" data-x aria-label="Close">' + ic('x') + '</button></div>')
     var card = $('.sheet-card', m); card.classList.add('lightbox', 'lb-' + k)
     $('#pv-dl', m).onclick = function () { download(v) }
@@ -3396,7 +3399,7 @@
           '<span class="racts">' + (share && share.data.can.download ? '<button class="ico sm" data-dl="' + t.id + '" aria-label="Download">' + ic('down') + '</button>' : '') + (edit ? '<button class="ico sm" data-up="' + i + '" aria-label="Move up">' + ic('up2') + '</button><button class="ico sm" data-dn="' + i + '" aria-label="Move down">' + ic('dn2') + '</button><button class="ico sm danger" data-rm="' + i + '" aria-label="Take out">' + ic('x') + '</button>' : '') + '</span></div>'
       }).join('') : '<div class="empty glass"><span class="ico" style="width:64px;height:64px">' + ic('list') + '</span><h2>An empty playlist</h2><p>' + (edit ? 'Press Add files and pick songs or videos from this project, in the order you want them played.' : 'Nothing here yet.') + '</p></div>') + '</div>'
     var save = function () { return sb.from('roarstudio_playlists').update({ items: pl.items }).eq('id', pl.id).then(function (r) { if (r.error) toast(r.error.message); drawPlaylist(c, pl) }) }
-    if ($('#back')) $('#back').onclick = function () { audio.pause(); go('#p/' + c.project.id) }
+    if ($('#back')) $('#back').onclick = function () { go('#p/' + c.project.id) }
     function playAt(i) {
       if (i < 0 || i >= items.length) { at = -1; paint(); return }
       if (!playable(items[i])) return playAt(i + 1)
