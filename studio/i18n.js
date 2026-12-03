@@ -54,6 +54,15 @@
     'Audio, video or pictures, up to 20 GB each. Each file gets its own page, with versions and notes.': 'Ήχος, βίντεο ή φωτογραφίες, έως 20 GB το καθένα. Κάθε αρχείο έχει τη δική του σελίδα, με εκδοχές και σημειώσεις.',
     'Drop more files here': 'Ρίξε κι άλλα αρχεία εδώ', 'Drop files here': 'Ρίξε αρχεία εδώ', 'Reading the sound…': 'Διαβάζω τον ήχο…', 'Starting…': 'Ξεκινάει…', 'Uploading…': 'Ανεβαίνει…', 'Finishing…': 'Ολοκληρώνεται…', 'Done': 'Έτοιμο',
     // Photo library (2 Dec)
+    'Selection folder': 'Φάκελος επιλογής', 'Photos your client chooses from': 'Φωτογραφίες για να διαλέξει ο πελάτης', 'New selection folder': 'Νέος φάκελος επιλογής', 'Add photos': 'Πρόσθεσε φωτογραφίες', 'Settings': 'Ρυθμίσεις',
+    'Selection settings': 'Ρυθμίσεις επιλογής', 'Over every photo your client sees': 'Πάνω σε κάθε φωτογραφία που βλέπει ο πελάτης', 'Opacity': 'Διαφάνεια', 'Downloads': 'Κατέβασμα',
+    'Your client can save the photos (with the watermark on them when it is on)': 'Ο πελάτης μπορεί να κατεβάσει τις φωτογραφίες (με το υδατογράφημα πάνω τους, όταν είναι ανοιχτό)',
+    'Download PIN (optional, 4 digits)': 'PIN για κατέβασμα (προαιρετικό, 4 ψηφία)', 'How many photos may be chosen': 'Πόσες φωτογραφίες μπορεί να διαλέξει', '(empty: no limit)': '(κενό: χωρίς όριο)',
+    'Ask for name and email': 'Ζήτα όνομα και email', 'Before your client sees the photos': 'Πριν δει ο πελάτης τις φωτογραφίες', 'Cover photo': 'Φωτογραφία εξωφύλλου',
+    'Watermark on': 'Υδατογράφημα ανοιχτό', 'No watermark': 'Χωρίς υδατογράφημα', 'Downloads on': 'Κατέβασμα ανοιχτό', 'No downloads': 'Χωρίς κατέβασμα', 'Asks for email': 'Ζητάει email',
+    'My picks': 'Οι επιλογές μου', 'View the photos': 'Δες τις φωτογραφίες', 'See the photos': 'Δες τις φωτογραφίες', 'No picks yet': 'Καμία επιλογή ακόμα', 'No photos yet': 'Καμία φωτογραφία ακόμα',
+    'Not picked yet': 'Δεν έχει επιλεγεί ακόμα', 'Download PIN': 'PIN για κατέβασμα', 'The photographer gave you a PIN for downloads': 'Ο φωτογράφος σού έδωσε PIN για το κατέβασμα', 'The PIN is 4 digits': 'Το PIN έχει 4 ψηφία',
+    'Press Add photos. They go up small, ready for your client.': 'Πάτα Πρόσθεσε φωτογραφίες. Ανεβαίνουν μικρές, έτοιμες για τον πελάτη.',
     'Watermark': 'Υδατογράφημα', 'Watermark saved': 'Το υδατογράφημα αποθηκεύτηκε', 'Watermark removed': 'Το υδατογράφημα αφαιρέθηκε', 'Text': 'Κείμενο',
     'It goes on the photos you add from now on. Photos already here keep what they had.': 'Μπαίνει στις φωτογραφίες που προσθέτεις από εδώ και πέρα. Όσες είναι ήδη εδώ μένουν όπως ήταν.',
     'Photo library': 'Φωτογραφίες για επιλογή', 'Send photos, the client ticks and comments': 'Στέλνεις φωτογραφίες, ο πελάτης τσεκάρει και σχολιάζει', 'New photo library': 'Νέα συλλογή φωτογραφιών', 'Send for selection': 'Αποστολή για επιλογή',
@@ -149,6 +158,10 @@
   var plural = function (n, one, many) { return n + ' ' + (+n === 1 ? one : many) }
   var KW = { Audio: 'Ήχος', Video: 'Βίντεο', Picture: 'Φωτογραφία', Pictures: 'Φωτογραφίες' }
   var RULES = [
+    [/^Selection folder · (.+)$/, function (m, a) { return 'Φάκελος επιλογής · ' + a }],
+    [/^Up to (\d+) picks$/, function (m, n) { return 'Έως ' + n + ' επιλογές' }],
+    [/^(\d+) of (\d+) chosen$/, function (m, a, b) { return a + ' από ' + b + ' επιλεγμένες' }],
+    [/^You can choose up to (\d+) photos\. Take one out first\.$/, function (m, n) { return 'Μπορείς να διαλέξεις έως ' + n + ' φωτογραφίες. Βγάλε πρώτα μία.' }],
     [/^Photo library · (\d+) photos?$/, function (m, n) { return 'Φωτογραφίες για επιλογή · ' + n }],
     [/^(\d+) photos? chosen$/, function (m, n) { return n + ' επιλεγμένες' }],
     [/^(.+) chose (\d+) photos?$/, function (m, a, n) { return a + ': ' + n + ' φωτογραφίες' }],

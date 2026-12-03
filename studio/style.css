@@ -1980,3 +1980,58 @@ html.no-save #dl-btn, html.no-save [data-dl], html.no-save .dlbtn { display: non
 .head .tools .btn#lib-send, .head .tools .btn#lib-wm { width: auto; min-width: 0; padding: 0 16px; font-size: 14px; gap: 8px }
 .head .tools:has(#lib-wm) { flex-wrap: wrap; justify-content: center }
 .selnone svg { width: 20px; height: 20px; flex: none }
+
+/* Selection folder (Alex, 3 Dec, after Pixieset): a plain grid, a full-screen viewer with a swipe and a heart */
+.sg-flags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: -4px 0 14px }
+.sg-flags span { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--muted) }
+.sg-tabs { margin: 0 auto 14px; display: flex; width: max-content }
+.sg-tabs button svg { width: 13px; height: 13px; vertical-align: -2px }
+.sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 46%), 1fr)); gap: 10px; margin-bottom: 18px }
+.sg-t { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; cursor: zoom-in; background: rgba(255,255,255,.07) center/cover no-repeat; transition: transform .2s var(--ease, ease) }
+.sg-t:hover { transform: scale(1.015) }
+.sg-h { position: absolute; right: 8px; bottom: 8px; width: 38px; height: 38px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer; color: #fff; background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px) }
+.sg-h svg { width: 19px; height: 19px }
+.sg-h.on { color: #ff3b5c; background: rgba(255,255,255,.92) }
+.sg-h.on svg, .sgv-heart.on svg { fill: currentColor }
+.sg-n { position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; font-size: 12.5px; font-weight: 600 }
+.sg-n svg { width: 13px; height: 13px; fill: #ff3b5c; color: #ff3b5c }
+.sg-wm { position: absolute; inset: 0; background-repeat: repeat; background-size: 300px 170px; pointer-events: none }
+.sg-t .sg-wm { background-size: 190px 108px }
+.sg-wmc { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-24deg); color: #fff; font: 700 clamp(18px, 5vw, 46px) Helvetica, Arial, sans-serif; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 6px rgba(0,0,0,.35) }
+.sg-empty { text-align: center }
+.sg-gate { max-width: 420px; margin: 40px auto; display: grid; gap: 14px; text-align: center; justify-items: center }
+.sg-gate .field { width: 100%; text-align: left }
+.sg-cover { position: relative; min-height: calc(100vh - 170px); min-height: calc(100dvh - 170px); border-radius: 26px; overflow: hidden; background: #111 center/cover no-repeat; display: grid; place-items: end center }
+.sg-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.72)) }
+.sg-cover-in { position: relative; z-index: 1; display: grid; gap: 8px; justify-items: center; text-align: center; padding: 30px 20px 40px; color: #fff }
+.sg-cover-in h1 { margin: 0; font-size: clamp(30px, 6vw, 58px) }
+.sg-cover-in small { letter-spacing: .14em; text-transform: uppercase; opacity: .8 }
+.sg-cover-in span { opacity: .82 }
+.sg-cover-in .btn { margin-top: 10px }
+.sg-range { width: 100% }
+.sg-pv { position: relative; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; background: linear-gradient(135deg, #5b4a3a, #a07c5a 50%, #2d3a4a) center/cover no-repeat }
+.sg-covers { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px }
+.sg-cv { flex: none; width: 60px; height: 60px; border-radius: 12px; border: 2px solid transparent; padding: 0; cursor: pointer; background: rgba(255,255,255,.1) center/cover no-repeat }
+.sg-cv.on { border-color: #fff }
+.sgv { position: fixed; inset: 0; z-index: 200; background: rgba(6,6,8,.97); display: grid; grid-template-rows: auto 1fr auto; touch-action: pan-y }
+body.sgv-open { overflow: hidden }
+.sgv-top { display: flex; align-items: center; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 16px 8px; color: #fff }
+.sgv-c { font-size: 13px; opacity: .7; min-width: 56px }
+.sgv-name { flex: 1; text-align: center; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.sgv-stage { display: grid; place-items: center; min-height: 0; padding: 0 12px }
+.sgv-pic { position: relative; max-width: 100%; max-height: 100%; display: grid }
+.sgv-pic img { max-width: min(100%, 1600px); max-height: calc(100vh - 170px); max-height: calc(100dvh - 170px); object-fit: contain; display: block; border-radius: 6px }
+.sgv-prev, .sgv-next { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2 }
+.sgv-prev { left: 14px } .sgv-next { right: 14px }
+.sgv-foot { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 10px 16px max(16px, env(safe-area-inset-bottom)); color: #fff }
+.sgv-heart { width: 62px; height: 62px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer; color: #fff; background: rgba(255,255,255,.12); transition: transform .15s }
+.sgv-heart:active { transform: scale(.9) }
+.sgv-heart svg { width: 28px; height: 28px }
+.sgv-heart.on { color: #ff3b5c; background: #fff }
+.sgv-by { display: flex; align-items: center; gap: 6px; font-size: 13.5px }
+.sgv-by svg { width: 15px; height: 15px; fill: #ff3b5c; color: #ff3b5c }
+@media (max-width: 640px) { .sgv-prev, .sgv-next { display: none } .sg-grid { gap: 6px } .sg-t { border-radius: 12px } .sg-cover { border-radius: 20px } }
+html.sg-shield .sg-t, html.sg-shield .sgv-pic, html.sg-shield .sg-cover { filter: brightness(0) !important }
+html.no-save .sg-t, html.no-save .sgv-pic, html.no-save .sg-cover { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
+/* the viewer sits over the page and the bar at the foot, under windows (a PIN) and notices */
+.sgv { z-index: 75; background: #060608 }
