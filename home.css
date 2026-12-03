@@ -1359,3 +1359,10 @@ html { scrollbar-gutter: stable; }
   --lq-shadow: 0 30px 70px -20px rgba(0,0,0,.55);
   --lq-small: 0 16px 36px -20px rgba(0,0,0,.5) }
 .card, .brp-card, .card.wide.is-drive .dv-side, .card.wide.is-drive .dv-main, html.glassed .card, html.glassed .card.wide.is-drive .dv-side, html.glassed .card.wide.is-drive .dv-main { -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%) }
+
+/* Clean rounded corners on iPhone (Alex, 3 Dec: "the frames' edges break, a black line"): Safari does not round a backdrop
+   blur that sits on the card itself, so the glass is drawn on a layer behind the card, masked to its own curve; the
+   shadow stays on the card */
+html body .card:not(.is-drive), html body .brp-card { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 0 !important; position: relative; isolation: isolate }
+html body .card:not(.is-drive)::before, html body .brp-card::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--lq-gloss), var(--lq-fill); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000); overflow: hidden }
+html.glassed body .card:not(.is-drive)::before { background: var(--lq-gloss), linear-gradient(170deg, rgba(43,48,56,var(--card-a1)), rgba(20,22,26,var(--card-a2))) }

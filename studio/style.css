@@ -2153,3 +2153,9 @@ html[data-look="rt"]:not([data-theme="light"]) .glass { -webkit-backdrop-filter:
 .wave { overflow: visible }
 .wave canvas { left: 14px; right: 14px; width: auto }
 .wave .pins { left: 14px; right: 14px }
+/* the frame's glass masked to its own curve so Safari rounds it (Alex, 3 Dec); its shadow on a second layer */
+html.rt-in #view:not(:has(> .set2))::before { -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000); box-shadow: none }
+@media (min-width: 761px) { html.rt-in #view:not(:has(> .set2))::after { content: '' !important; position: absolute; inset: 0; z-index: -2; pointer-events: none; border-radius: 26px; box-shadow: var(--lq-shadow); background: none; transform: none; animation: none !important; width: auto; height: auto; top: 0; left: 0 } }
+html.rt-in #view:has(> .set2) { position: relative; background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
+html.rt-in #view:has(> .set2)::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: 30px; background: var(--lq-gloss), var(--lq-fill); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000) }
+html.rt-in #view:has(> .set2)::after { content: '' !important; position: absolute; inset: 0; z-index: -2; pointer-events: none; border-radius: 30px; box-shadow: var(--lq-shadow); animation: none !important; transform: none }
