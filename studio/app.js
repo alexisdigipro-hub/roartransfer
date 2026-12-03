@@ -952,7 +952,7 @@
       ? '<button class="ico" id="fback" aria-label="Back to ' + esc(pr.title) + '">' + ic('back') + '</button>' + (lib ? '<span class="fi lib-fi">' + ic('image') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span>') + '<div style="min-width:0"><h1>' + esc(folder.name) + '</h1><div class="sub">' + (lib ? 'Photo library · ' : '') + esc(pr.title) + ' · ' + here.length + (lib ? ' photo' : ' file') + (here.length === 1 ? '' : 's') + '</div></div>'
       : (share ? '' : BACK_HOME) + '<button class="pcover' + (edit && !share ? ' edit' : '') + '" id="pcover" style="' + coverAttr(pr) + '" aria-label="' + (edit && !share ? 'Change the cover' : esc(pr.title)) + '">' + (edit && !share ? '<i>' + ic('image') + '</i>' : '') + '</button><div style="min-width:0"><h1>' + esc(pr.title) + '</h1><div class="sub">' + esc(pr.artist || '') + (pr.artist ? ' · ' : '') + c.tracks.length + ' file' + (c.tracks.length === 1 ? '' : 's') + (share ? (share.data.project.owner_name ? ' · shared by ' + esc(share.data.project.owner_name) : '') : '') + '</div></div>'
     var tools = share ? '' : (edit ? '<button class="btn main" id="new-btn">' + ic('plus') + ' New</button>' : '') +
-      (edit && lib ? '<button class="btn" id="lib-send" title="Send for selection" aria-label="Send for selection">' + ic('share') + ' Send for selection</button>' : '') +
+      (edit && lib ? '<button class="btn" id="lib-send" title="Send for selection" aria-label="Send for selection">' + ic('share') + ' Send for selection</button><button class="btn" id="lib-wm" title="Watermark" aria-label="Watermark">' + ic('pen') + ' Watermark</button>' : '') +
       (edit && !folder ? '<button class="btn" id="sh-btn" aria-label="Share">' + ic('share') + ' Share</button>' : '') +
       (!folder ? '<button class="btn" id="pp-btn" aria-label="People">' + ic('people') + ' People</button>' : '') +
       (edit && !folder ? '<button class="ico" id="st-btn" aria-label="Stats" title="Stats: who opened, played and downloaded' + (me && me.pro ? '' : ' (Pro)') + '">' + ic('chart') + '</button>' : '') +
@@ -1060,6 +1060,7 @@
       if ($('#st-btn')) $('#st-btn').onclick = function () { statsBox(c) }
       if ($('#sh-btn')) $('#sh-btn').onclick = function () { shareBox(c, null) }
       if ($('#lib-send')) $('#lib-send').onclick = function () { shareBox(c, null, false, null, folder) }
+      if ($('#lib-wm')) $('#lib-wm').onclick = function () { wmBox(folder) }
       if ($('#new-btn')) $('#new-btn').onclick = function () { newBox(c, folder) }
       if ($('#pm-btn')) $('#pm-btn').onclick = function () { folder ? folderMenu(c, folder) : projectMenu(c) }
       if ($('#pcover') && edit) $('#pcover').onclick = function () { coverBox(c) }
@@ -1090,6 +1091,30 @@
         }).catch(function () { go1.disabled = false; toast('No connection. Try again.') })
       }
       if (!named) { $('#ss-n', m).addEventListener('change', function () { var v = this.value.trim(); if (v) store.set('rs-guest', v.slice(0, 60)) }) }
+    })
+  }
+  function wmBox(folder) {
+    modal('<div class="spread"><h2>Watermark</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="wmf" style="display:grid;gap:14px">' +
+      '<p class="muted" style="margin:0">Written into every photo you add to this library, large in the middle and small across the whole photo. Photos go up small (' + PROOF_PX + ' px), so the original never leaves your computer.</p>' +
+      '<div class="field"><label for="wm-t">Text</label><input class="in" id="wm-t" maxlength="80" placeholder="For example: © Nina Films · PROOF" value="' + esc(folder.watermark || '') + '"></div>' +
+      '<canvas id="wm-pv" class="wm-pv" width="640" height="420"></canvas>' +
+      '<p class="muted" style="margin:0;font-size:12.5px">It goes on the photos you add from now on. Photos already here keep what they had.</p>' +
+      '<div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Save</button></div></form>', function (m) {
+      var cv = $('#wm-pv', m), g = cv.getContext('2d')
+      var paint = function () {
+        var gr = g.createLinearGradient(0, 0, 640, 420); gr.addColorStop(0, '#5b4a3a'); gr.addColorStop(.5, '#a07c5a'); gr.addColorStop(1, '#2d3a4a')
+        g.fillStyle = gr; g.fillRect(0, 0, 640, 420)
+        var t = $('#wm-t', m).value.trim(); if (t) stampWm(g, 640, 420, t)
+      }
+      paint(); $('#wm-t', m).oninput = paint
+      $('#wmf', m).onsubmit = function (e) {
+        e.preventDefault()
+        var t = $('#wm-t', m).value.trim().slice(0, 80) || null
+        sb.from('roarstudio_folders').update({ watermark: t }).eq('id', folder.id).then(function (r) {
+          if (r.error) { toast(r.error.message); return }
+          folder.watermark = t; close(); toast(t ? 'Watermark saved' : 'Watermark removed')
+        })
+      }
     })
   }
   function libSelections(folder, here) {
@@ -1230,6 +1255,16 @@
   function startUploads(files, opt) {
     files = files.filter(Boolean)
     if (!files.length) return
+    var libF = opt.folder && !opt.proofed && ctx && (ctx.folders || []).filter(function (f) { return f.id === opt.folder && f.photos })[0]
+    if (libF) {
+      toast('Making ' + files.length + ' proof' + (files.length === 1 ? '' : 's') + '…')
+      Promise.all(files.map(function (f) { return proofOf(f, libF.watermark || '').catch(function () { return null }) })).then(function (out) {
+        var bad = files.filter(function (f, i) { return !out[i] }).map(function (f) { return f.name })
+        if (bad.length) toast('Not added (only photos, as JPEG, PNG, WebP or HEIC on a Mac): ' + bad.slice(0, 3).join(', ') + (bad.length > 3 ? '…' : ''))
+        startUploads(out.filter(Boolean), Object.assign({}, opt, { proofed: true }))
+      })
+      return
+    }
     if (!(me && me.prefs && me.prefs.upload_naming)) { files.forEach(function (f) { uploadFile(f, opt) }); return }
     var ver = !!opt.track, unUrls = [], unFree = function () { setTimeout(function () { unUrls.forEach(function (u) { try { URL.revokeObjectURL(u) } catch (x) {} }); unUrls = [] }, 500) }
     modal('<div class="spread"><h2>' + (ver ? 'Name this version' : 'Name ' + (files.length === 1 ? 'the file' : 'the files')) + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="un" style="display:grid;gap:12px">' +
@@ -1252,6 +1287,41 @@
         files.forEach(function (f, i) { uploadFile(f, Object.assign({}, opt, ver ? { label: vals[i] } : { title: vals[i] || null })) })
       }
     })
+  }
+  // Photo library (Alex, 3 Dec: "low resolution, a watermark on all, no way to take them"): each photo is drawn small
+  // (1600 px on its long side, JPEG) with the library's watermark written into the picture itself, here in the browser;
+  // only that copy goes up, so the original never reaches the link, and a screenshot carries the watermark too
+  var PROOF_PX = 1600
+  function proofOf(file, wm) {
+    return new Promise(function (ok, no) {
+      if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|heic|heif|gif|bmp|avif)$/i.test(file.name)) return no(new Error('not a photo'))
+      var u = URL.createObjectURL(file), img = new Image()
+      img.onerror = function () { URL.revokeObjectURL(u); no(new Error('cannot read')) }
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight, s1 = Math.min(1, PROOF_PX / Math.max(w, h))
+        var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * s1)); c.height = Math.max(1, Math.round(h * s1))
+        var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u)
+        if (wm) stampWm(g, c.width, c.height, wm)
+        c.toBlob(function (b) {
+          if (!b) return no(new Error('cannot write'))
+          ok(new File([b], file.name.replace(/\.[a-z0-9]{2,5}$/i, '') + '.jpg', { type: 'image/jpeg', lastModified: Date.now() }))
+        }, 'image/jpeg', 0.82)
+      }
+      img.src = u
+    })
+  }
+  // the watermark: the text large in the middle and smaller across the whole photo, on a slant, white with a soft shadow
+  function stampWm(g, W, H, text) {
+    var big = Math.max(18, Math.round(Math.min(W, H) * 0.075)), small = Math.max(12, Math.round(big * 0.42))
+    g.save(); g.translate(W / 2, H / 2); g.rotate(-Math.PI / 7.5)
+    g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = Math.round(small / 3)
+    g.font = '600 ' + small + 'px Helvetica, Arial, sans-serif'; g.fillStyle = 'rgba(255,255,255,.28)'
+    var tw = g.measureText(text).width + small * 4, step = small * 4.2, R = Math.hypot(W, H)
+    for (var y = -R / 2, row = 0; y < R / 2; y += step, row++) for (var x = -R / 2 + (row % 2 ? tw / 2 : 0); x < R / 2; x += tw) g.fillText(text, x, y)
+    g.font = '700 ' + big + 'px Helvetica, Arial, sans-serif'; g.fillStyle = 'rgba(255,255,255,.55)'
+    g.fillText(text, 0, 0)
+    g.restore()
   }
   // what the page reads from a file before it goes up: sound (waveform, loudness), a picture's or a video's size and a small JPEG
   function analyseAny(file) {
@@ -3503,7 +3573,7 @@
       '<div class="row end"><button class="btn main" id="s-go">Make the link</button></div><div id="s-old"></div>', function (m) {
       var st = c.studio || {}
       if (!finals && !pl) { $('#s-c', m).setAttribute('aria-pressed', st.link_comment !== false); $('#s-a', m).setAttribute('aria-pressed', st.link_approve !== false); $('#s-d', m).setAttribute('aria-pressed', !!st.link_download) }
-      if (lib) { $('#s-a', m).closest('.opt').hidden = true; $('#s-c', m).setAttribute('aria-pressed', 'true'); $('#s-c', m).closest('.opt').querySelector('small').textContent = 'They can leave a note on a photo'; $('#s-d', m).setAttribute('aria-pressed', 'false'); $('h2', m).textContent = 'Send “' + lib.name + '” for selection'; $('p.muted', m).textContent = 'Your client opens the link, ticks the photos they want, writes notes and sends you the selection. No account needed. You get it here and by email.' }
+      if (lib) { $('#s-a', m).closest('.opt').hidden = true; $('#s-d', m).closest('.opt').hidden = true; $('#s-c', m).setAttribute('aria-pressed', 'true'); $('#s-c', m).closest('.opt').querySelector('small').textContent = 'They can leave a note on a photo'; $('#s-d', m).setAttribute('aria-pressed', 'false'); $('h2', m).textContent = 'Send “' + lib.name + '” for selection'; $('p.muted', m).textContent = 'Your client opens the link, ticks the photos they want, writes notes and sends you the selection. No account needed. You get it here and by email.' }
       if (pl) { $('#s-c', m).closest('.opt').hidden = true; $('#s-a', m).closest('.opt').hidden = true; $('#s-d', m).setAttribute('aria-pressed', !!st.link_download); $('h2', m).textContent = 'Share “' + pl.title + '”'; $('p.muted', m).textContent = 'Anyone with the link can play the playlist in order, without an account.' }
       $$('.sw', m).forEach(function (s) { s.onclick = function () { s.setAttribute('aria-pressed', s.getAttribute('aria-pressed') !== 'true') } })
       var eg = $('#s-e', m); setTimeout(function () { lens(eg) }, 30)
@@ -3511,7 +3581,7 @@
       var on = function (id) { return $(id, m).getAttribute('aria-pressed') === 'true' }
       $('#s-go', m).onclick = function () {
         this.disabled = true
-        api('share-create', { project: c.project.id, kind: finals ? 'finals' : pl ? 'playlist' : lib ? 'select' : 'review', playlist: pl ? pl.id : null, folder: lib ? lib.id : null, track: track ? track.id : null, comment: on('#s-c'), approve: on('#s-a'), download: on('#s-d'), days: Number($('button.on', eg).dataset.d), password: $('#s-p', m).value }).then(function (d) {
+        api('share-create', { project: c.project.id, kind: finals ? 'finals' : pl ? 'playlist' : lib ? 'select' : 'review', playlist: pl ? pl.id : null, folder: lib ? lib.id : null, track: track ? track.id : null, comment: on('#s-c'), approve: lib ? false : on('#s-a'), download: lib ? false : on('#s-d'), days: Number($('button.on', eg).dataset.d), password: $('#s-p', m).value }).then(function (d) {
           $('#s-go', m).disabled = false
           if (!d.token) { toast(d.error || 'Could not make the link'); return }
           $('#s-out', m).hidden = false; $('#s-link', m).value = base + '?s=' + d.token; $('#s-link', m).select(); oldLinks()
@@ -3558,6 +3628,11 @@
       return
     }
     if (share.data.kind === 'finals') return drawFinals(ctx)
+    if (share.data.kind === 'select' && !document.documentElement.classList.contains('no-save')) {
+      document.documentElement.classList.add('no-save')
+      var stop = function (e) { if (e.target.closest && e.target.closest('img, video, canvas, .th, .still, .pwrap, .selth')) e.preventDefault() }
+      document.addEventListener('contextmenu', stop, true); document.addEventListener('dragstart', stop, true)
+    }
     if (share.data.kind === 'select') { var rs = route(); if (rs.kind === 't') return renderTrack(rs.id); return drawProject(ctx) }
     if (share.data.kind === 'playlist') return drawPlaylist(ctx, { id: share.data.playlist && share.data.playlist.id, title: (share.data.playlist && share.data.playlist.title) || 'Playlist', items: ctx.tracks.map(function (t) { return t.id }) })
     var r = route()

@@ -1971,3 +1971,8 @@ html.rt-in #view:has(> .set2) .sd-box, html.rt-in #view:has(> .set2) .scard { ba
 .selth { width: 44px; height: 44px; border-radius: 10px; border: 0; padding: 0; cursor: pointer; background: rgba(255,255,255,.1) center/cover no-repeat }
 .selmore { align-self: center; color: var(--muted); font-size: 12.5px }
 @media (max-width: 640px) { .selrow { flex-direction: column; align-items: stretch } .selbar { padding-left: 16px } }
+
+/* Photo library: the watermark's preview, and photos on a selection link that are not saved by a long press or a drag */
+.wm-pv { width: 100%; height: auto; border-radius: 14px; display: block }
+html.no-save img, html.no-save video, html.no-save .th, html.no-save .still, html.no-save .pwrap { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none }
+html.no-save #dl-btn, html.no-save [data-dl], html.no-save .dlbtn { display: none !important }
