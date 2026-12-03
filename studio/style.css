@@ -2218,3 +2218,16 @@ html[data-look="rt"] .stage .dock .facts, .stage .dock .facts { background: none
 .stage .media .still { border-radius: var(--pr-in) }
 html[data-theme="light"] .stage .dock { background: rgba(255,255,255,.55); border-color: rgba(60,40,110,.1) }
 .stage .ups:empty { display: none }
+/* a document opens only when asked: Read slides it down (Alex, 3 Dec) */
+.docv { position: relative; margin-top: 0; display: grid; grid-template-rows: 0fr; min-height: 0; background: none; border-radius: var(--pr-in, 16px); overflow: hidden; opacity: 0; transition: grid-template-rows .45s cubic-bezier(.2, .8, .2, 1), opacity .3s, margin-top .45s }
+.docv.open { grid-template-rows: 1fr; opacity: 1; margin-top: 12px }
+.docv-in { min-height: 0; overflow: hidden }
+.docv-body { min-height: 160px; display: grid; background: rgba(0,0,0,.28); border-radius: var(--pr-in, 16px); overflow: hidden }
+.docv-docx .docv-body { background: #f4f2ee }
+.docv-note { position: absolute; z-index: 5; white-space: nowrap; box-shadow: 0 10px 26px rgba(0,0,0,.4) }
+.docv-note[hidden] { display: none }
+.docv-page ::selection, .docv-pre::selection, .docv-pre ::selection { background: rgba(229,48,42,.28) }
+@media (prefers-reduced-motion: reduce) { .docv { transition: none } }
+.fcardx .fc-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px }
+.media:has(> .docv) { background: rgba(0,0,0,.3) }
+.docv.open { margin-top: 0; padding: 0 12px 12px }
