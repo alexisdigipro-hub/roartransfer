@@ -1318,3 +1318,15 @@ html { scrollbar-gutter: stable; }
 .acc-out { width: 26px; height: 26px; flex: none; padding: 0; margin: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: inherit; background: rgba(255,255,255,.1); -webkit-appearance: none; appearance: none; }
 .acc-out:hover { background: rgba(255,255,255,.22); color: #fff; }
 .acc-out svg { width: 14px; height: 14px; display: block; }
+
+/* ===================== LIQUID GLASS (Alex, 3 Dec, version C of the sample https://claude.ai/artifact/Qi3DZs7mZCNrm5ADvXMnuL) =====================
+   No outline round any frame: deeper glass, a bright gloss in the top-left corner, a faint warm light at the bottom-right,
+   a soft red glow under the big frames and a slow shine that passes across them. The same on RoarTransfer and Studio. */
+:root { --lq-fill: linear-gradient(150deg, rgba(60,52,46,.55), rgba(16,14,13,.62));
+  --lq-gloss: radial-gradient(45% 60% at 0% 0%, rgba(255,255,255,.2), transparent 60%), radial-gradient(30% 40% at 100% 100%, rgba(255,140,110,.1), transparent 70%);
+  --lq-shadow: 0 40px 90px -30px rgba(0,0,0,.7), 0 0 60px -20px rgba(var(--acc-rgb, 229,48,42), .25);
+  --lq-small: 0 18px 40px -22px rgba(0,0,0,.6) }
+@keyframes lq-sweep { 0%, 100% { transform: translateX(0) rotate(18deg) } 50% { transform: translateX(260%) rotate(18deg) } }
+.card, .brp-card, .card.wide.is-drive .dv-side, .card.wide.is-drive .dv-main, html.glassed .card, html.glassed .card.wide.is-drive .dv-side, html.glassed .card.wide.is-drive .dv-main { background: var(--lq-gloss), var(--lq-fill); border-color: transparent; box-shadow: var(--lq-shadow); -webkit-backdrop-filter: blur(34px) saturate(180%); backdrop-filter: blur(34px) saturate(180%) }
+.card.wide.is-drive { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none }
+@media (max-width: 760px) { .card.wide.is-drive .dv-main { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none } }
