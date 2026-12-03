@@ -1366,3 +1366,10 @@ html { scrollbar-gutter: stable; }
 html body .card:not(.is-drive), html body .brp-card { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 0 !important; position: relative; isolation: isolate }
 html body .card:not(.is-drive)::before, html body .brp-card::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--lq-gloss), var(--lq-fill); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000); overflow: hidden }
 html.glassed body .card:not(.is-drive)::before { background: var(--lq-gloss), linear-gradient(170deg, rgba(43,48,56,var(--card-a1)), rgba(20,22,26,var(--card-a2))) }
+
+/* Clean edges everywhere (Alex, 3 Dec: "the corners of every window and box are broken, on the whole site").
+   Safari does not cut a box's own backdrop blur at its round corners: it showed as a straight bright line under rows,
+   cards and panels. The big frames already blur what is behind them (on a masked layer), so nothing inside them blurs
+   again; every box inside gets one even fine rim, and a soft shadow all round instead of one pulled in under it. */
+html[data-look="rt"] :is(#view, .card) *:not([class*="menu"]):not([class*="pop"]):not([class*="sheet"]):not([class*="modal"]):not(.dv-side):not(.dv-main) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
+html[data-look="rt"]:not([data-theme="light"]) :is(#view, .card) .glass:not(:is(.stage, .notes, .mstats, .extras, .scard)):not([class*="menu"]):not([class*="pop"]) { border: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 12px 34px -6px rgba(0,0,0,.28) !important; background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.045)) !important }

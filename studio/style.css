@@ -2231,3 +2231,15 @@ html[data-theme="light"] .stage .dock { background: rgba(255,255,255,.55); borde
 .fcardx .fc-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px }
 .media:has(> .docv) { background: rgba(0,0,0,.3) }
 .docv.open { margin-top: 0; padding: 0 12px 12px }
+
+/* Clean edges everywhere (Alex, 3 Dec: "the corners of every window and box are broken, on the whole site").
+   Safari does not cut a box's own backdrop blur at its round corners: it showed as a straight bright line under rows,
+   cards and panels. The big frames already blur what is behind them (on a masked layer), so nothing inside them blurs
+   again; every box inside gets one even fine rim, and a soft shadow all round instead of one pulled in under it. */
+html[data-look="rt"] :is(#view, .card) *:not([class*="menu"]):not([class*="pop"]):not([class*="sheet"]):not([class*="modal"]):not(.dv-side):not(.dv-main) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
+html[data-look="rt"]:not([data-theme="light"]) :is(#view, .card) .glass:not(:is(.stage, .notes, .mstats, .extras, .scard)):not([class*="menu"]):not([class*="pop"]) { border: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 12px 34px -6px rgba(0,0,0,.28) !important; background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.045)) !important }
+/* one Admin: RoarTransfer | Studio over Studio's admin page (Alex, 3 Dec) */
+.adm-jump { display: flex; justify-content: center; gap: 8px; margin: 0 auto 14px }
+.adm-jump .btn.on { background: rgba(255,255,255,.16) !important; color: #fff; cursor: default }
+/* a picture's row has one more piece (the heart): one more column, so its size no longer drops to a second line */
+@media (min-width: 721px) { #tracks.fv-list .trk.k-image { grid-template-columns: var(--fv-th, 64px) minmax(0, 1fr) minmax(0, 220px) auto auto auto } }
