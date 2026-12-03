@@ -1187,13 +1187,14 @@
     modal('<div class="spread"><h2>Create a new item</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="newgrid">' +
       '<button class="newcard glass" id="nb-f"><span>' + ic('file') + '</span><b>New file</b><small>Audio, video, a picture, MIDI or any file</small></button>' +
       '<button class="newcard glass" id="nb-s"><span>' + ic('music') + '</span><b>From Suno or Spotify</b><small>Paste a link: it plays here</small></button>' +
-      '<button class="newcard glass" id="nb-rt"><span>' + ic('file') + '</span><b>From RoarTransfer</b><small>Files you have on RoarTransfer, copied here</small></button>' +
+      // a Photo library takes photos only from the computer, so each one is made small with the watermark (Alex, 3 Dec)
+      (folder && folder.photos ? '' : '<button class="newcard glass" id="nb-rt"><span>' + ic('file') + '</span><b>From RoarTransfer</b><small>Files you have on RoarTransfer, copied here</small></button>') +
       (folder ? '' : '<button class="newcard glass" id="nb-p"><span>' + ic('list') + '</span><b>New playlist</b><small>Audio or video, in order</small></button>' +
       '<button class="newcard glass" id="nb-d"><span>' + ic('fplus') + '</span><b>New folder</b><small>Keep files together</small></button>' +
       '<button class="newcard glass nb-lib" id="nb-lib"><span>' + ic('image') + '</span><b>Photo library</b><small>Send photos, the client ticks and comments</small></button>') + '</div>', function (m) {
       $('#nb-f', m).onclick = function () { close(); $('#files').click() }
       $('#nb-s', m).onclick = function () { close(); addSuno(c.project.id, null, folder ? folder.id : null, function (d) { go('#t/' + d.track) }) }
-      $('#nb-rt', m).onclick = function () { fromTransfer(c.project.id, folder ? folder.id : null) }
+      if ($('#nb-rt', m)) $('#nb-rt', m).onclick = function () { fromTransfer(c.project.id, folder ? folder.id : null) }
       if ($('#nb-p', m)) $('#nb-p', m).onclick = function () { prompt1('New playlist', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_playlists').insert({ project_id: c.project.id, title: v, created_by: session.user.id }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#l/' + r.data.id) }) }) }
       // Photo library (Alex, 2 Dec): a folder for photos that goes to a client for selection
       if ($('#nb-lib', m)) $('#nb-lib', m).onclick = function () { prompt1('New photo library', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_folders').insert({ project_id: c.project.id, name: v, position: (c.folders || []).length, created_by: session.user.id, photos: true }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#d/' + r.data.id) }) }) }
