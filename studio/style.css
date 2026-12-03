@@ -2196,3 +2196,25 @@ html.rt-in #view .s3-main .set2.one, .s3-main .set2.one { max-width: none; width
 html.rt-in .s3-side .sd-box, html .s3-side .sd-box { background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
 html .s3-side .sd-box::before, html .s3-side .sd-box::after { display: none !important }
 html.rt-in #view .s3-main .set2.one .sg-cards, .s3-main .sg-cards { grid-template-columns: minmax(0, 1fr); max-width: 760px }
+
+/* One shape for every frame on a file's page and the settings (Alex, 3 Dec: "the corners all alike, no lines"):
+   frames 24px with a fine even rim and a soft shadow all round (the old shadow pulled in at the sides read as a dark line
+   under each frame, and the light line drawn across the top is gone); the glass on a masked layer so Safari keeps the corners;
+   everything inside a frame 16px */
+:root { --pr: 24px; --pr-in: 16px }
+html[data-look="rt"]:not([data-theme="light"]) :is(.stage, .notes, .mstats, .extras, .scard).glass { position: relative; isolation: isolate; border-radius: var(--pr) !important; background: none !important; border: 1px solid rgba(255,255,255,.13) !important; box-shadow: 0 24px 60px -10px rgba(0,0,0,.34) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
+html[data-look="rt"]:not([data-theme="light"]) :is(.stage, .notes, .mstats, .extras, .scard).glass::before { content: '' !important; display: block !important; position: absolute; inset: 0; left: 0; right: 0; top: 0; height: auto; z-index: -1; border-radius: inherit; pointer-events: none; background: radial-gradient(70% 55% at 22% 0%, rgba(255,255,255,.13), transparent 70%), linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.05) 45%, rgba(255,255,255,.03)) !important; -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000) }
+html[data-look="rt"]:not([data-theme="light"]) :is(.stage, .notes, .mstats, .extras, .scard).glass::after { display: none !important }
+.notes .compose { border-radius: 0 0 var(--pr) var(--pr) }
+.stage .wave, .stage .media, .stage .dock, .extras .ex-spec, .extras canvas, .extras .ex-grid > *, .hint { border-radius: var(--pr-in) !important }
+.hint { border-radius: var(--pr-in) !important }
+/* the picture's tools, its facts and the approval: one frame under the picture */
+.stage .dock { display: grid; gap: 0; padding: 4px 14px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09); min-width: 0 }
+.stage .dock > * { padding: 10px 0; margin: 0 !important; border: 0 !important; border-radius: 0 }
+.stage .dock > * + *:not([hidden]) { border-top: 1px solid rgba(255,255,255,.07) !important }
+.stage .dock > [hidden] { display: none !important }
+html[data-look="rt"] .stage .dock .facts, .stage .dock .facts { background: none !important; box-shadow: none !important; padding: 10px 2px; -webkit-backdrop-filter: none; backdrop-filter: none }
+.stage .dock .appr:empty { display: none }
+.stage .media .still { border-radius: var(--pr-in) }
+html[data-theme="light"] .stage .dock { background: rgba(255,255,255,.55); border-color: rgba(60,40,110,.1) }
+.stage .ups:empty { display: none }
