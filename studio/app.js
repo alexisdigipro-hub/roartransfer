@@ -22,7 +22,7 @@
     var t = 'dark'   // one look (Alex, 2 Dec: "no light and system, what we have is it"); the choice left Settings
     var light = t === 'light' || (t === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches)
     document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark')
-    var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = light ? '#ebe8f3' : '#0d0b14'
+    var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = light ? '#efece8' : '#121214'
   }
   wearTheme()
   // the picture behind everything (Alex, 7 Nov: new high-tech backgrounds, Nano Banana, at 25%), chosen in Settings, kept per device
@@ -324,6 +324,22 @@
       if (!d.url) throw new Error(d.error || 'no url')
       urlCache[v.id] = { url: d.url, until: Date.now() + 5 * 3600e3 }; return d.url
     })
+  }
+  // the site's colours (Alex, 3 Dec: "no purple anywhere; 60% one colour, 30% the second, 10% the accent"): the accent comes from
+  // the brand (--red-hi), the second colour is a warm light sand, the rest the graphite glass
+  function accCol(a) {
+    var h = (getComputedStyle(document.documentElement).getPropertyValue('--red-hi') || '').trim() || '#ff5a50', m = /^#?([0-9a-f]{6})$/i.exec(h)
+    if (a == null) return h
+    if (m) { var n = parseInt(m[1], 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')' }
+    var r = /rgba?\(([^)]+)\)/.exec(h); if (r) { var p = r[1].split(',').slice(0, 3).join(','); return 'rgba(' + p + ',' + a + ')' }
+    return h
+  }
+  // the spectrogram's colours: graphite, then sand, then the accent, then a hot white
+  function heatCol(v) {
+    var st = [[0, [22, 22, 25]], [.45, [120, 104, 90]], [.7, [229, 48, 42]], [1, [255, 236, 214]]], i = 1
+    while (i < st.length - 1 && v > st[i][0]) i++
+    var a = st[i - 1], b = st[i], t = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0])))
+    return 'rgb(' + a[1].map(function (c, k) { return Math.round(c + (b[1][k] - c) * t) }).join(',') + ')'
   }
   function load(v, keepTime, autoplay) {
     // what is playing keeps playing while you look at other files, photos and pages (Alex, 3 Dec): another file's page
@@ -1007,7 +1023,7 @@
     var head = sel
       ? '<span class="fi lib-fi">' + ic('image') + '</span><div style="min-width:0"><h1>' + esc((share.data.library && share.data.library.name) || 'Photo library') + '</h1><div class="sub">' + esc(pr.title) + ' · ' + here.length + ' photo' + (here.length === 1 ? '' : 's') + (share.data.project.owner_name ? ' · from ' + esc(share.data.project.owner_name) : '') + '</div></div>'
       : folder
-      ? '<button class="ico" id="fback" aria-label="Back to ' + esc(pr.title) + '">' + ic('back') + '</button>' + (lib ? '<span class="fi lib-fi">' + ic('image') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span>') + '<div style="min-width:0"><h1>' + esc(folder.name) + '</h1><div class="sub">' + (lib ? 'Photo library · ' : '') + esc(pr.title) + ' · ' + here.length + (lib ? ' photo' : ' file') + (here.length === 1 ? '' : 's') + '</div></div>'
+      ? '<button class="ico" id="fback" aria-label="Back to ' + esc(pr.title) + '">' + ic('back') + '</button>' + (lib ? '<span class="fi lib-fi">' + ic('image') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#f0e6da,#b9aa98);color:#2a211a">' + ic('folder') + '</span>') + '<div style="min-width:0"><h1>' + esc(folder.name) + '</h1><div class="sub">' + (lib ? 'Photo library · ' : '') + esc(pr.title) + ' · ' + here.length + (lib ? ' photo' : ' file') + (here.length === 1 ? '' : 's') + '</div></div>'
       : (share ? '' : BACK_HOME) + '<button class="pcover' + (edit && !share ? ' edit' : '') + '" id="pcover" style="' + coverAttr(pr) + '" aria-label="' + (edit && !share ? 'Change the cover' : esc(pr.title)) + '">' + (edit && !share ? '<i>' + ic('image') + '</i>' : '') + '</button><div style="min-width:0"><h1>' + esc(pr.title) + '</h1><div class="sub">' + esc(pr.artist || '') + (pr.artist ? ' · ' : '') + c.tracks.length + ' file' + (c.tracks.length === 1 ? '' : 's') + (share ? (share.data.project.owner_name ? ' · shared by ' + esc(share.data.project.owner_name) : '') : '') + '</div></div>'
     var tools = share ? '' : (edit ? '<button class="btn main" id="new-btn">' + ic('plus') + ' New</button>' : '') +
       (edit && lib ? '<button class="btn" id="lib-send" title="Send for selection" aria-label="Send for selection">' + ic('share') + ' Send for selection</button><button class="btn" id="lib-wm" title="Watermark" aria-label="Watermark">' + ic('pen') + ' Watermark</button>' : '') +
@@ -1023,8 +1039,8 @@
         var fk = { audio: 0, video: 0, image: 0, file: 0, suno: 0 }; f.forEach(function (v) { fk[kindOf(v)]++ })
         extraTop = '<button class="finbar" id="fin-btn"><span class="fb-ic">' + ic('star') + '</span><span class="nm"><small>Delivery</small><b>Finals</b></span><span class="fb-k">' + ['audio', 'video', 'image', 'file'].filter(function (k) { return fk[k] }).map(function (k) { return '<span><i class="kdot k-' + k + '"></i>' + fk[k] + ' ' + KIND_PLURAL[k] + '</span>' }).join('') + '</span><span class="fb-size">' + f.length + ' file' + (f.length === 1 ? '' : 's') + ' · ' + size(f.reduce(function (a, v) { return a + Number(v.size || 0) }, 0)) + '</span><span class="fb-go">' + ic('next') + '</span></button>'
       }
-      if (false) (c.playlists || []).forEach(function (pl) { tiles += '<button class="tile glass" data-pl="' + pl.id + '"><span class="fi" style="background:linear-gradient(160deg,#c4b5fd,#6d28d9);color:#fff">' + ic('list') + '</span><span class="nm"><b>' + esc(pl.title) + '</b><span>Playlist · ' + (pl.items || []).length + ' file' + ((pl.items || []).length === 1 ? '' : 's') + '</span></span></button>' })
-      if (false) (c.folders || []).forEach(function (fd) { var n = c.tracks.filter(function (t) { return t.folder_id === fd.id }).length; tiles += '<button class="tile glass" data-fd="' + fd.id + '">' + (fd.photos ? '<span class="fi lib-fi">' + ic('heart') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span>') + '<span class="nm"><b>' + esc(fd.name) + '</b><span>' + (fd.photos ? 'Selection folder · ' + n + ' photo' + (n === 1 ? '' : 's') : n + ' file' + (n === 1 ? '' : 's')) + '</span></span></button>' })
+      if (false) (c.playlists || []).forEach(function (pl) { tiles += '<button class="tile glass" data-pl="' + pl.id + '"><span class="fi" style="background:linear-gradient(160deg,#f0e6da,#b9aa98);color:#2a211a">' + ic('list') + '</span><span class="nm"><b>' + esc(pl.title) + '</b><span>Playlist · ' + (pl.items || []).length + ' file' + ((pl.items || []).length === 1 ? '' : 's') + '</span></span></button>' })
+      if (false) (c.folders || []).forEach(function (fd) { var n = c.tracks.filter(function (t) { return t.folder_id === fd.id }).length; tiles += '<button class="tile glass" data-fd="' + fd.id + '">' + (fd.photos ? '<span class="fi lib-fi">' + ic('heart') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#f0e6da,#b9aa98);color:#2a211a">' + ic('folder') + '</span>') + '<span class="nm"><b>' + esc(fd.name) + '</b><span>' + (fd.photos ? 'Selection folder · ' + n + ' photo' + (n === 1 ? '' : 's') : n + ' file' + (n === 1 ? '' : 's')) + '</span></span></button>' })
       extra = extraTop + (tiles ? '<div class="tiles">' + tiles + '</div>' : '')
     }
     function row(t) {
@@ -1473,7 +1489,7 @@
       var recent = st.ev.slice(0, 12)
       var kpi = function (n, l) { return '<div class="kpi glass"><b>' + n + '</b><span>' + l + '</span></div>' }
       box.innerHTML = '<div class="kpis sk">' + kpi(opens.length, 'Link opens') + kpi(plays, 'Plays') + kpi(people, 'People') + kpi(dls.length, 'Downloads') + '</div>' +
-        '<h3 class="sth3">Last 14 days</h3><div class="chart sch" role="img" aria-label="Opens and plays per day">' + days.map(function (x) { return '<div class="col" title="' + x.label + ': ' + x.o + ' opens, ' + x.p + ' plays"><i class="u" style="height:' + (x.o / top * 100) + '%"></i><i class="n" style="height:' + (x.p / top * 100) + '%"></i></div>' }).join('') + '</div><div class="klegend"><span><i style="background:#a78bfa"></i>Opens</span><span><i style="background:#22d3ee"></i>Plays</span></div>' +
+        '<h3 class="sth3">Last 14 days</h3><div class="chart sch" role="img" aria-label="Opens and plays per day">' + days.map(function (x) { return '<div class="col" title="' + x.label + ': ' + x.o + ' opens, ' + x.p + ' plays"><i class="u" style="height:' + (x.o / top * 100) + '%"></i><i class="n" style="height:' + (x.p / top * 100) + '%"></i></div>' }).join('') + '</div><div class="klegend"><span><i style="background:#ff8a80"></i>Opens</span><span><i style="background:#e9e2d8"></i>Plays</span></div>' +
         '<h3 class="sth3">Files</h3>' + (files.length ? files.map(function (k) { return '<div class="srow"><div><b>' + esc(k.t.title) + '</b><small>' + [k.plays + ' play' + (k.plays === 1 ? '' : 's'), k.views + ' view' + (k.views === 1 ? '' : 's'), k.people ? k.people + ' ' + (k.people === 1 ? 'person' : 'people') : '', k.avg != null ? k.avg + '% watched on average' : '', k.dl ? k.dl + ' download' + (k.dl === 1 ? '' : 's') : ''].filter(Boolean).join(' · ') + '</small></div></div>' }).join('') : '<p class="muted">Nothing yet. Share a link and it shows here.</p>') +
         '<h3 class="sth3">Latest visits</h3>' + (recent.length ? recent.map(function (e) { var who = e.actor_name || (c.people[e.actor] && c.people[e.actor].name) || 'Someone'; var what = e.kind === 'view' ? 'opened the project' : e.kind === 'stream' ? 'opened ' + (tt[e.track_id] || 'a file') : 'downloaded ' + (tt[e.track_id] || 'a file'); return '<div class="srow"><div><b>' + esc(who) + '</b><small>' + esc(what) + '</small></div><small class="muted">' + ago(e.created_at) + '</small></div>' }).join('') : '<p class="muted">No visits in the last 30 days.</p>')
     })
@@ -1950,12 +1966,12 @@
           for (var j = a; j < b && j < pk.length; j++) m = Math.max(m, pk[j] || 0)
         } else m = .04
         var bh = Math.max(2 * d, Math.min(1, m * amp) * h * .86), bx = i * 3 * d
-        g.fillStyle = bx < pos ? '#a78bfa' : hoverX >= 0 && bx < hoverX ? 'rgba(255,255,255,.55)' : 'rgba(214,220,228,.36)'
+        g.fillStyle = bx < pos ? accCol() : hoverX >= 0 && bx < hoverX ? 'rgba(255,255,255,.55)' : 'rgba(233,226,216,.36)'
         g.fillRect(bx, (h - bh) / 2, 2 * d, bh)
       }
       var band = function (a, b, col, edge) { var x1 = (a - zw.start) / sp * w, x2 = (b - zw.start) / sp * w; if (x2 < 0 || x1 > w) return; g.fillStyle = col; g.fillRect(Math.max(0, x1), 0, Math.min(w, x2) - Math.max(0, x1), h); if (edge) { g.fillStyle = edge; g.fillRect(x1, 0, d, h); g.fillRect(x2 - d, 0, d, h) } }
-      if (typeof topNotes === 'function') topNotes().forEach(function (c) { if (c.at_sec != null && c.end_sec != null) band(c.at_sec, c.end_sec, 'rgba(250,204,21,.09)') })
-      if (tview.range) { var ra = tview.range.a, rb = tview.range.b != null ? tview.range.b : t; band(Math.min(ra, rb), Math.max(ra, rb), 'rgba(250,204,21,.2)', 'rgba(250,204,21,.85)') }
+      if (typeof topNotes === 'function') topNotes().forEach(function (c) { if (c.at_sec != null && c.end_sec != null) band(c.at_sec, c.end_sec, accCol(.1)) })
+      if (tview.range) { var ra = tview.range.a, rb = tview.range.b != null ? tview.range.b : t; band(Math.min(ra, rb), Math.max(ra, rb), accCol(.2), accCol(.85)) }
       g.fillStyle = '#fff'; g.fillRect(pos - d, 0, 2 * d, h)
       // pins follow the zoom
       $$('#pins .pin').forEach(function (p) { var at = +p.dataset.at, l = (at - zw.start) / sp * 100; p.style.left = l + '%'; p.hidden = l < -1 || l > 101 })
@@ -2123,7 +2139,7 @@
     function vAr() { var x = curV(); return vidEl.videoWidth ? vidEl.videoWidth / vidEl.videoHeight : x && x.width && x.height ? x.width / x.height : 16 / 9 }
     function drawSketch(g, sk, r, k) {
       if (!Array.isArray(sk) || !sk.length) return
-      g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#facc15'; g.lineWidth = Math.max(2, r.w / 200) * (k || 1); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 4 * (k || 1)
+      g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#ff8a80'; g.lineWidth = Math.max(2, r.w / 200) * (k || 1); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 4 * (k || 1)
       sk.forEach(function (st) {
         if (!st || !Array.isArray(st.p) || !st.p.length) return // a drawing that is not one (written past the page) never stops the notes from showing
         var P = st.p.map(function (q) { return [r.x + q[0] * r.w, r.y + q[1] * r.h] }), a = P[0], z = P[P.length - 1]
@@ -2275,7 +2291,7 @@
       g.font = '600 ' + fs + 'px "JetBrains Mono", ui-monospace, Menlo, monospace'
       var tw = g.measureText(t).width, bw = tw + pad * 2, bh = fs + pad * 1.2, bx = pad, by = h - bh - pad
       g.fillStyle = 'rgba(10,8,16,.72)'; if (g.roundRect) { g.beginPath(); g.roundRect(bx, by, bw, bh, bh / 2.6); g.fill() } else g.fillRect(bx, by, bw, bh)
-      g.fillStyle = '#fcd34d'; g.textBaseline = 'middle'; g.fillText(t, bx + pad, by + bh / 2 + 1)
+      g.fillStyle = '#ffb1a8'; g.textBaseline = 'middle'; g.fillText(t, bx + pad, by + bh / 2 + 1)
       var atSec = Math.round(atNow * 1000) / 1000, gb = $('#grab'); if (gb) gb.disabled = true
       var fail = function (m) { toast(m || 'Could not save the still'); if (gb) gb.disabled = false }
       try {
@@ -2321,12 +2337,12 @@
         var mx = r.x + (r.w - mw) / 2, my = r.y + (r.h - mh) / 2
         g.fillStyle = 'rgba(0,0,0,.72)'
         g.fillRect(r.x, r.y, r.w, my - r.y); g.fillRect(r.x, my + mh, r.w, r.y + r.h - my - mh); g.fillRect(r.x, my, mx - r.x, mh); g.fillRect(mx + mw, my, r.x + r.w - mx - mw, mh)
-        g.strokeStyle = 'rgba(250,204,21,.7)'; g.lineWidth = 1; g.strokeRect(mx + .5, my + .5, mw - 1, mh - 1)
-        g.font = '600 11px ui-monospace, Menlo, monospace'; g.fillStyle = '#fcd34d'; g.fillText((MASKS.filter(function (m) { return m[0] === vs.mask })[0] || ['', ''])[1], mx + 8, my + 16)
+        g.strokeStyle = 'rgba(255,138,128,.7)'; g.lineWidth = 1; g.strokeRect(mx + .5, my + .5, mw - 1, mh - 1)
+        g.font = '600 11px ui-monospace, Menlo, monospace'; g.fillStyle = '#ffb1a8'; g.fillText((MASKS.filter(function (m) { return m[0] === vs.mask })[0] || ['', ''])[1], mx + 8, my + 16)
       }
       if (vs.safe) {
         g.setLineDash([5, 4]); g.lineWidth = 1
-        ;[[0.93, 'rgba(255,255,255,.55)'], [0.9, 'rgba(250,204,21,.65)']].forEach(function (q) { var w = r.w * q[0], h = r.h * q[0]; g.strokeStyle = q[1]; g.strokeRect(r.x + (r.w - w) / 2, r.y + (r.h - h) / 2, w, h) })
+        ;[[0.93, 'rgba(255,255,255,.55)'], [0.9, 'rgba(255,138,128,.65)']].forEach(function (q) { var w = r.w * q[0], h = r.h * q[0]; g.strokeStyle = q[1]; g.strokeRect(r.x + (r.w - w) / 2, r.y + (r.h - h) / 2, w, h) })
         g.setLineDash([]); g.strokeStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.moveTo(r.x + r.w / 2 - 10, r.y + r.h / 2); g.lineTo(r.x + r.w / 2 + 10, r.y + r.h / 2); g.moveTo(r.x + r.w / 2, r.y + r.h / 2 - 10); g.lineTo(r.x + r.w / 2, r.y + r.h / 2 + 10); g.stroke()
       }
       // social guides (Alex, 8 Nov): the 9:16 frame and, in red, where the app's buttons and captions cover the picture
@@ -2829,7 +2845,7 @@
       var n = anNode.frequencyBinCount, data = new Float32Array(n); anNode.getFloatFrequencyData(data)
       var ny = actx.sampleRate / 2, cols = Math.floor(W / dp / 2)
       if (!ex.hold || ex.hold.length !== cols) ex.hold = new Float32Array(cols).fill(-100)
-      var grad = g.createLinearGradient(0, H, 0, 0); grad.addColorStop(0, 'rgba(124,58,237,.35)'); grad.addColorStop(.6, 'rgba(167,139,250,.75)'); grad.addColorStop(1, 'rgba(250,204,21,.9)')
+      var grad = g.createLinearGradient(0, H, 0, 0); grad.addColorStop(0, 'rgba(233,226,216,.06)'); grad.addColorStop(.6, 'rgba(233,226,216,.38)'); grad.addColorStop(1, accCol(.85))
       g.fillStyle = grad; g.beginPath(); g.moveTo(0, H)
       var vals = new Float32Array(cols)
       for (var c = 0; c < cols; c++) {
@@ -2841,7 +2857,7 @@
         g.lineTo(c / cols * W, yy); g.lineTo((c + 1) / cols * W, yy)
       }
       g.lineTo(W, H); g.closePath(); g.fill()
-      g.strokeStyle = 'rgba(250,204,21,.85)'; g.lineWidth = dp; g.beginPath()
+      g.strokeStyle = accCol(.95); g.lineWidth = dp; g.beginPath()
       for (var c2 = 0; c2 < cols; c2++) { var yh = Math.max(0, Math.min(H, (-10 - ex.hold[c2]) / 90 * H)); if (c2) g.lineTo((c2 + .5) / cols * W, yh); else g.moveTo(0, yh) }
       g.stroke()
       // the spectrogram: one new column a frame, low notes at the bottom
@@ -2850,7 +2866,7 @@
         gg.drawImage(sg, -2, 0)
         for (var yv = 0; yv < h2; yv += 2) {
           var fq = 20 * Math.pow(1000, 1 - yv / h2), bi = Math.min(n - 1, Math.floor(fq / ny * n)), v = Math.max(0, Math.min(1, (data[bi] + 100) / 85))
-          gg.fillStyle = v < .5 ? 'rgba(' + Math.round(40 + 160 * v) + ',' + Math.round(20 + 60 * v) + ',' + Math.round(80 + 300 * v) + ',1)' : 'rgba(' + Math.round(167 + 166 * (v - .5)) + ',' + Math.round(80 + 248 * (v - .5)) + ',' + Math.round(230 - 400 * (v - .5)) + ',1)'
+                    gg.fillStyle = heatCol(v)
           gg.fillRect(w2 - 2, yv, 2, 2)
         }
       }
@@ -2895,7 +2911,7 @@
       vg.putImageData(vi, 0, 0)
       vg.strokeStyle = 'rgba(255,255,255,.18)'; vg.lineWidth = 1; vg.beginPath(); vg.arc(cx, cy, R, 0, Math.PI * 2); vg.stroke(); vg.beginPath(); vg.moveTo(cx - R, cy); vg.lineTo(cx + R, cy); vg.moveTo(cx, cy - R); vg.lineTo(cx, cy + R); vg.stroke()
       // the skin line, and where pure red, yellow, green, cyan, blue and magenta land (75%)
-      vg.strokeStyle = 'rgba(250,204,21,.55)'; vg.beginPath(); vg.moveTo(cx, cy); var sa = 123 * Math.PI / 180; vg.lineTo(cx + Math.cos(sa) * R, cy - Math.sin(sa) * R); vg.stroke()
+      vg.strokeStyle = 'rgba(255,138,128,.55)'; vg.beginPath(); vg.moveTo(cx, cy); var sa = 123 * Math.PI / 180; vg.lineTo(cx + Math.cos(sa) * R, cy - Math.sin(sa) * R); vg.stroke()
       vg.font = (9 * V.dp) + 'px ui-monospace, Menlo, monospace'
       ;[['R', 191, 0, 0], ['Y', 191, 191, 0], ['G', 0, 191, 0], ['C', 0, 191, 191], ['B', 0, 0, 191], ['M', 191, 0, 191]].forEach(function (t) {
         var cb2 = -0.1687 * t[1] - 0.3313 * t[2] + 0.5 * t[3], cr2 = 0.5 * t[1] - 0.4187 * t[2] - 0.0813 * t[3], tx = cx + cb2 / 128 * R, ty = cy - cr2 / 128 * R
@@ -2906,7 +2922,7 @@
       for (var u = 0; u < px.length; u += 4) { hist[0][px[u]]++; hist[1][px[u + 1]]++; hist[2][px[u + 2]]++; hist[3][Math.round(0.2126 * px[u] + 0.7152 * px[u + 1] + 0.0722 * px[u + 2])]++ }
       var top = 1; hist.forEach(function (hh) { for (var k3 = 1; k3 < 255; k3++) if (hh[k3] > top) top = hh[k3] })
       hg.clearRect(0, 0, Hs.w, Hs.h); hg.globalCompositeOperation = 'lighter'
-      ;[[0, 'rgba(239,68,68,.55)'], [1, 'rgba(34,197,94,.55)'], [2, 'rgba(59,130,246,.6)']].forEach(function (cfg) {
+      ;[[0, 'rgba(239,68,68,.55)'], [1, 'rgba(34,197,94,.55)'], [2, 'rgba(233,226,216,.6)']].forEach(function (cfg) {
         hg.fillStyle = cfg[1]; hg.beginPath(); hg.moveTo(0, Hs.h)
         for (var k4 = 0; k4 < 256; k4++) hg.lineTo(k4 / 255 * Hs.w, Hs.h - Math.min(1, hist[cfg[0]][k4] / top) * Hs.h * .95)
         hg.lineTo(Hs.w, Hs.h); hg.closePath(); hg.fill()
@@ -3351,7 +3367,7 @@
         for (var i = 0; i < bars; i++) {
           var mx = .05; if (pk.length) { mx = 0; for (var j = Math.floor(i * per); j < Math.floor((i + 1) * per); j++) mx = Math.max(mx, pk[j] || 0) }
           var bh = Math.max(2 * dpr, mx * h * .9), bx = i * 3 * dpr
-          g.fillStyle = bx < pos ? '#a78bfa' : 'rgba(214,220,228,.32)'; g.fillRect(bx, (h - bh) / 2, 2 * dpr, bh)
+          g.fillStyle = bx < pos ? accCol() : 'rgba(233,226,216,.32)'; g.fillRect(bx, (h - bh) / 2, 2 * dpr, bh)
         }
         g.fillStyle = '#fff'; g.fillRect(pos - dpr, 0, 2 * dpr, h)
         $('#pva-t', m).textContent = mmss(a.currentTime) + ' / ' + mmss(dur)
@@ -3387,7 +3403,7 @@
     var total = items.reduce(function (a, t) { var v = latest(t.id); return a + ((v && v.duration) || 0) }, 0)
     var at = -1
     setTop([c.project.title, pl.title])
-    view.innerHTML = brandBanner() + '<div class="head">' + (share ? '<span class="fi big" style="background:linear-gradient(160deg,#c4b5fd,#6d28d9);color:#fff">' + ic('list') + '</span>' : '<button class="ico" id="back" aria-label="Back to the project">' + ic('back') + '</button>') +
+    view.innerHTML = brandBanner() + '<div class="head">' + (share ? '<span class="fi big" style="background:linear-gradient(160deg,#f0e6da,#b9aa98);color:#2a211a">' + ic('list') + '</span>' : '<button class="ico" id="back" aria-label="Back to the project">' + ic('back') + '</button>') +
       '<div style="min-width:0"><h1>' + esc(pl.title) + '</h1><div class="sub">' + (share ? 'Playlist' + (share.data.project.owner_name ? ' from ' + esc(share.data.project.owner_name) : '') : esc(c.project.title)) + ' · ' + items.length + ' file' + (items.length === 1 ? '' : 's') + (total ? ' · ' + mmss(total) : '') + '</div></div>' +
       '<div class="tools">' + (items.length ? '<button class="btn main" id="pl-play">' + ic('play') + ' Play all</button>' : '') + (edit ? '<button class="btn" id="pl-add">' + ic('plus') + ' Add files</button><button class="btn" id="pl-sh">' + ic('share') + ' Share</button><button class="ico" id="pl-m" aria-label="More">' + ic('dots') + '</button>' : '') + '</div></div>' +
       '<div class="media" id="pl-media" hidden></div>' +
@@ -3631,8 +3647,8 @@
       var seg = function (n, col) { return tot ? '<i style="width:' + (n / tot * 100) + '%;background:' + col + '"></i>' : '' }
       view.innerHTML = '<div class="head">' + BACK_HOME + '<div><h1>Storage</h1><div class="sub">Your projects, stored safely in Europe</div></div><div class="tools"><button class="btn" id="go-set">' + ic('gear') + ' Settings</button></div></div>' +
         '<section class="scard glass storage"><div class="big"><b>' + size(tot) + '</b><span>in ' + ps.length + ' project' + (ps.length === 1 ? '' : 's') + '</span></div>' +
-        '<div class="kbar">' + seg(k.audio, '#a78bfa') + seg(k.video, '#22d3ee') + seg(k.image, '#ffd166') + '</div>' +
-        '<div class="klegend"><span><i style="background:#a78bfa"></i>Audio ' + size(k.audio) + '</span><span><i style="background:#22d3ee"></i>Video ' + size(k.video) + '</span><span><i style="background:#ffd166"></i>Pictures ' + size(k.image) + '</span></div>' +
+        '<div class="kbar">' + seg(k.audio, accCol()) + seg(k.video, '#e9e2d8') + seg(k.image, '#8a8f98') + '</div>' +
+        '<div class="klegend"><span><i style="background:' + accCol() + '"></i>Audio ' + size(k.audio) + '</span><span><i style="background:#e9e2d8"></i>Video ' + size(k.video) + '</span><span><i style="background:#8a8f98"></i>Pictures ' + size(k.image) + '</span></div>' +
         '<p class="muted" style="margin:0;font-size:13px">Unlimited while RoarTransfer Studio is new. Files shared with you count for their owner.</p></section>' +
         '<div class="tracks" style="margin-top:14px">' + ps.map(function (p) { return '<button class="srow2 glass" data-p="' + p.id + '"><span class="nm"><b>' + esc(p.title) + '</b><small>' + p.files + ' file' + (p.files === 1 ? '' : 's') + (p.finals ? ' · ' + size(p.finals) + ' final' : '') + '</small></span><span class="pbar"><i style="width:' + Math.max(1, p.bytes / top * 100) + '%"></i></span><span class="t">' + size(p.bytes) + '</span></button>' }).join('') + '</div>'
       $$('[data-p]').forEach(function (b) { b.onclick = function () { go('#p/' + b.dataset.p) } })
@@ -3651,7 +3667,7 @@
       var kt = d.kinds, kb = Math.max(1, kt.audio.bytes + kt.video.bytes + kt.image.bytes)
       view.innerHTML = '<div class="head">' + BACK_HOME + '<div><h1>Admin</h1><div class="sub">Everyone on RoarTransfer Studio, what they use and how · ' + new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</div></div><div class="tools"><button class="btn" id="ad-re">' + ic('rot') + ' Refresh</button></div></div>' +
         '<div class="kpis">' + kpi(t.accounts, 'Accounts', t.active7 + ' active this week') + kpi(t.projects, 'Projects', t.folders + ' folders · ' + t.playlists + ' playlists') + kpi(t.files, 'Files', t.finals + ' final · ' + t.approved + ' approved') + kpi(size(t.storage), 'Stored') + kpi(t.notes, 'Notes', t.guest_notes + ' from guests') + kpi(t.links, 'Links', t.finals_links + ' Finals links') + '</div>' +
-        '<div class="adgrid"><section class="scard glass"><h2>Last 30 days</h2><div class="chart" role="img" aria-label="Uploads and notes per day">' + days.map(function (x) { return '<div class="col" title="' + x.day + ': ' + x.uploads + ' uploads, ' + x.notes + ' notes, ' + x.views + ' link plays/views"><i class="u" style="height:' + (x.uploads / top * 100) + '%"></i><i class="n" style="height:' + (x.notes / top * 100) + '%"></i></div>' }).join('') + '</div><div class="klegend"><span><i style="background:#a78bfa"></i>Uploads</span><span><i style="background:#22d3ee"></i>Notes</span><span>Links: ' + d.link_activity.view + ' opened · ' + d.link_activity.stream + ' played · ' + d.link_activity.download + ' downloaded</span></div></section>' +
+        '<div class="adgrid"><section class="scard glass"><h2>Last 30 days</h2><div class="chart" role="img" aria-label="Uploads and notes per day">' + days.map(function (x) { return '<div class="col" title="' + x.day + ': ' + x.uploads + ' uploads, ' + x.notes + ' notes, ' + x.views + ' link plays/views"><i class="u" style="height:' + (x.uploads / top * 100) + '%"></i><i class="n" style="height:' + (x.notes / top * 100) + '%"></i></div>' }).join('') + '</div><div class="klegend"><span><i style="background:#ff8a80"></i>Uploads</span><span><i style="background:#e9e2d8"></i>Notes</span><span>Links: ' + d.link_activity.view + ' opened · ' + d.link_activity.stream + ' played · ' + d.link_activity.download + ' downloaded</span></div></section>' +
         '<section class="scard glass"><h2>What they upload</h2>' + ['audio', 'video', 'image'].map(function (k) { return '<div class="srow"><div><b><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + '</b><small>' + kt[k].files + ' file' + (kt[k].files === 1 ? '' : 's') + '</small></div><span class="pbar" style="width:40%"><i style="width:' + Math.max(1, kt[k].bytes / kb * 100) + '%"></i></span><span class="mono" style="font-size:13px">' + size(kt[k].bytes) + '</span></div>' }).join('') + '</section></div>' +
         '<section class="scard glass" style="margin-top:14px"><h2>Accounts</h2><div class="atable"><div class="arow ah"><span>Account</span><span>Joined</span><span>Last active</span><span>Projects</span><span>Uploads</span><span>Notes</span><span>Storage</span></div>' +
         d.accounts.map(function (a) { return '<div class="arow"><span class="who2"><b>' + esc(a.name || a.email.split('@')[0]) + '</b><small>' + esc(a.email) + '</small></span><span>' + new Date(a.joined).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) + '</span><span>' + (a.last ? ago(a.last) : '—') + '</span><span>' + a.projects + (a.member_of ? ' <small>+' + a.member_of + ' shared</small>' : '') + '</span><span>' + a.uploads + '</span><span>' + a.notes + '</span><span>' + size(a.storage) + '</span></div>' }).join('') + '</div></section>' +
