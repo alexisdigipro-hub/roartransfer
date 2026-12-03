@@ -1373,3 +1373,31 @@ html.glassed body .card:not(.is-drive)::before { background: var(--lq-gloss), li
    again; every box inside gets one even fine rim, and a soft shadow all round instead of one pulled in under it. */
 html[data-look="rt"] :is(#view, .card) *:not([class*="menu"]):not([class*="pop"]):not([class*="sheet"]):not([class*="modal"]):not(.dv-side):not(.dv-main) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
 html[data-look="rt"]:not([data-theme="light"]) :is(#view, .card) .glass:not(:is(.stage, .notes, .mstats, .extras, .scard)):not([class*="menu"]):not([class*="pop"]) { border: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 12px 34px -6px rgba(0,0,0,.28) !important; background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.045)) !important }
+
+/* Admin > Design (Alex, 3 Dec) */
+.ds { display: grid; gap: 16px; margin-top: 6px }
+.ds h3 { margin: 0 0 10px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600 }
+.ds-group, .ds-sample { padding: 16px 18px; border-radius: 20px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1) }
+.ds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 22px }
+.ds-row { display: grid; gap: 6px; padding: 8px 0; min-width: 0 }
+.ds-top { display: flex; align-items: center; gap: 8px; min-height: 26px }
+.ds-top b { font-size: 13.5px; font-weight: 600; flex: 1; min-width: 0 }
+.ds-v { font: 12px/1 ui-monospace, Menlo, monospace; color: var(--muted) }
+.ds-row.set .ds-v { color: var(--text) }
+.ds-x { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: var(--muted); cursor: pointer }
+.ds-x:hover { color: var(--text); background: rgba(255,255,255,.12) }
+.ds-x[hidden] { display: none }
+.ds-row input[type=range] { width: 100%; accent-color: var(--red-hi, #e5302a) }
+.ds-row input[type=color] { width: 100%; height: 36px; padding: 2px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); cursor: pointer }
+.ds-row .in { width: 100%; box-sizing: border-box }
+.ds-sample .files { margin: 0; padding: 0; list-style: none }
+.ds-li { display: flex; align-items: center; gap: 12px; padding: 10px 12px }
+.ds-th { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #3a3036, #1c181b); flex: none }
+.ds-tx { display: grid; gap: 2px } .ds-tx small { color: var(--muted) }
+.ds-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px }
+.ds-acts { position: sticky; bottom: 12px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 12px; border-radius: 999px; background: rgba(20,20,24,.82); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 14px 40px rgba(0,0,0,.4) }
+.ds-note { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); padding-left: 8px }
+@media (max-width: 600px) { .ds-acts { border-radius: 22px; justify-content: center } .ds-note { flex-basis: 100%; text-align: center; padding: 0 } }
+.ds-acts { background: rgba(18,18,22,.95); padding: 8px; gap: 8px }
+.ds-acts .pill.sm { padding: 0 16px; height: 38px; font-size: 13.5px }
+@media (max-width: 600px) { .ds-acts { display: grid; grid-template-columns: 1fr 1fr; padding: 8px; border-radius: 20px } .ds-acts .ds-note { grid-column: 1 / -1 } .ds-acts #ds-save { grid-column: 1 / -1 } .ds-acts .pill.sm { padding: 0 10px } }
