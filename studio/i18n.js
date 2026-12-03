@@ -54,6 +54,8 @@
     'Audio, video or pictures, up to 20 GB each. Each file gets its own page, with versions and notes.': 'Ήχος, βίντεο ή φωτογραφίες, έως 20 GB το καθένα. Κάθε αρχείο έχει τη δική του σελίδα, με εκδοχές και σημειώσεις.',
     'Drop more files here': 'Ρίξε κι άλλα αρχεία εδώ', 'Drop files here': 'Ρίξε αρχεία εδώ', 'Reading the sound…': 'Διαβάζω τον ήχο…', 'Starting…': 'Ξεκινάει…', 'Uploading…': 'Ανεβαίνει…', 'Finishing…': 'Ολοκληρώνεται…', 'Done': 'Έτοιμο',
     // Photo library (2 Dec)
+    'Watermark': 'Υδατογράφημα', 'Watermark saved': 'Το υδατογράφημα αποθηκεύτηκε', 'Watermark removed': 'Το υδατογράφημα αφαιρέθηκε', 'Text': 'Κείμενο',
+    'It goes on the photos you add from now on. Photos already here keep what they had.': 'Μπαίνει στις φωτογραφίες που προσθέτεις από εδώ και πέρα. Όσες είναι ήδη εδώ μένουν όπως ήταν.',
     'Photo library': 'Φωτογραφίες για επιλογή', 'Send photos, the client ticks and comments': 'Στέλνεις φωτογραφίες, ο πελάτης τσεκάρει και σχολιάζει', 'New photo library': 'Νέα συλλογή φωτογραφιών', 'Send for selection': 'Αποστολή για επιλογή',
     'Choose your photos': 'Διάλεξε τις φωτογραφίες σου', 'Create a free account': 'Φτιάξε δωρεάν λογαριασμό', 'Continue without': 'Συνέχεια χωρίς', 'Send my selection': 'Στείλε την επιλογή μου', 'Send your selection': 'Στείλε την επιλογή σου',
     'A note (optional)': 'Σημείωση (προαιρετικά)', 'Anything the photographer should know': 'Ό,τι πρέπει να ξέρει ο φωτογράφος', 'Your selection is sent': 'Η επιλογή σου στάλθηκε', 'Back to the photos': 'Πίσω στις φωτογραφίες', 'Selections': 'Επιλογές', 'Write your name.': 'Γράψε το όνομά σου.',
