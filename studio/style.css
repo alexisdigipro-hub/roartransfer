@@ -2043,3 +2043,13 @@ html.no-save .sg-t, html.no-save .sgv-pic, html.no-save .sg-cover { -webkit-touc
   html.rt-in #view:not(:has(> .set2))::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: 26px; background: linear-gradient(170deg, rgba(43,48,56,.42), rgba(20,22,26,.5)); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14); -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%) }
   html.rt-in #view:not(:has(> .set2)) .drop { border-color: rgba(255,255,255,.18) }
 }
+/* the chosen count beside the heart in the viewer (Alex, 3 Dec) */
+.sgv-meter { width: 150px; display: grid; gap: 6px; color: #fff }
+.sgv-mt { display: flex; align-items: baseline; gap: 4px; font-size: 13px; opacity: .9 }
+.sgv-mt b { font-size: 15px }
+.sgv-mt span { margin-left: auto; opacity: .7; font-variant-numeric: tabular-nums }
+.sgv-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.14); overflow: hidden }
+.sgv-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff6b81, #ff3b5c); transition: width .35s cubic-bezier(.2,.8,.2,1) }
+.sgv-meter.full .sgv-bar i { background: linear-gradient(90deg, #34d399, #10b981) }
+.sgv-foot { gap: 22px }
+.sgv-pic { overflow: hidden; border-radius: 6px }
