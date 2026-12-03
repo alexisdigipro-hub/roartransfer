@@ -933,6 +933,7 @@
     var view = $('#view'), pr = c.project, edit = canDo('editor')
     var folder = !share && curFolder ? (c.folders || []).filter(function (f) { return f.id === curFolder })[0] : null
     if (!folder) curFolder = null
+    if ((folder && folder.photos) || (share && share.data.kind === 'select')) return drawSelection(c, folder)
     setTop(folder ? [pr.title, folder.name] : [pr.title])
     var openNotes = function (tid) { var ids = c.versions.filter(function (v) { return v.track_id === tid }).map(function (v) { return v.id }); return c.comments.filter(function (n) { return ids.indexOf(n.version_id) >= 0 && !n.done && !n.parent_id }).length }
     var here = c.tracks.filter(function (t) { return share ? true : folder ? t.folder_id === folder.id : !t.folder_id })
@@ -966,7 +967,7 @@
         extraTop = '<button class="finbar" id="fin-btn"><span class="fb-ic">' + ic('star') + '</span><span class="nm"><small>Delivery</small><b>Finals</b></span><span class="fb-k">' + ['audio', 'video', 'image', 'file'].filter(function (k) { return fk[k] }).map(function (k) { return '<span><i class="kdot k-' + k + '"></i>' + fk[k] + ' ' + KIND_PLURAL[k] + '</span>' }).join('') + '</span><span class="fb-size">' + f.length + ' file' + (f.length === 1 ? '' : 's') + ' · ' + size(f.reduce(function (a, v) { return a + Number(v.size || 0) }, 0)) + '</span><span class="fb-go">' + ic('next') + '</span></button>'
       }
       ;(c.playlists || []).forEach(function (pl) { tiles += '<button class="tile glass" data-pl="' + pl.id + '"><span class="fi" style="background:linear-gradient(160deg,#c4b5fd,#6d28d9);color:#fff">' + ic('list') + '</span><span class="nm"><b>' + esc(pl.title) + '</b><span>Playlist · ' + (pl.items || []).length + ' file' + ((pl.items || []).length === 1 ? '' : 's') + '</span></span></button>' })
-      ;(c.folders || []).forEach(function (fd) { var n = c.tracks.filter(function (t) { return t.folder_id === fd.id }).length; tiles += '<button class="tile glass" data-fd="' + fd.id + '">' + (fd.photos ? '<span class="fi lib-fi">' + ic('image') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span>') + '<span class="nm"><b>' + esc(fd.name) + '</b><span>' + (fd.photos ? 'Photo library · ' + n + ' photo' + (n === 1 ? '' : 's') : n + ' file' + (n === 1 ? '' : 's')) + '</span></span></button>' })
+      ;(c.folders || []).forEach(function (fd) { var n = c.tracks.filter(function (t) { return t.folder_id === fd.id }).length; tiles += '<button class="tile glass" data-fd="' + fd.id + '">' + (fd.photos ? '<span class="fi lib-fi">' + ic('heart') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span>') + '<span class="nm"><b>' + esc(fd.name) + '</b><span>' + (fd.photos ? 'Selection folder · ' + n + ' photo' + (n === 1 ? '' : 's') : n + ' file' + (n === 1 ? '' : 's')) + '</span></span></button>' })
       extra = extraTop + (tiles ? '<div class="tiles">' + tiles + '</div>' : '')
     }
     function row(t) {
@@ -1068,6 +1069,207 @@
       listen(pr.id)
     }
   }
+  // =====================================================================================================
+  // Selection folder (Alex, 3 Dec, after Pixieset): photos only, a plain grid, a viewer with a swipe and a heart.
+  // The photographer sets a watermark (on/off, text, opacity), downloads (on/off, a PIN), how many may be chosen,
+  // asking the client's email first and the cover; the client opens a cover, picks with hearts and sends the selection.
+  // =====================================================================================================
+  var selTab = 'all', sgDropTo = null
+  function selOf(folder) { return share ? ((share.data.library && share.data.library.sel) || {}) : ((folder && folder.sel) || {}) }
+  function wmOn(S) { return !!(S.wm && String(S.text || '').trim()) }
+  function wmOver(S, big) {
+    if (!wmOn(S)) return ''
+    var op = Math.max(0.05, Math.min(1, (Number(S.op) || 40) / 100)), t = esc(String(S.text).trim())
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="170"><text x="150" y="90" fill="#fff" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" text-anchor="middle" transform="rotate(-24 150 85)">' + t + '</text></svg>'
+    return '<i class="sg-wm" aria-hidden="true" style="opacity:' + (op * 0.55).toFixed(3) + ';background-image:url(&quot;data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg).replace(/'/g, '%27') + '&quot;)"></i>' +
+      (big ? '<b class="sg-wmc" aria-hidden="true" style="opacity:' + op.toFixed(3) + '">' + t + '</b>' : '')
+  }
+  function drawSelection(c, folder) {
+    var view = $('#view'), pr = c.project, edit = !share && canDo('editor'), S = selOf(folder)
+    var name = share ? ((share.data.library && share.data.library.name) || 'Selection') : folder.name
+    var photos = c.tracks.filter(function (t) { return (share || t.folder_id === folder.id) && latest(t.id) })
+    var thumbOf = function (t) { var v = latest(t.id); return v && v.thumb }
+    setTop(share ? [name] : [pr.title, name])
+    document.body.classList.remove('has-selbar')
+    if (share) {
+      selGuard(S)
+      // 1. the client's name and email first, when the photographer asks for it
+      if (S.email && !store.get('rs-guest-email')) {
+        view.innerHTML = '<form class="card glass sg-gate" id="sg-gate"><span class="fi lib-fi">' + ic('heart') + '</span><h2>' + esc(name) + '</h2><p class="muted">' + esc(share.data.project.owner_name || 'The photographer') + ' asks for your name and email before you see the photos.</p>' +
+          '<div class="field"><label for="sg-n">Your name</label><input class="in" id="sg-n" maxlength="60" required value="' + esc(store.get('rs-guest') || '') + '"></div>' +
+          '<div class="field"><label for="sg-e">Email</label><input class="in" id="sg-e" type="email" maxlength="200" required autocomplete="email"></div><button class="btn main">See the photos</button></form>'
+        $('#sg-gate').onsubmit = function (e) { e.preventDefault(); var n = $('#sg-n').value.trim(), em = $('#sg-e').value.trim(); if (!n || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return; store.set('rs-guest', n.slice(0, 60)); store.set('rs-guest-email', em.slice(0, 200)); drawSelection(c, folder) }
+        return
+      }
+      // 2. the cover, once a visit
+      var coverKey = 'rs-cover-' + share.token, seen = false
+      try { seen = sessionStorage.getItem(coverKey) === '1' } catch (e) {}
+      if (!seen && photos.length) {
+        var ct = photos.filter(function (t) { return t.id === S.cover })[0] || photos[0]
+        view.innerHTML = '<div class="sg-cover" style="background-image:url(' + cssu(thumbOf(ct) || '') + ')" id="sg-cover-bg">' + wmOver(S, true) + '<div class="sg-cover-in"><small>' + esc(share.data.project.owner_name || '') + '</small><h1>' + esc(name) + '</h1><span>' + photos.length + ' photo' + (photos.length === 1 ? '' : 's') + (S.limit ? ' · choose up to ' + S.limit : '') + '</span><button class="btn main" id="sg-enter">View the photos</button></div></div>'
+        api('share-url', { version: latest(ct.id).id }).then(function (d) { var bg = $('#sg-cover-bg'); if (bg && d.url) { var im = new Image(); im.onload = function () { bg.style.backgroundImage = 'url(' + cssu(d.url) + ')' }; im.src = d.url } }).catch(function () {})
+        $('#sg-enter').onclick = function () { try { sessionStorage.setItem(coverKey, '1') } catch (e) {} drawSelection(c, folder) }
+        return
+      }
+    }
+    var mine = share ? photos.filter(function (t) { return myPick(t.id) }) : []
+    var picked = photos.filter(function (t) { return pickCount(t.id) })
+    if (selTab === 'fav' && !(share ? mine : picked).length) selTab = 'all'
+    var list = selTab === 'fav' ? (share ? mine : picked) : photos
+    var head = share
+      ? '<span class="fi lib-fi">' + ic('heart') + '</span><div style="min-width:0"><h1>' + esc(name) + '</h1><div class="sub">' + photos.length + ' photo' + (photos.length === 1 ? '' : 's') + (share.data.project.owner_name ? ' · from ' + esc(share.data.project.owner_name) : '') + '</div></div>'
+      : '<button class="ico" id="fback" aria-label="Back to ' + esc(pr.title) + '">' + ic('back') + '</button><span class="fi lib-fi">' + ic('heart') + '</span><div style="min-width:0"><h1>' + esc(name) + '</h1><div class="sub">Selection folder · ' + esc(pr.title) + ' · ' + photos.length + ' photo' + (photos.length === 1 ? '' : 's') + '</div></div>'
+    var tools = edit ? '<button class="btn main" id="sg-add">' + ic('plus') + ' Add photos</button><button class="btn" id="lib-send" title="Send for selection" aria-label="Send for selection">' + ic('share') + ' Send for selection</button><button class="btn" id="sg-set" title="Settings" aria-label="Settings">' + ic('gear') + ' Settings</button><button class="ico" id="pm-btn" aria-label="More">' + ic('dots') + '</button>' : ''
+    var flags = !share ? '<div class="sg-flags">' + [wmOn(S) ? 'Watermark on' : 'No watermark', S.dl ? 'Downloads on' + (S.pin ? ' · PIN' : '') : 'No downloads', S.limit ? 'Up to ' + S.limit + ' picks' : '', S.email ? 'Asks for email' : ''].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>' }).join('') + '</div>' : ''
+    var tabs = '<div class="lens-group sg-tabs" id="sg-tabs"><span class="lens"></span><button data-s="all"' + (selTab === 'all' ? ' class="on"' : '') + '>All <small>' + photos.length + '</small></button><button data-s="fav"' + (selTab === 'fav' ? ' class="on"' : '') + '>' + ic('heart') + (share ? ' My picks' : ' Picked') + ' <small>' + (share ? mine : picked).length + '</small></button></div>'
+    var hello = share && !session && !store.get('rs-sel-hi') ? '<div class="selhi glass"><button class="ico sm x" id="selhi-x" aria-label="Close">' + ic('x') + '</button><b>Choose your photos</b><p>Open a photo, swipe through them and tap the heart on the ones you want. When you are done, press <b>Send my selection</b>.</p><p class="muted">You do not need an account. With a free RoarTransfer account you keep all your selections in one place.</p><div class="row"><a class="btn main sm" href="../" target="_blank" rel="noopener">Create a free account</a><button class="btn sm" id="selhi-go">Continue without</button></div></div>' : ''
+    var grid = list.length ? '<div class="sg-grid">' + list.map(function (t) {
+      var on = share && myPick(t.id), n = pickCount(t.id), th = thumbOf(t)
+      return '<div class="sg-t" role="button" tabindex="0" data-t="' + t.id + '"' + (th ? ' style="background-image:url(' + cssu(th) + ')"' : '') + '>' + wmOver(S, false) +
+        (share ? '<button class="sg-h' + (on ? ' on' : '') + '" data-h="' + t.id + '" aria-label="Pick">' + ic('heart') + '</button>' : (n ? '<span class="sg-n" title="Picked by ' + esc(pickBy(t.id).join(', ')) + '">' + ic('heart') + n + '</span>' : '')) + '</div>'
+    }).join('') + '</div>' : '<div class="empty glass sg-empty"><h2>' + (selTab === 'fav' ? 'No picks yet' : 'No photos yet') + '</h2><p>' + (edit ? 'Press Add photos. They go up small, ready for your client.' : 'They will show up here.') + '</p></div>'
+    var cnt = mine.length, lim = Number(S.limit) || 0
+    var bar = share ? '<div class="selbar glass" id="selbar"><span><b>' + cnt + '</b>' + (lim ? ' of ' + lim : '') + ' chosen</span><button class="btn main" id="sel-send"' + (cnt ? '' : ' disabled') + '>' + ic('check') + ' Send my selection</button></div>' : ''
+    view.innerHTML = brandBanner() + '<div class="head">' + head + '<div class="tools">' + tools + '</div></div>' + flags + hello + (edit ? '<div id="lib-sels"></div>' : '') + (photos.length ? tabs : '') + grid + bar +
+      (edit ? '<input type="file" id="files" multiple accept="image/*" hidden><div class="ups" id="ups"></div>' : '')
+    if (share) document.body.classList.add('has-selbar')
+    var tb = $('#sg-tabs'); if (tb) { setTimeout(function () { lens(tb) }, 30); tb.onclick = function (e) { var b = e.target.closest('button'); if (!b || b.dataset.s === selTab) return; selTab = b.dataset.s; drawSelection(c, folder) } }
+    $$('.sg-t').forEach(function (el) {
+      el.onclick = function (e) { if (e.target.closest('[data-h]')) return; selViewer(c, folder, list, list.map(function (t) { return t.id }).indexOf(el.dataset.t)) }
+      el.onkeydown = function (e) { if (e.key === 'Enter') el.click() }
+      if (edit) { el.oncontextmenu = function (e) { e.preventDefault(); fileCtx(c, el.dataset.t, e.clientX, e.clientY) }; longPress(el, function (x, y) { fileCtx(c, el.dataset.t, x, y) }) }
+    })
+    $$('[data-h]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); selHeart(b.dataset.h, S, photos, function () { drawSelection(c, folder) }) } })
+    if (share) {
+      var hiClose = function () { store.set('rs-sel-hi', '1'); var h = $('.selhi'); if (h) h.remove() }
+      if ($('#selhi-x')) $('#selhi-x').onclick = hiClose
+      if ($('#selhi-go')) $('#selhi-go').onclick = hiClose
+      $('#sel-send').onclick = function () { sendSelection(photos.filter(function (t) { return myPick(t.id) })) }
+      return
+    }
+    $('#fback').onclick = function () { go('#p/' + pr.id) }
+    if (edit) {
+      libSelections(folder, photos)
+      $('#sg-add').onclick = function () { $('#files').click() }
+      $('#files').onchange = function () { var fs = [].slice.call(this.files || []); this.value = ''; startUploads(fs, { project: pr.id, folder: folder.id }) }
+      $('#lib-send').onclick = function () { shareBox(c, null, false, null, folder) }
+      $('#sg-set').onclick = function () { selSettingsBox(c, folder, photos) }
+      $('#pm-btn').onclick = function () { folderMenu(c, folder) }
+      sgDropTo = { project: pr.id, folder: folder.id }
+      if (!view.dataset.sgDrop) { view.dataset.sgDrop = '1'; wireDropOn(view, function (fs) { if (sgDropTo && $('.sg-grid, .sg-empty')) startUploads(fs, sgDropTo) }) }
+      listen(pr.id)
+    }
+  }
+  function selHeart(tid, S, photos, then) {
+    var lim = Number(S.limit) || 0
+    if (lim && !myPick(tid) && photos.filter(function (t) { return myPick(t.id) }).length >= lim) { toast('You can choose up to ' + lim + ' photos. Take one out first.'); return }
+    togglePick(tid, then)
+  }
+  // full screen: one photo, a swipe or the arrows to the next, the heart (and Download when the photographer allows it)
+  function selViewer(c, folder, list, i) {
+    if (i < 0 || !list.length) return
+    var S = selOf(folder), photos = c.tracks.filter(function (t) { return (share || (folder && t.folder_id === folder.id)) && latest(t.id) })
+    var box = document.createElement('div'); box.className = 'sgv'; document.body.appendChild(box); document.body.classList.add('sgv-open')
+    var urls = {}, gone = false
+    var close1 = function () { gone = true; box.remove(); document.body.classList.remove('sgv-open'); document.removeEventListener('keydown', key); drawSelection(c, folder) }
+    var paint = function () {
+      var t = list[i], v = latest(t.id), on = share && myPick(t.id), n = pickCount(t.id)
+      box.innerHTML = '<div class="sgv-top"><span class="sgv-c">' + (i + 1) + ' / ' + list.length + '</span><span class="sgv-name">' + esc(t.title) + '</span><button class="ico" id="sgv-x" aria-label="Close">' + ic('x') + '</button></div>' +
+        '<div class="sgv-stage" id="sgv-stage"><div class="sgv-pic"><img id="sgv-img" alt="" draggable="false"' + (v.thumb ? ' src="' + esc(v.thumb) + '"' : '') + '>' + wmOver(S, true) + '</div></div>' +
+        (list.length > 1 ? '<button class="ico sgv-prev" id="sgv-p" aria-label="Previous">' + ic('back') + '</button><button class="ico sgv-next" id="sgv-n" aria-label="Next">' + ic('next') + '</button>' : '') +
+        '<div class="sgv-foot">' + (share ? '<button class="sgv-heart' + (on ? ' on' : '') + '" id="sgv-h" aria-label="Pick">' + ic('heart') + '</button>' : (n ? '<span class="sgv-by">' + ic('heart') + ' ' + esc(pickBy(t.id).join(', ')) + '</span>' : '<span class="sgv-by muted">Not picked yet</span>')) +
+        (share && S.dl ? '<button class="ico sgv-dl" id="sgv-d" aria-label="Download">' + ic('down') + '</button>' : '') + '</div>'
+      var img = $('#sgv-img', box), want = t.id
+      var put = function (u) { var im = new Image(); im.onload = function () { if (!gone && list[i].id === want) img.src = u }; im.src = u }
+      if (urls[v.id]) put(urls[v.id])
+      else (share ? api('share-url', { version: v.id }) : api('url', { version: v.id })).then(function (d) { if (d.url) { urls[v.id] = d.url; put(d.url) } }).catch(function () {})
+      $('#sgv-x', box).onclick = close1
+      if ($('#sgv-p', box)) $('#sgv-p', box).onclick = function () { step(-1) }
+      if ($('#sgv-n', box)) $('#sgv-n', box).onclick = function () { step(1) }
+      if ($('#sgv-h', box)) $('#sgv-h', box).onclick = function () { selHeart(t.id, S, photos, function () { if (!gone) paint() }) }
+      if ($('#sgv-d', box)) $('#sgv-d', box).onclick = function () { selDownload(t, v, S, urls[v.id]) }
+    }
+    var step = function (d) { i = (i + d + list.length) % list.length; paint() }
+    var key = function (e) { if (e.key === 'Escape') close1(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1) }
+    document.addEventListener('keydown', key)
+    var x0 = null, y0 = 0
+    box.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) { x0 = null; return } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY }, { passive: true })
+    box.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) step(dx < 0 ? 1 : -1); else if (dy > 110 && Math.abs(dy) > Math.abs(dx) * 1.5) close1() }, { passive: true })
+    paint()
+  }
+  // a download, when allowed: the PIN first if there is one; the watermark written into the file when it is on
+  function selDownload(t, v, S, url) {
+    var go1 = function () {
+      (url ? Promise.resolve({ url: url }) : api('share-url', { version: v.id })).then(function (d) {
+        if (!d.url) throw new Error(d.error || 'Could not download')
+        return fetch(d.url, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('Could not download (' + r.status + ')'); return r.blob() })
+      }).then(function (b) {
+        var save = function (blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = String(t.title || 'photo').replace(/[\\/:*?"<>|]+/g, '_') + '.jpg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href) }, 4000) }
+        if (!wmOn(S)) return save(b)
+        return createImageBitmap(b).then(function (bm) {
+          var cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height; var g = cv.getContext('2d'); g.drawImage(bm, 0, 0)
+          stampWm(g, cv.width, cv.height, String(S.text).trim(), Math.max(0.05, Math.min(1, (Number(S.op) || 40) / 100)))
+          return new Promise(function (ok) { cv.toBlob(function (bl) { save(bl); ok() }, 'image/jpeg', 0.9) })
+        })
+      }).catch(function (e) { toast(e.message || 'Could not download') })
+    }
+    if (!S.pin || store.get('rs-pin-ok-' + share.token)) return go1()
+    prompt1('Download PIN', 'The photographer gave you a PIN for downloads', '', 'Download', function (p) {
+      return api('share-pin', { pin: p }).then(function (d) { if (!d.ok) { toast(d.error || 'That PIN is not right.'); return } store.set('rs-pin-ok-' + share.token, '1'); go1() })
+    })
+  }
+  // on a selection link with no downloads: no long press, right click or drag on the photos, and the photos go dark
+  // while the page is not in front or the keys of a screenshot are pressed on a computer (a site cannot stop a screenshot)
+  var guardOn = false
+  function selGuard(S) {
+    document.documentElement.classList.add('no-save')
+    if (guardOn) return; guardOn = true
+    var stop = function (e) { if (e.target.closest && e.target.closest('img, video, canvas, .sg-t, .sgv-pic, .sg-cover')) e.preventDefault() }
+    document.addEventListener('contextmenu', stop, true); document.addEventListener('dragstart', stop, true)
+    var dl = function () { var s1 = selOf(null); return !!s1.dl }
+    var dim = function (on) { if (!dl()) document.documentElement.classList.toggle('sg-shield', on) }
+    document.addEventListener('visibilitychange', function () { dim(document.hidden) })
+    window.addEventListener('blur', function () { dim(true) }); window.addEventListener('focus', function () { dim(false) })
+    document.addEventListener('keydown', function (e) { if (e.key === 'PrintScreen' || ((e.metaKey || e.ctrlKey) && e.shiftKey && /^[345s]$/i.test(e.key))) { dim(true); setTimeout(function () { dim(false) }, 2500) } }, true)
+    document.addEventListener('keyup', function (e) { if (e.key === 'PrintScreen') { dim(true); setTimeout(function () { dim(false) }, 2500) } }, true)
+  }
+  // the folder's settings, all in one window
+  function selSettingsBox(c, folder, photos) {
+    var S = Object.assign({ op: 40 }, folder.sel || {}), th = function (t) { var v = latest(t.id); return v && v.thumb }
+    var pv = photos.filter(function (t) { return t.id === S.cover })[0] || photos[0]
+    modal('<div class="spread"><h2>Selection settings</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="sgs" style="display:grid;gap:14px">' +
+      '<div class="opts"><div class="opt"><span>Watermark<small>Over every photo your client sees</small></span><button type="button" class="sw" id="sg-wm" aria-pressed="' + !!S.wm + '" aria-label="Watermark"></button></div></div>' +
+      '<div id="sg-wmset" style="display:grid;gap:12px"' + (S.wm ? '' : ' hidden') + '><div class="field"><label for="sg-wt">Text</label><input class="in" id="sg-wt" maxlength="80" placeholder="For example: © Nina Films · PROOF" value="' + esc(S.text || '') + '"></div>' +
+      '<div class="field"><label for="sg-op">Opacity <b id="sg-opn">' + (Number(S.op) || 40) + '%</b></label><input type="range" id="sg-op" min="5" max="100" step="1" value="' + (Number(S.op) || 40) + '" class="sg-range"></div>' +
+      '<div class="sg-pv" id="sg-pv"' + (pv && th(pv) ? ' style="background-image:url(' + cssu(th(pv)) + ')"' : '') + '></div></div>' +
+      '<div class="opts"><div class="opt"><span>Downloads<small>Your client can save the photos (with the watermark on them when it is on)</small></span><button type="button" class="sw" id="sg-dl" aria-pressed="' + !!S.dl + '" aria-label="Downloads"></button></div></div>' +
+      '<div class="field" id="sg-pinf"' + (S.dl ? '' : ' hidden') + '><label for="sg-pin">Download PIN (optional, 4 digits)</label><input class="in" id="sg-pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" value="' + esc(S.pin || '') + '" autocomplete="off"></div>' +
+      '<div class="field"><label for="sg-lim">How many photos may be chosen <small class="muted">(empty: no limit)</small></label><input class="in" id="sg-lim" type="number" min="0" max="9999" value="' + (Number(S.limit) || '') + '"></div>' +
+      '<div class="opts"><div class="opt"><span>Ask for name and email<small>Before your client sees the photos</small></span><button type="button" class="sw" id="sg-em" aria-pressed="' + !!S.email + '" aria-label="Ask for email"></button></div></div>' +
+      (photos.length ? '<div class="field"><label>Cover photo</label><div class="sg-covers" id="sg-covers">' + photos.slice(0, 60).map(function (t) { return '<button type="button" class="sg-cv' + (pv && pv.id === t.id ? ' on' : '') + '" data-cv="' + t.id + '"' + (th(t) ? ' style="background-image:url(' + cssu(th(t)) + ')"' : '') + ' aria-label="' + esc(t.title) + '"></button>' }).join('') + '</div></div>' : '') +
+      '<div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Save</button></div></form>', function (m) {
+      var on = function (id) { return $(id, m).getAttribute('aria-pressed') === 'true' }
+      var cover = pv ? pv.id : null
+      var paint = function () {
+        var t = $('#sg-wt', m).value.trim(), op = +$('#sg-op', m).value; $('#sg-opn', m).textContent = op + '%'
+        $('#sg-pv', m).innerHTML = on('#sg-wm') && t ? wmOver({ wm: true, text: t, op: op }, true) : ''
+      }
+      $$('.sw', m).forEach(function (b) { b.onclick = function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); $('#sg-wmset', m).hidden = !on('#sg-wm'); $('#sg-pinf', m).hidden = !on('#sg-dl'); if (b.id === 'sg-wm' && on('#sg-wm') && !$('#sg-wt', m).value.trim()) $('#sg-wt', m).focus(); paint() } })
+      $('#sg-wt', m).oninput = paint; $('#sg-op', m).oninput = paint; paint()
+      $$('[data-cv]', m).forEach(function (b) { b.onclick = function () { cover = b.dataset.cv; $$('[data-cv]', m).forEach(function (x) { x.classList.toggle('on', x === b) }); var t = photos.filter(function (p) { return p.id === cover })[0]; if (t && th(t)) $('#sg-pv', m).style.backgroundImage = 'url(' + cssu(th(t)) + ')' } })
+      $('#sgs', m).onsubmit = function (e) {
+        e.preventDefault()
+        var pin = $('#sg-pin', m).value.trim()
+        if (on('#sg-dl') && pin && !/^\d{4}$/.test(pin)) { toast('The PIN is 4 digits'); return }
+        if (on('#sg-wm') && !$('#sg-wt', m).value.trim()) { toast('Write the watermark’s text'); $('#sg-wt', m).focus(); return }
+        var nx = { wm: on('#sg-wm'), text: $('#sg-wt', m).value.trim().slice(0, 80), op: +$('#sg-op', m).value, dl: on('#sg-dl'), pin: on('#sg-dl') ? pin : '', limit: Math.max(0, Math.min(9999, parseInt($('#sg-lim', m).value, 10) || 0)), email: on('#sg-em'), cover: cover }
+        sb.from('roarstudio_folders').update({ sel: nx }).eq('id', folder.id).then(function (r) {
+          if (r.error) { toast(r.error.message); return }
+          folder.sel = nx; close(); toast('Saved'); drawSelection(c, folder)
+        })
+      }
+    })
+  }
   // Photo library (Alex, 2 Dec): the client sends the photos they ticked, with a note; the photographer gets it in the bell and by email
   function sendSelection(list) {
     if (!list.length) return
@@ -1081,13 +1283,13 @@
         e.preventDefault()
         var nm = named || $('#ss-n', m).value.trim(); if (!nm) return
         var go1 = $('#ss-go', m); go1.disabled = true
-        api('share-submit', { name: nm, note: $('#ss-t', m).value }).then(function (d) {
+        api('share-submit', { name: nm, note: $('#ss-t', m).value, email: store.get('rs-guest-email') || '' }).then(function (d) {
           go1.disabled = false
           if (!d.ok) { var er = $('#ss-e', m); er.textContent = d.error === 'name' ? 'Write your name.' : d.error || 'Could not send. Try again.'; er.hidden = false; return }
           close()
           $('#view').innerHTML = '<div class="empty glass selsent"><span class="fi lib-fi">' + ic('check') + '</span><h2>Your selection is sent</h2><p>' + d.count + ' photo' + (d.count === 1 ? '' : 's') + ' went to ' + esc(share.data.project.owner_name || 'the photographer') + '. You can change your picks and send again any time.</p><button class="btn" id="ss-back">Back to the photos</button></div>'
           document.body.classList.remove('has-selbar')
-          $('#ss-back').onclick = function () { renderShare() }
+          $('#ss-back').onclick = function () { drawSelection(ctx, null) }
         }).catch(function () { go1.disabled = false; toast('No connection. Try again.') })
       }
       if (!named) { $('#ss-n', m).addEventListener('change', function () { var v = this.value.trim(); if (v) store.set('rs-guest', v.slice(0, 60)) }) }
@@ -1190,12 +1392,12 @@
       (folder && folder.photos ? '' : '<button class="newcard glass" id="nb-rt"><span>' + ic('file') + '</span><b>From RoarTransfer</b><small>Files you have on RoarTransfer, copied here</small></button>') +
       (folder ? '' : '<button class="newcard glass" id="nb-p"><span>' + ic('list') + '</span><b>New playlist</b><small>Audio or video, in order</small></button>' +
       '<button class="newcard glass" id="nb-d"><span>' + ic('fplus') + '</span><b>New folder</b><small>Keep files together</small></button>' +
-      '<button class="newcard glass nb-lib" id="nb-lib"><span>' + ic('image') + '</span><b>Photo library</b><small>Send photos, the client ticks and comments</small></button>') + '</div>', function (m) {
+      '<button class="newcard glass nb-lib" id="nb-lib"><span>' + ic('heart') + '</span><b>Selection folder</b><small>Photos your client chooses from</small></button>') + '</div>', function (m) {
       $('#nb-f', m).onclick = function () { close(); $('#files').click() }
       if ($('#nb-rt', m)) $('#nb-rt', m).onclick = function () { fromTransfer(c.project.id, folder ? folder.id : null) }
       if ($('#nb-p', m)) $('#nb-p', m).onclick = function () { prompt1('New playlist', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_playlists').insert({ project_id: c.project.id, title: v, created_by: session.user.id }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#l/' + r.data.id) }) }) }
       // Photo library (Alex, 2 Dec): a folder for photos that goes to a client for selection
-      if ($('#nb-lib', m)) $('#nb-lib', m).onclick = function () { prompt1('New photo library', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_folders').insert({ project_id: c.project.id, name: v, position: (c.folders || []).length, created_by: session.user.id, photos: true }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#d/' + r.data.id) }) }) }
+      if ($('#nb-lib', m)) $('#nb-lib', m).onclick = function () { prompt1('New selection folder', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_folders').insert({ project_id: c.project.id, name: v, position: (c.folders || []).length, created_by: session.user.id, photos: true }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#d/' + r.data.id) }) }) }
       if ($('#nb-d', m)) $('#nb-d', m).onclick = function () { prompt1('New folder', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_folders').insert({ project_id: c.project.id, name: v, position: (c.folders || []).length, created_by: session.user.id }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#d/' + r.data.id) }) }) }
     })
   }
@@ -1257,7 +1459,7 @@
     var libF = opt.folder && !opt.proofed && ctx && (ctx.folders || []).filter(function (f) { return f.id === opt.folder && f.photos })[0]
     if (libF) {
       toast('Making ' + files.length + ' proof' + (files.length === 1 ? '' : 's') + '…')
-      Promise.all(files.map(function (f) { return proofOf(f, libF.watermark || '').catch(function () { return null }) })).then(function (out) {
+      Promise.all(files.map(function (f) { return proofOf(f, '').catch(function () { return null }) })).then(function (out) {
         var bad = files.filter(function (f, i) { return !out[i] }).map(function (f) { return f.name })
         if (bad.length) toast('Not added (only photos, as JPEG, PNG, WebP or HEIC on a Mac): ' + bad.slice(0, 3).join(', ') + (bad.length > 3 ? '…' : ''))
         startUploads(out.filter(Boolean), Object.assign({}, opt, { proofed: true }))
@@ -1310,15 +1512,16 @@
     })
   }
   // the watermark: the text large in the middle and smaller across the whole photo, on a slant, white with a soft shadow
-  function stampWm(g, W, H, text) {
+  function stampWm(g, W, H, text, op) {
+    op = op == null ? 0.5 : op
     var big = Math.max(18, Math.round(Math.min(W, H) * 0.075)), small = Math.max(12, Math.round(big * 0.42))
     g.save(); g.translate(W / 2, H / 2); g.rotate(-Math.PI / 7.5)
     g.textAlign = 'center'; g.textBaseline = 'middle'
     g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = Math.round(small / 3)
-    g.font = '600 ' + small + 'px Helvetica, Arial, sans-serif'; g.fillStyle = 'rgba(255,255,255,.28)'
+    g.font = '600 ' + small + 'px Helvetica, Arial, sans-serif'; g.fillStyle = 'rgba(255,255,255,' + (op * 0.55).toFixed(3) + ')'
     var tw = g.measureText(text).width + small * 4, step = small * 4.2, R = Math.hypot(W, H)
     for (var y = -R / 2, row = 0; y < R / 2; y += step, row++) for (var x = -R / 2 + (row % 2 ? tw / 2 : 0); x < R / 2; x += tw) g.fillText(text, x, y)
-    g.font = '700 ' + big + 'px Helvetica, Arial, sans-serif'; g.fillStyle = 'rgba(255,255,255,.55)'
+    g.font = '700 ' + big + 'px Helvetica, Arial, sans-serif'; g.fillStyle = 'rgba(255,255,255,' + Math.min(1, op).toFixed(3) + ')'
     g.fillText(text, 0, 0)
     g.restore()
   }
@@ -3571,7 +3774,7 @@
       '<div class="row end"><button class="btn main" id="s-go">Make the link</button></div><div id="s-old"></div>', function (m) {
       var st = c.studio || {}
       if (!finals && !pl) { $('#s-c', m).setAttribute('aria-pressed', st.link_comment !== false); $('#s-a', m).setAttribute('aria-pressed', st.link_approve !== false); $('#s-d', m).setAttribute('aria-pressed', !!st.link_download) }
-      if (lib) { $('#s-a', m).closest('.opt').hidden = true; $('#s-d', m).closest('.opt').hidden = true; $('#s-c', m).setAttribute('aria-pressed', 'true'); $('#s-c', m).closest('.opt').querySelector('small').textContent = 'They can leave a note on a photo'; $('#s-d', m).setAttribute('aria-pressed', 'false'); $('h2', m).textContent = 'Send “' + lib.name + '” for selection'; $('p.muted', m).textContent = 'Your client opens the link, ticks the photos they want, writes notes and sends you the selection. No account needed. You get it here and by email.' }
+      if (lib) { $('.opts', m).hidden = true; $('#s-c', m).setAttribute('aria-pressed', 'false'); $('#s-a', m).setAttribute('aria-pressed', 'false'); $('#s-d', m).setAttribute('aria-pressed', 'false'); $('h2', m).textContent = 'Send “' + lib.name + '” for selection'; $('p.muted', m).textContent = 'Your client opens the link, taps the heart on the photos they want and sends you the selection. No account needed. You get it here and by email. Watermark and downloads follow the folder’s settings.' }
       if (pl) { $('#s-c', m).closest('.opt').hidden = true; $('#s-a', m).closest('.opt').hidden = true; $('#s-d', m).setAttribute('aria-pressed', !!st.link_download); $('h2', m).textContent = 'Share “' + pl.title + '”'; $('p.muted', m).textContent = 'Anyone with the link can play the playlist in order, without an account.' }
       $$('.sw', m).forEach(function (s) { s.onclick = function () { s.setAttribute('aria-pressed', s.getAttribute('aria-pressed') !== 'true') } })
       var eg = $('#s-e', m); setTimeout(function () { lens(eg) }, 30)
@@ -3631,7 +3834,7 @@
       var stop = function (e) { if (e.target.closest && e.target.closest('img, video, canvas, .th, .still, .pwrap, .selth')) e.preventDefault() }
       document.addEventListener('contextmenu', stop, true); document.addEventListener('dragstart', stop, true)
     }
-    if (share.data.kind === 'select') { var rs = route(); if (rs.kind === 't') return renderTrack(rs.id); return drawProject(ctx) }
+    if (share.data.kind === 'select') return drawSelection(ctx, null)
     if (share.data.kind === 'playlist') return drawPlaylist(ctx, { id: share.data.playlist && share.data.playlist.id, title: (share.data.playlist && share.data.playlist.title) || 'Playlist', items: ctx.tracks.map(function (t) { return t.id }) })
     var r = route()
     if (r.kind === 't') return renderTrack(r.id)
