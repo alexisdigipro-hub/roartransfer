@@ -2695,6 +2695,8 @@
   var ADM = { ov: 'pane-ov', all: 'pane-all', acc: 'pane-acc', pro: 'pane-pro', bg: 'pane-bg', web: 'adm-web' }
   var AT = { ov: ['ad.title', 'ad.sub'], all: ['h.all', 's.all'], acc: ['h.acc', 's.acc'], pro: ['h.pro', 's.pro'], bg: ['h.bg', 's.bg'], web: ['webH', 'webSub'] }
   web.tab = 'ov'
+  // one Admin for RoarTransfer and Studio (Alex, 3 Dec): Studio is a tab of it, which opens Studio's admin page
+  $('adm-tab').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-f="studio"]'); if (b) { e.stopImmediatePropagation(); e.preventDefault(); location.href = '/studio/#admin' } }, true)
   panes('adm-tab', ADM, web, function (f) { paintWebTab(); if (f === 'web') loadWeb() }, ['adm-h1', 'adm-sub'])
   segs('web-seg', function (f) { web.days = f; web.s = null; paintWeb(); loadWeb() })
   segs('tx-seg', function (f) {
