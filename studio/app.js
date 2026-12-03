@@ -3497,17 +3497,18 @@
           row('Language', 'For RoarTransfer and Studio', '<div class="lens-group" id="st-lang" data-notr><span class="lens"></span><button data-l="en">English</button><button data-l="el">Ελληνικά</button></div>')) +
         card('Sign-in and security', 'Your name, password and two-step verification live in your Roar account, the same for every Roar app.',
           '<div class="row"><a class="btn" href="https://themadlions.com/account/" target="_blank" rel="noopener">' + ic('out') + ' Open my Roar account</a><button class="btn danger" id="st-out">' + ic('back') + ' Sign out</button></div>'))
-      // 2 · the transfers
-      html += group('tr', 'Transfers',
+      // 2 · My Brand (its own page, RoarTransfer's and Studio's brand together)
+      if (pro) html += group('brand', 'My Brand', card('My Brand', 'Your logo, colours, backgrounds, Studio banner and the look of the site, all in one place.', '<div class="row"><a class="btn" href="../#brand">' + ic('image') + ' Open My Brand</a></div>'))
+      // 3 · the transfers and Studio's links
+      var stuCards = ''
+      html += group('tr', 'Transfers and Studio',
         (rx ? card('Receive files', 'Your own page where people send files to you.',
           row('Your page', '<span data-notr>' + (rx.slug ? 'roartransfer.com/u/' + esc(rx.slug) : '') + '</span>' + (rx.slug ? '' : 'Not set up yet'), rx.slug ? '<button class="btn sm" id="rx-copy">' + ic('share') + ' Copy</button>' : '') +
           '<div class="field"><label for="rx-name">Name on the page</label><input class="in" id="rx-name" maxlength="80" autocomplete="off" value="' + esc(rx.name || '') + '"></div>' +
           '<div class="field"><label for="rx-slug">Address</label><div class="row" style="flex-wrap:nowrap"><label class="set-slug" data-notr><span>roartransfer.com/u/</span><input id="rx-slug" maxlength="30" autocomplete="off" spellcheck="false" value="' + esc(rx.slug || '') + '"></label><button class="btn main" id="rx-save">Save</button></div><p class="err" id="rx-err" hidden></p></div>') : '') +
-        (pro ? card('Your brand', 'Your logo, colours and backgrounds on every page people open from your links.',
-          '<div class="row"><a class="btn" href="../#brand">' + ic('image') + ' Open MyBrand</a></div>') : ''))
-      // 3 · Studio
-      if (pro) html += group('stu', 'Studio',
-        (pro ? card('Your studio', 'Shown at the top of every page you send: links, playlists and Finals.',
+        '@@STU@@')
+      if (pro) stuCards = (
+        (false ? card('Your studio', 'Shown at the top of every page you send: links, playlists and Finals.',
           '<div class="brandset"><div class="field"><label>Square logo</label><button class="logo-pick" id="st-logo"' + (st.logo ? ' style="background-image:url(' + cssu(st.logo) + ')"' : '') + ' aria-label="Choose the logo">' + (st.logo ? '' : ic('plus')) + '</button></div>' +
           '<div class="field" style="flex:1;min-width:0"><label>Wide banner</label><button class="banner-pick" id="st-banner"' + (st.banner ? ' style="background-image:url(' + cssu(st.banner) + ')"' : '') + ' aria-label="Choose the banner">' + (st.banner ? '' : ic('plus')) + '</button></div></div>' +
           '<div class="field"><label>Background of your pages</label><button class="banner-pick bd-pick" id="st-bd"' + (st.backdrop ? ' style="background-image:url(' + cssu(st.backdrop) + ')"' : '') + ' aria-label="Choose the background">' + (st.backdrop ? '' : ic('plus')) + '</button><small class="muted">Shown softly behind your Finals, playlists and links, under the glass.</small></div>' +
@@ -3522,6 +3523,8 @@
           row('Watermark on links', 'Your studio’s name over pictures seen through review links; Finals stay clean', sw('st-wm', st.watermark)) +
           row('Viewer’s name on links', 'Whoever opens a review link gives their name, and sees it with the day over the video and pictures, so nothing leaks unnoticed', sw('st-wv', st.watermark_viewer))) : '') +
         (pro ? card('Uploads', '', row('Upload naming', 'Ask for a title before a new file, and a name before a new version', sw('pf-u', pf.upload_naming))) : ''))
+      html = html.replace('@@STU@@', stuCards)
+      if (!stuCards && html.indexOf('<div class="sg-cards"></div>') >= 0) { html = html.replace(/<section class="sg" id="sg-tr">[\s\S]*?<\/section>/, ''); groups = groups.filter(function (g) { return g[0] !== 'tr' }) }
       // the emails, all in one place
       html += group('mail', 'Emails',
         card('Transfers', 'Sign-up and password emails always come.',
@@ -3534,7 +3537,7 @@
           row('Shared with me', 'Someone adds you to a project', sw('pf-s', pf.notify_shared)) +
           row('Once a day', 'One email a day instead of a few minutes after', sw('pf-d', pf.digest))))
       // 4 · the look
-      html += group('look', 'Look',
+      if (!pro) html += group('look', 'Look',
         card('Background', 'RoarTransfer is where everyone starts; the others are Studio’s own.',
           '<div class="bgpick" id="st-bg">' + BGS.map(function (b) { return '<button type="button" data-b="' + b.id + '" style="' + (b.id === 'none' ? '' : "background-image:url('" + (b.id === 'rt' ? '../stills/salon.webp' : b.id === 'desk' ? 'bg.webp' : 'bg-' + b.id + '-s.webp') + "')") + '"><span>' + b.name + '</span></button>' }).join('') + '</div>'))
       // 5 · storage and Pro
@@ -3550,7 +3553,8 @@
       var keepY = window.scrollY, had = !!$('.set2', view)
       // one short list of doors; each opens its own page (Alex, 2 Dec: "simpler, grouped, nothing spilling")
       var DOOR = { acc: ['people', esc(session.user.email || '')], tr: ['share', 'Your page for files and your brand'], stu: ['wave', 'Your logo, links and invitations'], mail: ['bell', 'What we email you'], look: ['image', 'The background'], sto: ['disk', plan + (usage.bytes ? ' · ' + size(usage.bytes) : '')], adm: ['gear', 'Only you see this'], abt: ['file', 'Pricing, privacy and terms'] }
-      var BOXES = [['acc'], ['tr', 'stu', 'mail'], ['look', 'sto'], ['adm', 'abt']]
+      DOOR.brand = ['image', 'Logo, colours, backgrounds and the look of the site']; DOOR.tr = ['share', 'Your page for files, links and invitations']
+      var BOXES = [['acc'], ['brand', 'tr', 'mail'], ['look', 'sto'], ['adm', 'abt']]
       var page = route().page, cur = groups.filter(function (g) { return g[0] === page })[0]
       var doors = BOXES.map(function (bx) {
         var rows = bx.filter(function (id) { return groups.some(function (g) { return g[0] === id }) }).map(function (id) {
@@ -3566,7 +3570,7 @@
       if (had && setWas === (page || '')) window.scrollTo(0, keepY); else window.scrollTo(0, 0)
       setWas = page || ''
       var on = function (id, fn) { var el = $(id); if (el) fn(el) }
-      $$('[data-sd]', view).forEach(function (b) { b.onclick = function () { go('#settings/' + b.dataset.sd) } })
+      $$('[data-sd]', view).forEach(function (b) { b.onclick = function () { if (b.dataset.sd === 'brand') { location.href = '../#brand'; return } go('#settings/' + b.dataset.sd) } })
       $('[data-setback]').onclick = function () { if (cur) { go('#settings'); return } if (history.length > 1 && document.referrer !== '' || history.length > 2) history.back(); else location.href = '../' }
       // account
       on('#st-pic', function (b) { b.onclick = changePhoto })

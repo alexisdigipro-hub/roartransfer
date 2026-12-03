@@ -211,7 +211,7 @@
     $('signin').hidden = !!user || v === 'v-in' || v === 'v-wait' || v === 'v-get' || dropping // a download page: only the logo, Studio and the language (Alex, 10 Nov)
     $('v-fast').hidden = v !== 'v-in'
     $('tabs').hidden = !u || v === 'v-in' || (v === 'v-wait' && !hope) || v === 'v-pw' || dropping
-    document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab) }); $('tab-set').classList.toggle('on', tab === 'admin')
+    document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab) }); $('tab-set').classList.toggle('on', tab === 'admin' || tab === 'brand')
     tabSee(); tabLens()
   }
   // which tabs this account had last time (Pro's, Admin), kept on the device so the bar is whole from the first frame
@@ -433,7 +433,7 @@
       $('tab-drive').hidden = !nv.d; $('tab-brand').hidden = !nv.b; $('tab-studio').hidden = !nv.s; $('tab-admin').hidden = !nv.a; $('who-pro').hidden = !nv.p
       var h0 = (location.hash || '').slice(1); if (/^(mine|drive|brand|admin)$/.test(h0)) tab = h0
       $('who').hidden = false; $('tabs').hidden = false
-      document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab) }); $('tab-set').classList.toggle('on', tab === 'admin'); tabLens()
+      document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab) }); $('tab-set').classList.toggle('on', tab === 'admin' || tab === 'brand'); tabLens()
     } catch (e) {}
   }
   var gate = false, gated = false
@@ -2327,12 +2327,18 @@
       who: 'Company', name: 'Company name', logo: 'Logo', addLogo: 'Add logo', col: 'Colour', own: 'Your own colour', card: 'Glass', clear: 'Clear', solid: 'Solid',
       font: 'Titles', bgs: 'Backgrounds', bgsN: 'Up to 8 pictures, one shown at a time.', add: 'Add', mineT: 'My RoarTransfer in my brand', mineN: 'Your own pages wear your colour, logo and backgrounds too.',
       save: 'Save', saved: 'Saved. Your links show it now.', reset: 'Reset the look', pv: 'What people see', pvFrom: function (n) { return n + ' sent you' }, pvFiles: '3 files · 2.4 GB',
-      pvDl: 'Download all', pvExp: 'Expires in 7 days', big: 'Up to 10 MB a picture.', proOnly: 'Brand is part of Pro.' },
+      pvDl: 'Download all', pvExp: 'Expires in 7 days', big: 'Up to 10 MB a picture.', proOnly: 'Brand is part of Pro.',
+      back: 'Settings', stu: 'Studio', stuN: 'The same name and logo head your Studio links, playlists and Finals.', banner: 'Wide banner', addBanner: 'Add banner',
+      bd: 'Background of your Studio pages', addBd: 'Add background', look: 'Look of the site', lookN: 'The picture behind your Studio pages, on this device.',
+      resetAll: 'Reset my brand', resetQ: 'Put your whole brand back as it started? Colour, glass, titles, logo, backgrounds, banner and the look of the site go back to RoarTransfer\'s own. Your company name stays.', resetDone: 'Your brand is back to RoarTransfer\'s own.' },
     el: { title: 'Το <b>brand</b> σου.', sub: 'Πώς φαίνεται η εταιρεία σου σε κάθε σελίδα που ανοίγουν από τα link σου, και στο δικό σου RoarTransfer αν θες.',
       who: 'Εταιρεία', name: 'Όνομα εταιρείας', logo: 'Λογότυπο', addLogo: 'Βάλε λογότυπο', col: 'Χρώμα', own: 'Δικό σου χρώμα', card: 'Γυαλί', clear: 'Διάφανο', solid: 'Συμπαγές',
       font: 'Τίτλοι', bgs: 'Φόντα', bgsN: 'Μέχρι 8 εικόνες, μία κάθε φορά.', add: 'Προσθήκη', mineT: 'Το RoarTransfer μου στο brand μου', mineN: 'Και οι δικές σου σελίδες παίρνουν το χρώμα, το λογότυπο και τα φόντα σου.',
       save: 'Αποθήκευση', saved: 'Αποθηκεύτηκε. Τα link σου το δείχνουν ήδη.', reset: 'Επαναφορά εμφάνισης', pv: 'Τι βλέπουν οι άλλοι', pvFrom: function (n) { return n + ' σου έστειλε' }, pvFiles: '3 αρχεία · 2.4 GB',
-      pvDl: 'Λήψη όλων', pvExp: 'Λήγει σε 7 μέρες', big: 'Μέχρι 10 MB η εικόνα.', proOnly: 'Το brand είναι μέρος του Pro.' }
+      pvDl: 'Λήψη όλων', pvExp: 'Λήγει σε 7 μέρες', big: 'Μέχρι 10 MB η εικόνα.', proOnly: 'Το brand είναι μέρος του Pro.',
+      back: 'Ρυθμίσεις', stu: 'Studio', stuN: 'Το ίδιο όνομα και λογότυπο μπαίνουν πάνω στα link, τα playlist και τα Finals του Studio.', banner: 'Φαρδύ banner', addBanner: 'Βάλε banner',
+      bd: 'Φόντο των σελίδων του Studio', addBd: 'Βάλε φόντο', look: 'Εμφάνιση του site', lookN: 'Η εικόνα πίσω από τις σελίδες του Studio σου, σε αυτή τη συσκευή.',
+      resetAll: 'Επαναφορά brand', resetQ: 'Να γυρίσει όλο το brand σου όπως ήταν στην αρχή; Χρώμα, γυαλί, τίτλοι, λογότυπο, φόντα, banner και η εμφάνιση του site γυρνούν στα αρχικά του RoarTransfer. Το όνομα της εταιρείας μένει.', resetDone: 'Το brand σου γύρισε στα αρχικά του RoarTransfer.' }
   }
   function bw(k) { return (BRW[lang] || BRW.en)[k] }
   var FONT_OF = { jost: "'Jost RoarMe', Jost, Futura, var(--sans)", sans: 'var(--sans)', serif: "Georgia, 'Times New Roman', serif" }
@@ -2375,8 +2381,12 @@
   function brFrom() {
     var b = (proMe && proMe.brand) || {}
     var st = b.style || {}
-    br = { name: b.name || '', logo: b.logo || '', bgs: (b.bgs || []).slice(), style: { accent: st.accent || '', glass: st.glass != null ? st.glass : null, font: st.font || '', self: !!st.self }, busy: false, msg: '', err: '' }
+    br = { name: b.name || '', logo: b.logo || '', bgs: (b.bgs || []).slice(), style: { accent: st.accent || '', glass: st.glass != null ? st.glass : null, font: st.font || '', self: !!st.self }, busy: false, msg: '', err: '', stu: null }
+    // My Brand is one place for RoarTransfer and Studio (Alex, 3 Dec): the studio's banner and page background come in too
+    if (user) sb.from('roarstudio_studios').select('*').eq('owner', user.id).maybeSingle().then(function (r) { if (!br) return; br.stu = r.data || { owner: user.id }; if (!br.name && br.stu.name) br.name = br.stu.name; if (!br.logo && br.stu.logo) br.logo = br.stu.logo; paintBrandPage() })
   }
+  var SITE_BGS = [['rt', 'RoarTransfer', 'stills/salon.webp'], ['waves', 'Waves', 'studio/bg-waves-s.webp'], ['city', 'Spectrum', 'studio/bg-city-s.webp'], ['fibre', 'Fibre', 'studio/bg-fibre-s.webp'], ['studio', 'Studio', 'studio/bg-studio-s.webp'], ['desk', 'Desk', 'studio/bg.webp'], ['none', 'None', '']]
+  function siteBg() { try { return localStorage.getItem('rs-bg') || 'rt' } catch (e) { return 'rt' } }
   function brPreview() {
     var st = br.style, v = lookVars(st), css = Object.keys(v).map(function (k) { return k + ':' + v[k] }).join(';')
     var bg = br.bgs[0] || (siteBgs && siteBgs[0] && siteBgs[0].url) || ''
@@ -2408,7 +2418,14 @@
     var tiles = br.bgs.map(function (u, n) { return '<div class="br-tile"><img src="' + esc(u) + '" alt="" loading="lazy"><button type="button" class="br-x" data-brx="' + n + '" aria-label="Remove"><svg><use href="#i-x"/></svg></button></div>' }).join('')
       + (br.bgs.length < 8 ? '<button type="button" class="br-add" data-bradd="bg"' + (br.busy ? ' disabled' : '') + '><svg><use href="#i-up"/></svg><span>' + esc(bw('add')) + '</span></button>' : '')
     var keepName = document.activeElement && document.activeElement.id === 'br-name'
-    box.innerHTML = '<h1 class="br-h1">' + bw('title') + '</h1><p class="sub br-sub">' + esc(bw('sub')) + '</p>'
+    var su = br.stu || {}, sbg = siteBg()
+    var pic = function (u, slot, addWord) { return u ? '<div class="br-tile wide"><img src="' + esc(u) + '" alt=""><button type="button" class="br-x" data-brx="' + slot + '" aria-label="Remove"><svg><use href="#i-x"/></svg></button></div>' : '<button type="button" class="br-add wide" data-bradd="' + slot + '"' + (br.busy ? ' disabled' : '') + '><svg><use href="#i-up"/></svg><span>' + esc(addWord) + '</span></button>' }
+    var stuBox = '<section class="br-box"><h3>' + esc(bw('stu')) + '</h3><small class="br-note">' + esc(bw('stuN')) + '</small>'
+      + '<div class="br-two"><div><small>' + esc(bw('banner')) + '</small>' + pic(su.banner, 'banner', bw('addBanner')) + '</div><div><small>' + esc(bw('bd')) + '</small>' + pic(su.backdrop, 'backdrop', bw('addBd')) + '</div></div></section>'
+    var lookBox = '<section class="br-box"><h3>' + esc(bw('look')) + '</h3><small class="br-note">' + esc(bw('lookN')) + '</small><div class="br-looks">'
+      + SITE_BGS.map(function (b) { return '<button type="button" class="br-look' + (sbg === b[0] ? ' on' : '') + '" data-sbg="' + b[0] + '"' + (b[2] ? ' style="background-image:url(\'' + b[2] + '\')"' : '') + '><span>' + b[1] + '</span></button>' }).join('') + '</div></section>'
+    box.innerHTML = '<a class="br-back" href="/studio/#settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>' + esc(bw('back')) + '</a>'
+      + '<h1 class="br-h1">' + bw('title') + '</h1><p class="sub br-sub">' + esc(bw('sub')) + '</p>'
       + '<div class="br">'
       + '<div class="br-set">'
       + '<section class="br-box"><h3>' + esc(bw('who')) + '</h3>'
@@ -2419,8 +2436,9 @@
       + '<section class="br-box"><h3>' + esc(bw('card')) + '</h3><div class="br-range"><small>' + esc(bw('clear')) + '</small><input type="range" id="br-glass" min="0" max="100" step="1" value="' + g + '"><small>' + esc(bw('solid')) + '</small></div></section>'
       + '<section class="br-box"><h3>' + esc(bw('font')) + '</h3><div class="br-fonts">' + fonts + '</div></section>'
       + '<section class="br-box"><h3>' + esc(bw('bgs')) + ' <em>' + br.bgs.length + '/8</em></h3><small class="br-note">' + esc(bw('bgsN')) + '</small><div class="br-bgs">' + tiles + '</div></section>'
+      + stuBox + lookBox
       + '<label class="br-box br-mine"><span><b>' + esc(bw('mineT')) + '</b><small>' + esc(bw('mineN')) + '</small></span><span class="sw' + (st.self ? ' on' : '') + '"><input type="checkbox" id="br-self"' + (st.self ? ' checked' : '') + '><i></i></span></label>'
-      + '<div class="br-acts"><button type="button" class="pill sm" id="br-reset">' + esc(bw('reset')) + '</button><button type="button" class="pill main" id="br-save"' + (br.busy ? ' disabled' : '') + '><span>' + esc(bw('save')) + '</span></button></div>'
+      + '<div class="br-acts"><button type="button" class="pill sm" id="br-reset">' + esc(bw('resetAll')) + '</button><button type="button" class="pill main" id="br-save"' + (br.busy ? ' disabled' : '') + '><span>' + esc(bw('save')) + '</span></button></div>'
       + (br.err ? '<p class="err">' + esc(br.err) + '</p>' : '') + (br.msg ? '<p class="note ok">' + esc(br.msg) + '</p>' : '')
       + '</div>'
       + '<aside class="br-pv"><span class="br-pvk">' + esc(bw('pv')) + '</span>' + brPreview() + '</aside>'
@@ -2445,26 +2463,36 @@
     var c = e.target.closest('[data-col]'); if (c) { br.style.accent = c.dataset.col === '#d40000' ? '' : c.dataset.col; br.msg = ''; paintBrandPage(); return }
     var f = e.target.closest('[data-font]'); if (f) { br.style.font = f.dataset.font === 'jost' ? '' : f.dataset.font; br.msg = ''; paintBrandPage(); return }
     var a = e.target.closest('[data-bradd]'); if (a) { br.slot = a.dataset.bradd; $('br-file').click(); return }
-    var x = e.target.closest('[data-brx]'); if (x) { if (x.dataset.brx === 'logo') br.logo = ''; else br.bgs.splice(+x.dataset.brx, 1); br.msg = ''; paintBrandPage(); return }
-    if (e.target.closest('#br-reset')) { br.style = { accent: '', glass: null, font: '', self: br.style.self }; br.msg = ''; paintBrandPage(); return }
+    var x = e.target.closest('[data-brx]'); if (x) { var k = x.dataset.brx; if (k === 'logo') br.logo = ''; else if (k === 'banner' || k === 'backdrop') { br.stu = br.stu || {}; br.stu[k] = null } else br.bgs.splice(+k, 1); br.msg = ''; paintBrandPage(); return }
+    var lk = e.target.closest('[data-sbg]'); if (lk) { try { localStorage.setItem('rs-bg', lk.dataset.sbg) } catch (er) {} paintBrandPage(); return }
+    if (e.target.closest('#br-reset')) {
+      if (!window.confirm(bw('resetQ'))) return
+      br.style = { accent: '', glass: null, font: '', self: false }; br.logo = ''; br.bgs = []; br.stu = br.stu || {}; br.stu.banner = null; br.stu.backdrop = null; br.stu.logo = null
+      try { localStorage.setItem('rs-bg', 'rt') } catch (er) {}
+      brSave(bw('resetDone')); return
+    }
     if (e.target.closest('#br-save')) brSave()
   })
   $('br-file').addEventListener('change', async function (e) {
     var file = e.target.files && e.target.files[0]; e.target.value = ''
     if (!file || !user || !br) return
     br.busy = true; br.err = ''; paintBrandPage()
-    try { var u = await upPic(file, user.id, br.slot === 'logo'); if (br.slot === 'logo') br.logo = u; else br.bgs.push(u) } catch (x) { br.err = x.message }
+    try { var u = await upPic(file, user.id, br.slot === 'logo'); if (br.slot === 'logo') br.logo = u; else if (br.slot === 'banner' || br.slot === 'backdrop') { br.stu = br.stu || {}; br.stu[br.slot] = u } else br.bgs.push(u) } catch (x) { br.err = x.message }
     br.busy = false; paintBrandPage()
   })
-  function brSave() {
+  function brSave(doneMsg) {
     br.busy = true; br.err = ''; br.msg = ''; paintBrandPage()
+    if (user && br.stu) {
+      var row = Object.assign({}, br.stu, { owner: user.id, name: br.name, logo: br.logo || null, updated_at: new Date().toISOString() })
+      sb.from('roarstudio_studios').upsert(row).then(function (q) { if (!q.error && br) br.stu = row })
+    }
     var st = br.style, style = {}
     if (st.accent) style.accent = st.accent
     if (st.glass != null) style.glass = st.glass
     if (st.font) style.font = st.font
     if (st.self) style.self = true
     proCall({ action: 'brand', name: br.name, logo: br.logo, bgs: br.bgs, style: style }).then(function (d) {
-      br.busy = false; br.msg = bw('saved')
+      br.busy = false; br.msg = typeof doneMsg === 'string' ? doneMsg : bw('saved')
       if (proMe) proMe.brand = d.brand
       brandEd = null; wearOwn.bg = false; wearOwn(); paintBrandPage()
     }).catch(function (x) { br.busy = false; br.err = x.message; paintBrandPage() })
