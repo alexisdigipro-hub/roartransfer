@@ -1582,6 +1582,7 @@
     if (pvEl.hidden) return
     try { audStop() } catch (e) {}
     var a = $('get-aud'); if (audHome && a && a.parentNode !== audHome.p) audHome.p.insertBefore(a, audHome.n)
+    if (document.documentElement.classList.contains('lm-side')) lmClose()
     pvEl.hidden = true; pvEl.innerHTML = ''; pv = { m: null, stu: null, files: [], i: 0, d: null }
     document.documentElement.classList.remove('dv-pv-on')
   }
@@ -1590,6 +1591,9 @@
     if (!live(m) || !m.token) { lmOpen(n); return }
     pv = { m: m, n: n, files: [], i: 0, d: 'wait' }
     pvEl.hidden = false; document.documentElement.classList.add('dv-pv-on'); pvPaint()
+    // what My transfers showed for a file (its link, email, who it went to, downloads, expiry, password, Locked until paid, Stop)
+    // stands beside the picture on a computer (Alex, 4 Dec: "everything My transfers had, inside My Drive")
+    if (window.matchMedia('(min-width: 1000px)').matches) { lmOpen(n); document.documentElement.classList.add('lm-side') }
     var hd = {}
     try { var s0 = (await sb.auth.getSession()).data.session; if (s0) hd.Authorization = 'Bearer ' + s0.access_token } catch (e) {}
     try {
@@ -1626,6 +1630,7 @@
       + (f && f.url ? rb('dl', '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>', dv('dlT')) : '')
       + rb('fav', '<path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>', isFav(m) ? dv('unfav') : dv('fav'), isFav(m) ? 'on' : '')
       + rb('move', DV_FOLD, dv('move'))
+      + rb('det', '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/>', dv('det'), 'dv-pv-det')
       + rb('more', '<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>', dv('det'))
       + '</div></div>'
     if (k === 'audio' && f && f.view) {
@@ -1637,6 +1642,7 @@
     var b = e.target.closest('[data-pv]'); if (!b) return
     var a = b.dataset.pv, m = pv.m, f = pv.files[pv.i]
     if (a === 'close') { pvClose(); return }
+    if (a === 'det') { lmOpen(pv.n); if (window.matchMedia('(min-width: 1000px)').matches) document.documentElement.classList.add('lm-side'); return }
     if (a === 'prev' || a === 'next') { pv.i = (pv.i + (a === 'next' ? 1 : pv.files.length - 1)) % pv.files.length; pvPaint(); return }
     if (!m) return
     if (a === 'copy') { try { await navigator.clipboard.writeText(PAGE + m.token); b.classList.add('ok'); setTimeout(function () { b.classList.remove('ok') }, 1400) } catch (x) {} return }
@@ -2167,7 +2173,7 @@
     } catch (x) { lmMailMsg = { t: x.message, bad: true } }
     lmPaint()
   }
-  function lmClose() { lmAct = false; lmMailMsg = null; lmN = -1; det = { token: '', data: null, busy: false, msg: '' }; $('lm').hidden = true; document.documentElement.classList.remove('lm-on') }
+  function lmClose() { document.documentElement.classList.remove('lm-side'); lmAct = false; lmMailMsg = null; lmN = -1; det = { token: '', data: null, busy: false, msg: '' }; $('lm').hidden = true; document.documentElement.classList.remove('lm-on') }
   function lmPaint() {
     var m = lmM(); if (!m) { if (!$('lm').hidden) lmClose(); return }
     var on = live(m), left = new Date(m.expires).getTime() - Date.now()
