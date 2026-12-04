@@ -2142,15 +2142,16 @@
   var lmN = -1, lmInline = false
   function lmM() { return mine && lmN >= 0 ? mine[lmN] : null }
   // the preview's round buttons that the frame has no word button for (download, favourite, folder, more)
-  function pvTools() {
+  function pvTools(bare, del) {
     var m = pv.m, f = pv.files[pv.i]; if (!m) return ''
     var rb = function (a, ic, label, cls) { return '<button type="button" class="dv-pv-b' + (cls ? ' ' + cls : '') + '" data-pv="' + a + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + sv(ic) + '</button>' }
-    return '<div class="dv-pv-acts lm-tools">'
+    return (bare ? '' : '<div class="dv-pv-acts lm-tools">')
       + (f && f.url ? rb('dl', '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>', dv('dlT')) : '')
       + rb('fav', '<path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>', isFav(m) ? dv('unfav') : dv('fav'), isFav(m) ? 'on' : '')
       + rb('move', DV_FOLD, dv('move'))
       + rb('more', '<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>', dv('det'))
-      + '</div>'
+      + (del ? '<button type="button" class="dv-pv-b lm-trash" data-lmdel title="' + esc(w('stop')) + '" aria-label="' + esc(w('stop')) + '"><svg><use href="#i-trash"/></svg></button>' : '')
+      + (bare ? '' : '</div>')
   }
   function lmOpen(n, inline) {
     lmN = n; var m = lmM(); if (!m) return
@@ -2186,14 +2187,16 @@
     var counts = w('dls')(Number(m.downloads || 0)) + (Number(m.opens) ? ' · ' + w('opensN')(Number(m.opens)) : '')
     var html = '', head = '<div class="lm-h"><span class="fi"><svg><use href="#' + icon(m.type) + '"/></svg></span><span class="ft"><b id="lm-name">' + esc(m.name) + '</b><small>' + facts + '</small></span>'
       + '<button type="button" class="lm-x" data-lmx aria-label="Close"><svg><use href="#i-x"/></svg></button></div>'
-    html += '<p class="lm-st"><i class="' + (on ? (left < 864e5 ? 'soon' : 'on') : 'off') + '"></i>' + esc(st) + ' · ' + esc(counts) + '</p>'
+    var stLine = '<i class="' + (on ? (left < 864e5 ? 'soon' : 'on') : 'off') + '"></i>' + esc(st) + ' · ' + esc(counts)
+    // under a preview the state rides in the head, one line less (Alex, 4 Dec: "more compact, minimal")
+    if (lmInline) head = head.replace('</small></span>', '</small><small class="lm-st lm-st2">' + stLine + '</small></span>')
+    else html += '<p class="lm-st">' + stLine + '</p>'
     if (on && m.token) html += '<div class="lm-acts"><button type="button" class="pill main" data-lmcp><svg><use href="#i-link"/></svg><span>' + w('copy') + '</span></button>'
-      + '<a class="pill" href="' + esc(PAGE + m.token) + '" target="_blank" rel="noopener"><svg><use href="#i-eye"/></svg><span>' + w('lmOpen') + '</span></a></div>'
+      + '<a class="pill" href="' + esc(PAGE + m.token) + '" target="_blank" rel="noopener"><svg><use href="#i-eye"/></svg><span>' + w('lmOpen') + '</span></a>' + (lmInline ? pvTools(true, on && m.source === 'link') : '') + '</div>'
     // send it again by email, to the same people or anyone (Alex, 15 Nov): a link to all its files (roartransfer-r2 'bundle')
     if (on && m.token && m.source === 'link') html += '<div class="lm-mail"><input class="in" type="email" id="lm-mail-to" autocomplete="email" inputmode="email" placeholder="'
       + esc(lang === 'el' ? 'Στείλε με email: διευθύνσεις, με κόμμα' : 'Send by email: addresses, comma separated') + '"><button type="button" class="pill main" data-lmmail><svg><use href="#i-send"/></svg><span>' + (lang === 'el' ? 'Αποστολή' : 'Send') + '</span></button></div>'
       + (lmMailMsg ? '<p class="lm-ok' + (lmMailMsg.bad ? ' bad' : '') + '">' + esc(lmMailMsg.t) + '</p>' : '')
-    if (lmInline) html += pvTools()
     // who it went to by email
     if (m.sentTo && m.sentTo.length) html += '<div class="lm-to"><span class="k">' + (lang === 'el' ? 'Στάλθηκε σε' : 'Sent to') + '</span><span class="v">'
       + m.sentTo.map(function (e) { return '<a class="to-chip" href="mailto:' + esc(e) + '">' + esc(e) + '</a>' }).join('') + '</span></div>'
@@ -2204,7 +2207,7 @@
     var del = on && m.source === 'link' ? '<button type="button" class="lm-del" data-lmdel><svg><use href="#i-trash"/></svg><span>' + w('stop') + '</span></button>' : ''
     // under a preview: two columns on a computer (the link and its sending | its settings and activity), one on a phone
     $('lm-card').innerHTML = lmInline
-      ? head + '<div class="lm-cols' + (right ? '' : ' one') + '"><div class="lm-c1">' + html + '</div>' + (right ? '<div class="lm-c2">' + right + '</div>' : '') + '</div>' + (del ? '<div class="lm-delrow">' + del + '</div>' : '')
+      ? head + '<div class="lm-cols' + (right ? '' : ' one') + '"><div class="lm-c1">' + html + '</div>' + (right ? '<div class="lm-c2">' + right + '</div>' : '') + '</div>' 
       : head + html + right + del
   }
   // a Pro's settings for the link, in plain rows (Alex, 10 Nov: "too many lines, all mixed up; the opens folded, buttons centred")
