@@ -2529,8 +2529,11 @@
   // ---- the backgrounds (Alex, 20 Oct: his own pictures; since 25 Oct chosen in Admin > Backgrounds) ----
   // a link's or a Receive-files page waits to know whose it is, so a Pro's own backgrounds show from the start
   var siteBgs = null, bgSet = false, bgWait = getting || dropping
+  // a phone shows only the middle of a picture: it gets a narrow copy of it, about a third of the weight (Alex, 3 Dec: "as light as it gets")
+  function mobBg(u) { try { return /(^|\/)stills\/[\w-]+\.webp$/.test(u) && !/-m\.webp$/.test(u) && window.matchMedia('(max-width: 820px)').matches ? u.replace(/\.webp$/, '-m.webp') : u } catch (e) { return u } }
   function setBg(u) {
     if (!u) return
+    u = mobBg(u)
     bgSet = true
     // within a visit (another tab of the site, back from Studio or Settings, a refresh) the picture is simply there: no fade from black again (Alex, 2 Dec: "as one page, the background does not refresh")
     try { if (sessionStorage.getItem('rt-bg-seen')) document.documentElement.classList.add('bg-now'); sessionStorage.setItem('rt-bg-seen', '1') } catch (e) {}

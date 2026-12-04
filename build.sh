@@ -1,0 +1,14 @@
+#!/bin/sh
+# The light copies the pages load (Alex, 3 Dec: "make the website as light as it gets").
+# Edit the readable files (home.js, home.css, studio/app.js, studio/style.css), then run:  sh build.sh
+# It writes the .min copies with esbuild and puts each copy's fingerprint in index.html / studio/index.html (?v=),
+# so a browser takes the new copy at once. Never edit a .min file by hand.
+set -e
+cd "$(dirname "$0")"
+E="npx --yes esbuild@0.24.0"
+for f in home.js studio/app.js; do $E "$f" --minify --target=es2018,safari14 --log-level=error --outfile="${f%.js}.min.js"; done
+for f in home.css studio/style.css; do $E "$f" --minify --target=safari14 --log-level=error --outfile="${f%.css}.min.css"; done
+v() { md5sum "$1" | cut -c1-10; }
+sed -i -E "s#/home\.min\.css\?v=[a-z0-9]+#/home.min.css?v=$(v home.min.css)#; s#/home\.min\.js\?v=[a-z0-9]+#/home.min.js?v=$(v home.min.js)#; s#/design\.js\?v=[a-z0-9]+#/design.js?v=$(v design.js)#" index.html
+sed -i -E "s#\"style\.min\.css\?v=[a-z0-9]+#\"style.min.css?v=$(v studio/style.min.css)#; s#\"app\.min\.js\?v=[a-z0-9]+#\"app.min.js?v=$(v studio/app.min.js)#; s#\.\./design\.js\?v=[a-z0-9]+#../design.js?v=$(v design.js)#" studio/index.html
+ls -l home.min.js home.min.css studio/app.min.js studio/style.min.css | awk '{print $5, $9}'
