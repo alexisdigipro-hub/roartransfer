@@ -1405,16 +1405,33 @@ html[data-look="rt"]:not([data-theme="light"]) :is(#view, .card) .glass:not(:is(
    layer so Safari keeps the corners, an even fine rim, a soft shadow all round */
 html .card.wide.is-drive .dv-side, html .card.wide.is-drive .dv-main { position: relative; isolation: isolate; background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 1px solid rgba(255,255,255,.14) !important; box-shadow: 0 24px 60px -10px rgba(0,0,0,.34) !important }
 html .card.wide.is-drive .dv-side::before, html .card.wide.is-drive .dv-main::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--lq-gloss), var(--lq-fill); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000) }
-/* a file's details beside its preview in RoarDrive (Alex, 4 Dec): the link window as a side panel on a computer,
-   above the preview on a phone (it opened under it before) */
-html.dv-pv-on .lm { z-index: 200; }
-html.lm-side .dv-pv { padding-right: 452px; }
-html.lm-side .lm { inset: 24px 24px 24px auto; width: 412px; padding: 0; display: block; }
-html.lm-side .lm-back { display: none; }
-html.lm-side .lm-card { width: 100% !important; height: 100%; max-height: none; padding: 20px 20px 22px !important; border-radius: 26px; animation: lm-side-in .3s cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes lm-side-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { html.lm-side .lm-card { animation: none; } }
 /* the name column has room for the name (it was cut to four letters) */
 @media (min-width: 901px) { .dv-table:not(.got) .dv-tr { grid-template-columns: minmax(0, 3fr) minmax(0, 1.2fr) 74px 92px 78px 70px 78px; gap: 10px; } }
-html.lm-side .lm-card { align-content: start; overflow-y: auto; }
-html.lm-side .dv-pv-det { display: none; }
+
+/* RoarDrive's preview (Alex, 4 Dec: "the video plays clean with no frame at all; everything the frame had goes into one frame
+   under it with the link's details, as wide as the video, which you make bigger"): the picture alone, then one glass frame */
+html.dv-pv-on .lm { z-index: 200; }
+.dv-pv:has(> .dv-pv-col) { display: block; overflow-y: auto; overscroll-behavior: contain; padding: 24px; }
+.dv-pv:has(> .dv-pv-col) > .dv-pv-veil { position: fixed; background: rgba(6,7,9,.86); }
+.dv-pv-col { position: relative; width: min(1400px, 100%); margin: 0 auto; display: grid; gap: 14px; animation: dv-pop .22s var(--ease) both; }
+.dv-pv-col > .dv-pv-stage { min-height: 200px; border: 0; border-radius: 16px; background: none; box-shadow: none; }
+.dv-pv-col > .dv-pv-stage video, .dv-pv-col > .dv-pv-stage img { width: 100%; max-height: calc(100dvh - 120px); border-radius: 16px; }
+.dv-pv-col > .dv-pv-stage img { width: auto; margin: 0 auto; }
+.dv-pv-col > .dv-pv-stage.k-other { background: rgba(255,255,255,.04); }
+.dv-pv-count { position: absolute; top: 12px; left: 50%; translate: -50% 0; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.55); font: 600 12px var(--sans); color: #fff; }
+.dv-pv-info > .lm-card { width: 100% !important; max-height: none; overflow: visible; animation: none; padding: 20px 22px 22px !important; border-radius: 22px; align-content: start; }
+.dv-pv-info .lm-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 24px; align-items: start; }
+.dv-pv-info .lm-cols.one { grid-template-columns: minmax(0, 1fr); }
+.dv-pv-info .lm-c1, .dv-pv-info .lm-c2 { display: grid; gap: 14px; min-width: 0; align-content: start; }
+.dv-pv-info .lm-c1 > .lm-st { justify-content: flex-start; text-align: left; }
+.dv-pv-info .lm-delrow { display: flex; justify-content: center; padding-top: 2px; }
+.dv-pv-info .lm-tools { justify-content: flex-start; }
+.dv-pv-info .lm-cols.one .lm-tools { justify-content: center; }
+@media (max-width: 760px) {
+  .dv-pv:has(> .dv-pv-col) { padding: calc(10px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom)); }
+  .dv-pv-col > .dv-pv-stage video, .dv-pv-col > .dv-pv-stage img { max-height: 62dvh; border-radius: 12px; }
+  .dv-pv-info > .lm-card { padding: 16px !important; }
+  .dv-pv-info .lm-cols { grid-template-columns: minmax(0, 1fr); }
+  .dv-pv-info .lm-tools { justify-content: center; }
+  .dv-pv-info .lm-c1 > .lm-st { justify-content: center; text-align: center; }
+}
