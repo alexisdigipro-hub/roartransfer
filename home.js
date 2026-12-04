@@ -890,7 +890,7 @@
     if (graceBack()) return
     var h = (location.hash || '').slice(1)
     tab = 'send'; sendView = busy ? 'v-up' : 'v-pick'
-    wantDrive = h === 'drive'
+    wantDrive = h === 'drive' || h === 'mine'
     wantBrand = h === 'brand'
     go(h === 'mine' || h === 'drive' ? 'mine' : 'send')
     if (wantDrive && driveOk()) { wantDrive = false; go('drive') }
@@ -904,6 +904,7 @@
       try { if (isAdmin) localStorage.setItem('rt-admin', '1') } catch (e) {}
       $('tab-admin').hidden = !isAdmin
       navKeep(); tabLens()
+      if (tab === 'mine' && driveOk()) go('drive')
       if (mine) paintMine(); else paintDrive(null)
       $('op-pc-row').hidden = !isAdmin
       try { $('op-pc').checked = isAdmin && localStorage.getItem('rt-pcloud') === '1' } catch (e) {}
@@ -915,6 +916,8 @@
     if (t === 'admin' && !isAdmin) t = 'send'
     if (t === 'brand' && !brandOk()) t = 'send'
     if (t === 'drive' && !driveOk()) t = 'mine'
+    // My Files is RoarDrive for whoever has it (Alex, 4 Dec: the Transfers switch is gone)
+    if (t === 'mine' && driveOk()) t = 'drive'
     tab = t
     try { history.replaceState(null, '', location.pathname + location.search + (t === 'send' ? '' : '#' + t)) } catch (e) {}
     // Drive (Alex, 27 Nov: "put it on the home page"): its own tab, the same page as My transfers in the Drive look
@@ -1194,7 +1197,7 @@
   // My Files: Transfers | Drive at the top of the one tab (Alex, 3 Dec)
   function filesMode() {
     var fm = $('files-mode'); if (!fm) return
-    fm.hidden = !driveOk()
+    fm.hidden = true
     fm.querySelectorAll('[data-fm]').forEach(function (b) { b.classList.toggle('on', b.dataset.fm === (tab === 'drive' ? 'drive' : 'mine')) })
     if (!fm.hidden && !fm.classList.contains('lens')) lens(fm)
   }
@@ -1338,7 +1341,7 @@
       + (on2 && m.source === 'link' ? '<hr>' + row('del', '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', dv('del'), true) : '')
     dvPop(b, '<div class="dv-menu">' + h + '</div>', 'more-' + n, at)
   }
-  $('dv-exit').addEventListener('click', function () { dvPopClose(); go('mine') })
+  $('dv-exit').addEventListener('click', function () { dvPopClose(); go('send') })
   // on a phone, as Google Drive's app (Alex, 27 Nov): the places slide in from the left behind the menu sign in the
   // search, the sort is a small button beside the title, New transfer a round + at the foot
   var dvFab = document.createElement('button')
@@ -2530,7 +2533,7 @@
   // a link's or a Receive-files page waits to know whose it is, so a Pro's own backgrounds show from the start
   var siteBgs = null, bgSet = false, bgWait = getting || dropping
   // a phone shows only the middle of a picture: it gets a narrow copy of it, about a third of the weight (Alex, 3 Dec: "as light as it gets")
-  function mobBg(u) { try { return /(^|\/)stills\/[\w-]+\.webp$/.test(u) && !/-m\.webp$/.test(u) && window.matchMedia('(max-width: 820px)').matches ? u.replace(/\.webp$/, '-m.webp') : u } catch (e) { return u } }
+  function mobBg(u) { return u }  // the phone copies were too soft (Alex, 4 Dec): every device takes the full picture again
   function setBg(u) {
     if (!u) return
     u = mobBg(u)
@@ -3267,7 +3270,7 @@
   }
   var proMe = null
   function loadPro() {
-    bridge({ action: 'pro' }).then(function (d) { proKnown = true; pro = d && d.pro && viewAs !== 'free' ? d : null; if (pro && !pro.slug) proEd = true; if (tab === 'drive' && !driveOk()) go('mine'); paintPro(); paintDrive(null); navKeep(); paintBrandPage(); wearOwn(); if (drive && mine) paintMine(); if (wantDrive && tab === 'mine' && driveOk()) { wantDrive = false; go('drive') } if (wantBrand && tab === 'send' && brandOk()) { wantBrand = false; go('brand') } }).catch(function () { proKnown = true; pro = null; if (tab === 'drive' && !driveOk()) go('mine'); paintPro() })
+    bridge({ action: 'pro' }).then(function (d) { proKnown = true; pro = d && d.pro && viewAs !== 'free' ? d : null; if (pro && !pro.slug) proEd = true; if (tab === 'drive' && !driveOk()) go('mine'); else if (tab === 'mine' && driveOk()) go('drive'); paintPro(); paintDrive(null); navKeep(); paintBrandPage(); wearOwn(); if (drive && mine) paintMine(); if (wantDrive && tab === 'mine' && driveOk()) { wantDrive = false; go('drive') } if (wantBrand && tab === 'send' && brandOk()) { wantBrand = false; go('brand') } }).catch(function () { proKnown = true; pro = null; if (tab === 'drive' && !driveOk()) go('mine'); else if (tab === 'mine' && driveOk()) go('drive'); paintPro() })
     proCall({ action: 'me' }).then(function (d) { proMe = viewAs === 'free' ? null : viewAs === 'pro' ? Object.assign({}, d, { admin: false }) : d; paintPro(); wearOwn(); paintBrandPage() }).catch(function () {})
   }
   function paintPro() {

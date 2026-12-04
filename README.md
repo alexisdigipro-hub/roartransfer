@@ -5,7 +5,7 @@ roartransfer.com: send files up to 5 GB free with one short link anyone can down
 - `llms.txt` describes the service in plain text for AI assistants; `robots.txt` names the AI crawlers as welcome.
 
 - One plain page (`index.html`), served by GitHub Pages at roartransfer.com (`CNAME`).
-- **Light copies (3 Dec 2026):** the pages load `home.min.js`, `home.min.css`, `studio/app.min.js` and `studio/style.min.css`, made by `sh build.sh` (esbuild) from the readable files. Edit `home.js`, `home.css`, `studio/app.js`, `studio/style.css`, then run `sh build.sh` before every commit: it rewrites the four copies and their `?v=` fingerprints in `index.html` and `studio/index.html`. Never edit a `.min` file. Background stills have a phone copy (`stills/<name>-m.webp`, the middle 3:4 of the picture, about a third of the weight), chosen by `mobBg()` under 820px; a new still needs its `-m` copy too.
+- **Light copies (3 Dec 2026):** the pages load `home.min.js`, `home.min.css`, `studio/app.min.js` and `studio/style.min.css`, made by `sh build.sh` (esbuild) from the readable files. Edit `home.js`, `home.css`, `studio/app.js`, `studio/style.css`, then run `sh build.sh` before every commit: it rewrites the four copies and their `?v=` fingerprints in `index.html` and `studio/index.html`. Never edit a `.min` file. Background stills are served whole on every device (phone copies were tried on 3 Dec and taken back on 4 Dec: too soft).
 - `design.js`: Admin > Design, the look of the whole site from sliders (`roar_site_design` in RoarMe's project, read by all, written by admins).
 - Sign in with a RoarMe account (Supabase project RoarMe).
   Sign in with Roar Account (3 Nov 2026, Alex: one sign-in for every Roar app) is the main button above the email

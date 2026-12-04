@@ -52,7 +52,7 @@
     return /^https:\/\//.test(u) ? u : mobBg('../' + u.replace(/^\/+/, ''))
   }
   // a phone shows only the middle of a picture: a narrow copy, about a third of the weight (3 Dec)
-  function mobBg(u) { try { return /(^|\/)stills\/[\w-]+\.webp$/.test(u) && !/-m\.webp$/.test(u) && window.matchMedia('(max-width: 820px)').matches ? u.replace(/\.webp$/, '-m.webp') : u } catch (e) { return u } }
+  function mobBg(u) { return u }  // the phone copies were too soft (Alex, 4 Dec): every device takes the full picture again
   // signed in on this device, and not on a link's page (a link wears its sender's look, never the visitor's)
   function hopeOwn() { try { return !/[?&]s=/.test(location.search) && !!localStorage.getItem('roarme-auth-2') } catch (e) { return false } }
   function wearBg() {
