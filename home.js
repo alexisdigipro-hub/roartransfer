@@ -933,7 +933,7 @@
   // Studio (its own page). Decided after 10 px, sideways only; fields, players, sideways scrollers and open windows are left alone.
   ;(function () {
     var st = null, main = document.querySelector('main')
-    var NO = 'input, textarea, select, [contenteditable], canvas, video, .aud-wave, .aud, [type=range], .dv-pv-card, .dv-pop, .lm, .sm'
+    var NO = 'input, textarea, select, [contenteditable], canvas, video, .aud-wave, .aud, [type=range], .dv-pv-card, .dv-pv-col, .dv-pop, .lm, .sm'
     function free(t) {
       if (!user || $('tabs').hidden || !t || !t.closest || !t.closest('main') || t.closest(NO)) return false
       var d = document.documentElement; if (d.classList.contains('lm-on') || d.classList.contains('dv-drawer')) return false
@@ -1582,7 +1582,7 @@
     if (pvEl.hidden) return
     try { audStop() } catch (e) {}
     var a = $('get-aud'); if (audHome && a && a.parentNode !== audHome.p) audHome.p.insertBefore(a, audHome.n)
-    if (document.documentElement.classList.contains('lm-side')) lmClose()
+    if (lmInline) lmClose()
     pvEl.hidden = true; pvEl.innerHTML = ''; pv = { m: null, stu: null, files: [], i: 0, d: null }
     document.documentElement.classList.remove('dv-pv-on')
   }
@@ -1592,8 +1592,8 @@
     pv = { m: m, n: n, files: [], i: 0, d: 'wait' }
     pvEl.hidden = false; document.documentElement.classList.add('dv-pv-on'); pvPaint()
     // what My transfers showed for a file (its link, email, who it went to, downloads, expiry, password, Locked until paid, Stop)
-    // stands beside the picture on a computer (Alex, 4 Dec: "everything My transfers had, inside My Drive")
-    if (window.matchMedia('(min-width: 1000px)').matches) { lmOpen(n); document.documentElement.classList.add('lm-side') }
+    // stands in one frame under the picture (Alex, 4 Dec: "the video clean, with no frame; everything else in one frame under it, as wide")
+    lmOpen(n, true)
     var hd = {}
     try { var s0 = (await sb.auth.getSession()).data.session; if (s0) hd.Authorization = 'Bearer ' + s0.access_token } catch (e) {}
     try {
@@ -1608,6 +1608,7 @@
   function pvKind(f) { var t = f.type || ''; return /^video\//.test(t) ? 'video' : /^image\//.test(t) ? 'image' : /^audio\//.test(t) || AUD_EXT.test(f.name || '') ? 'audio' : 'other' }
   function pvPaint() {
     var m = pv.m; if (!m) return
+    var lc = $('lm-card'); if (lc && pvEl.contains(lc)) $('lm').appendChild(lc)
     try { audStop() } catch (e) {}
     var a0 = $('get-aud'); if (audHome && a0 && a0.parentNode !== audHome.p) audHome.p.insertBefore(a0, audHome.n)
     var f = pv.files[pv.i], k = f ? pvKind(f) : 'other', stage = ''
@@ -1619,20 +1620,11 @@
     else stage = '<p class="dv-pv-none">' + sv(DV_IC[k] || DV_IC.other) + '<span>' + esc(f.name || '') + '</span><small>' + esc(size(Number(f.size || 0))) + '</small></p>'
     var many = pv.files.length > 1
     var rb = function (a, ic, label, cls) { return '<button type="button" class="dv-pv-b' + (cls ? ' ' + cls : '') + '" data-pv="' + a + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + sv(ic) + '</button>' }
-    pvEl.innerHTML = '<div class="dv-pv-veil" data-pv="close"></div><div class="dv-pv-card">'
-      + '<div class="dv-pv-top"><span class="dv-pv-name"><b>' + esc(f && many ? f.name : m.name) + '</b><small>' + esc(many ? (pv.i + 1) + ' / ' + pv.files.length + ' · ' + m.name : sz(m.size) + ' · ' + leftText(new Date(m.expires).getTime() - Date.now())) + '</small></span>'
-      + rb('close', '<path d="M6 6l12 12M18 6 6 18"/>', dv('closeT')) + '</div>'
+    pvEl.innerHTML = '<div class="dv-pv-veil" data-pv="close"></div><div class="dv-pv-col">'
       + '<div class="dv-pv-stage k-' + k + '">' + stage
-      + (many ? rb('prev', '<path d="m14.5 6-6 6 6 6"/>', '‹', 'dv-pv-nav l') + rb('next', '<path d="m9.5 6 6 6-6 6"/>', '›', 'dv-pv-nav r') : '') + '</div>'
-      + '<div class="dv-pv-acts">'
-      + rb('copy', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', dv('copy'))
-      + (m.source === 'link' ? rb('mail', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>', dv('mailT')) : '')
-      + (f && f.url ? rb('dl', '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>', dv('dlT')) : '')
-      + rb('fav', '<path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>', isFav(m) ? dv('unfav') : dv('fav'), isFav(m) ? 'on' : '')
-      + rb('move', DV_FOLD, dv('move'))
-      + rb('det', '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/>', dv('det'), 'dv-pv-det')
-      + rb('more', '<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>', dv('det'))
-      + '</div></div>'
+      + (many ? rb('prev', '<path d="m14.5 6-6 6 6 6"/>', '‹', 'dv-pv-nav l') + rb('next', '<path d="m9.5 6 6 6-6 6"/>', '›', 'dv-pv-nav r') + '<span class="dv-pv-count">' + (pv.i + 1) + ' / ' + pv.files.length + '</span>' : '') + '</div>'
+      + '<div class="dv-pv-info" id="dv-pv-info"></div></div>'
+    if (lmInline) { $('dv-pv-info').appendChild($('lm-card')); lmPaint() }
     if (k === 'audio' && f && f.view) {
       var a = $('get-aud'), host = $('dv-pv-aud')
       if (a && host) { if (!audHome) audHome = { p: a.parentNode, n: a.nextSibling }; host.appendChild(a); audLoad(f, true) }
@@ -1642,7 +1634,6 @@
     var b = e.target.closest('[data-pv]'); if (!b) return
     var a = b.dataset.pv, m = pv.m, f = pv.files[pv.i]
     if (a === 'close') { pvClose(); return }
-    if (a === 'det') { lmOpen(pv.n); if (window.matchMedia('(min-width: 1000px)').matches) document.documentElement.classList.add('lm-side'); return }
     if (a === 'prev' || a === 'next') { pv.i = (pv.i + (a === 'next' ? 1 : pv.files.length - 1)) % pv.files.length; pvPaint(); return }
     if (!m) return
     if (a === 'copy') { try { await navigator.clipboard.writeText(PAGE + m.token); b.classList.add('ok'); setTimeout(function () { b.classList.remove('ok') }, 1400) } catch (x) {} return }
@@ -2148,15 +2139,28 @@
   }
 
   // ---- the link's window (Alex, 10 Nov): what it is, Copy / Open, its details for a Pro, Delete apart in red ----
-  var lmN = -1
+  var lmN = -1, lmInline = false
   function lmM() { return mine && lmN >= 0 ? mine[lmN] : null }
-  function lmOpen(n) {
+  // the preview's round buttons that the frame has no word button for (download, favourite, folder, more)
+  function pvTools() {
+    var m = pv.m, f = pv.files[pv.i]; if (!m) return ''
+    var rb = function (a, ic, label, cls) { return '<button type="button" class="dv-pv-b' + (cls ? ' ' + cls : '') + '" data-pv="' + a + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + sv(ic) + '</button>' }
+    return '<div class="dv-pv-acts lm-tools">'
+      + (f && f.url ? rb('dl', '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>', dv('dlT')) : '')
+      + rb('fav', '<path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>', isFav(m) ? dv('unfav') : dv('fav'), isFav(m) ? 'on' : '')
+      + rb('move', DV_FOLD, dv('move'))
+      + rb('more', '<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>', dv('det'))
+      + '</div>'
+  }
+  function lmOpen(n, inline) {
     lmN = n; var m = lmM(); if (!m) return
+    lmInline = !!inline
     det = { token: '', data: null, busy: false, msg: '' }
     if (isProNow() && m.token && m.source === 'link') {
       det.token = proTok(m)
       proCall({ action: 'link', token: proTok(m) }).then(function (d) { if (det.token === proTok(m)) { det.data = d; lmPaint() } }).catch(function (e) { det.token = ''; lmPaint(); window.alert(e.message) })
     }
+    if (lmInline) { document.documentElement.classList.add('lm-in'); var slot = $('dv-pv-info'); if (slot) slot.appendChild($('lm-card')); lmPaint(); return }
     $('lm').hidden = false; document.documentElement.classList.add('lm-on'); lmPaint()
   }
   async function lmMail() {
@@ -2173,31 +2177,35 @@
     } catch (x) { lmMailMsg = { t: x.message, bad: true } }
     lmPaint()
   }
-  function lmClose() { document.documentElement.classList.remove('lm-side'); lmAct = false; lmMailMsg = null; lmN = -1; det = { token: '', data: null, busy: false, msg: '' }; $('lm').hidden = true; document.documentElement.classList.remove('lm-on') }
+  function lmClose() { var c = $('lm-card'); if (c.parentNode !== $('lm')) $('lm').appendChild(c); lmInline = false; document.documentElement.classList.remove('lm-in'); lmAct = false; lmMailMsg = null; lmN = -1; det = { token: '', data: null, busy: false, msg: '' }; $('lm').hidden = true; document.documentElement.classList.remove('lm-on') }
   function lmPaint() {
-    var m = lmM(); if (!m) { if (!$('lm').hidden) lmClose(); return }
+    var m = lmM(); if (!m) { if (!$('lm').hidden || lmInline) lmClose(); return }
     var on = live(m), left = new Date(m.expires).getTime() - Date.now()
     var st = m.deleted ? w('deleted') : m.stopped ? w('stoppedT') : on ? w('active') + ' · ' + leftText(left) : w('expired')
     var facts = [sz(m.size), when(m.created_at), where(m)].map(esc).join(' · ')
     var counts = w('dls')(Number(m.downloads || 0)) + (Number(m.opens) ? ' · ' + w('opensN')(Number(m.opens)) : '')
-    var html = '<div class="lm-h"><span class="fi"><svg><use href="#' + icon(m.type) + '"/></svg></span><span class="ft"><b id="lm-name">' + esc(m.name) + '</b><small>' + facts + '</small></span>'
+    var html = '', head = '<div class="lm-h"><span class="fi"><svg><use href="#' + icon(m.type) + '"/></svg></span><span class="ft"><b id="lm-name">' + esc(m.name) + '</b><small>' + facts + '</small></span>'
       + '<button type="button" class="lm-x" data-lmx aria-label="Close"><svg><use href="#i-x"/></svg></button></div>'
-      + '<p class="lm-st"><i class="' + (on ? (left < 864e5 ? 'soon' : 'on') : 'off') + '"></i>' + esc(st) + ' · ' + esc(counts) + '</p>'
+    html += '<p class="lm-st"><i class="' + (on ? (left < 864e5 ? 'soon' : 'on') : 'off') + '"></i>' + esc(st) + ' · ' + esc(counts) + '</p>'
     if (on && m.token) html += '<div class="lm-acts"><button type="button" class="pill main" data-lmcp><svg><use href="#i-link"/></svg><span>' + w('copy') + '</span></button>'
       + '<a class="pill" href="' + esc(PAGE + m.token) + '" target="_blank" rel="noopener"><svg><use href="#i-eye"/></svg><span>' + w('lmOpen') + '</span></a></div>'
     // send it again by email, to the same people or anyone (Alex, 15 Nov): a link to all its files (roartransfer-r2 'bundle')
     if (on && m.token && m.source === 'link') html += '<div class="lm-mail"><input class="in" type="email" id="lm-mail-to" autocomplete="email" inputmode="email" placeholder="'
       + esc(lang === 'el' ? 'Στείλε με email: διευθύνσεις, με κόμμα' : 'Send by email: addresses, comma separated') + '"><button type="button" class="pill main" data-lmmail><svg><use href="#i-send"/></svg><span>' + (lang === 'el' ? 'Αποστολή' : 'Send') + '</span></button></div>'
       + (lmMailMsg ? '<p class="lm-ok' + (lmMailMsg.bad ? ' bad' : '') + '">' + esc(lmMailMsg.t) + '</p>' : '')
+    if (lmInline) html += pvTools()
     // who it went to by email
     if (m.sentTo && m.sentTo.length) html += '<div class="lm-to"><span class="k">' + (lang === 'el' ? 'Στάλθηκε σε' : 'Sent to') + '</span><span class="v">'
       + m.sentTo.map(function (e) { return '<a class="to-chip" href="mailto:' + esc(e) + '">' + esc(e) + '</a>' }).join('') + '</span></div>'
     // an upload of many: its files, under the one link
     if (m.files && m.files.length > 1) html += '<ul class="lm-files">' + m.files.map(function (f) {
       return '<li><svg><use href="#' + icon(f.type) + '"/></svg><b>' + esc(f.name) + '</b><small>' + esc(sz(f.size)) + '</small></li>' }).join('') + '</ul>'
-    if (det.token === proTok(m)) html += lmDet(on)
-    if (on && m.source === 'link') html += '<button type="button" class="lm-del" data-lmdel><svg><use href="#i-trash"/></svg><span>' + w('stop') + '</span></button>'
-    $('lm-card').innerHTML = html
+    var right = det.token === proTok(m) ? lmDet(on) : ''
+    var del = on && m.source === 'link' ? '<button type="button" class="lm-del" data-lmdel><svg><use href="#i-trash"/></svg><span>' + w('stop') + '</span></button>' : ''
+    // under a preview: two columns on a computer (the link and its sending | its settings and activity), one on a phone
+    $('lm-card').innerHTML = lmInline
+      ? head + '<div class="lm-cols' + (right ? '' : ' one') + '"><div class="lm-c1">' + html + '</div>' + (right ? '<div class="lm-c2">' + right + '</div>' : '') + '</div>' + (del ? '<div class="lm-delrow">' + del + '</div>' : '')
+      : head + html + right + del
   }
   // a Pro's settings for the link, in plain rows (Alex, 10 Nov: "too many lines, all mixed up; the opens folded, buttons centred")
   var lmAct = false, lmMailMsg = null
@@ -2234,12 +2242,17 @@
     return h
   }
   // Save shows only once something was changed
-  $('lm').addEventListener('input', function (e) { if (e.target.id === 'det-pw') { var b = $('lm-save'); if (b) b.hidden = false } })
-  $('lm').addEventListener('click', async function (e) {
+  function lmInput(e) { if (e.target.id === 'det-pw') { var b = $('lm-save'); if (b) b.hidden = false } }
+  $('lm').addEventListener('input', lmInput)
+  // the frame under a preview is the same card, moved there: it answers the same way
+  $('lm-card').addEventListener('input', function (e) { if (lmInline) lmInput(e) })
+  $('lm-card').addEventListener('click', function (e) { if (lmInline) lmClick(e) })
+  $('lm').addEventListener('click', lmClick)
+  async function lmClick(e) {
     if (e.target.closest('[data-lmact]')) { lmAct = !lmAct; lmPaint(); return }
     if (e.target.closest('[data-lmmail]')) { lmMail(); return }
     var ex = e.target.closest('[data-dexp]'); if (ex && !ex.disabled) { var at = +ex.dataset.dexp; det.pick = det.pick && Math.abs(det.pick - at) < 6e4 ? 0 : at; det.msg = ''; var keepPw = $('det-pw') ? $('det-pw').value : ''; lmPaint(); if (keepPw && $('det-pw')) $('det-pw').value = keepPw; if (keepPw) { var sv = $('lm-save'); if (sv) sv.hidden = false } return }
-    if (e.target.closest('[data-lmx]')) { lmClose(); return }
+    if (e.target.closest('[data-lmx]')) { if (lmInline) pvClose(); else lmClose(); return }
     var m = lmM(); if (!m) return
     var c = e.target.closest('[data-lmcp]'); if (c) { copy(PAGE + m.token, c, w('copied')); return }
     if (e.target.closest('[data-dsave]')) { saveDet(false); return }
@@ -2249,8 +2262,9 @@
     if (!window.confirm(w('stopAsk')(m.name))) return
     d.disabled = true
     try { await stopOne(m) } catch (x) { d.disabled = false; window.alert(x.message); return }
-    lmClose(); loadMine()
-  })
+    if (lmInline) pvClose(); else lmClose()
+    loadMine()
+  }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('lm').hidden) lmClose() })
   $('mine-list').addEventListener('click', function (e) {
     if (picks) return
