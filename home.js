@@ -890,6 +890,7 @@
   var mine = null, mineF = 'on'   // Active first, no All (Alex, 2 Dec)
   var adm = { stats: null, list: null, more: false, who: null, f: 'all', busy: false }
   var ADM_PAGE = 100
+  var admKnown = false
   function signedIn() {
     if (graceBack()) return
     var h = (location.hash || '').slice(1)
@@ -903,7 +904,8 @@
     loadPro()
     loadMails()
     sb.rpc('roar_is_admin').then(function (r) {
-      isAdmin = r.data === true
+      isAdmin = r.data === true; admKnown = true
+      if (!isAdmin && tab === 'admin') { try { localStorage.removeItem('rt-admin') } catch (e) {} go('send') }
       if (!isAdmin) viewAs = ''
       paintAs()
       if (viewAs) isAdmin = false
@@ -914,12 +916,13 @@
       if (mine) paintMine(); else paintDrive(null)
       $('op-pc-row').hidden = !isAdmin
       try { $('op-pc').checked = isAdmin && localStorage.getItem('rt-pcloud') === '1' } catch (e) {}
-      if (isAdmin && h === 'admin') go('admin')
+      if (isAdmin && h === 'admin' && tab !== 'admin') go('admin')
       if (wantDrive && tab === 'mine' && driveOk()) { wantDrive = false; go('drive') }
     })
   }
   function go(t) {
-    if (t === 'admin' && !isAdmin) t = 'send'
+    // the admin goes straight to Admin from last time's answer while this one is asked (Alex, 5 Dec: Send flashed first)
+    if (t === 'admin' && !isAdmin && (admKnown || (function () { try { return localStorage.getItem('rt-admin') !== '1' } catch (e) { return true } })())) t = 'send'
     if (t === 'brand' && !brandOk()) t = 'send'
     if (t === 'drive' && !driveOk()) t = 'mine'
     // My Files is RoarDrive for whoever has it (Alex, 4 Dec: the Transfers switch is gone)
@@ -2778,12 +2781,87 @@
     })
   }
   function showPane(map, tab) { for (var k in map) { var e = $(map[k]); if (e) e.hidden = k !== tab } }
-  var ADM = { ov: 'pane-ov', all: 'pane-all', acc: 'pane-acc', pro: 'pane-pro', bg: 'pane-bg', web: 'adm-web', design: 'pane-design' }
-  var AT = { ov: ['ad.title', 'ad.sub'], all: ['h.all', 's.all'], acc: ['h.acc', 's.acc'], pro: ['h.pro', 's.pro'], bg: ['h.bg', 's.bg'], web: ['webH', 'webSub'], design: ['dsH', 'dsSub'] }
+  var ADM = { ov: 'pane-ov', all: 'pane-all', acc: 'pane-acc', pro: 'pane-pro', bg: 'pane-bg', web: 'adm-web', design: 'pane-design', studio: 'pane-studio' }
+  var AT = { studio: ['ad.title', 'ad.sub'], ov: ['ad.title', 'ad.sub'], all: ['h.all', 's.all'], acc: ['h.acc', 's.acc'], pro: ['h.pro', 's.pro'], bg: ['h.bg', 's.bg'], web: ['webH', 'webSub'], design: ['dsH', 'dsSub'] }
   web.tab = 'ov'
   // one Admin for RoarTransfer and Studio (Alex, 3 Dec): Studio is a tab of it, which opens Studio's admin page
-  $('adm-tab').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-f="studio"]'); if (b) { e.stopImmediatePropagation(); e.preventDefault(); location.href = '/studio/#admin' } }, true)
-  panes('adm-tab', ADM, web, function (f) { paintWebTab(); if (f === 'web') loadWeb(); if (f === 'design') paintDesign() }, ['adm-h1', 'adm-sub'])
+  panes('adm-tab', ADM, web, function (f) { paintWebTab(); if (f === 'web') loadWeb(); if (f === 'design') paintDesign(); if (f === 'studio') paintStuAdm() }, ['adm-h1', 'adm-sub'])
+  // Admin > Studio, in this page (Alex, 5 Dec: "when I go to Studio something happens"): Studio's numbers from the roarstudio function
+  var stuAdm = null
+  function stuApi(action, body) {
+    return sb.auth.getSession().then(function (r) {
+      var t = r.data.session && r.data.session.access_token
+      return fetch(URL_ + '/functions/v1/roarstudio', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action: action }, body || {})) })
+    }).then(function (x) { return x.json().catch(function () { return {} }).then(function (d) { if (!x.ok && !d.error) d.error = 'Error ' + x.status; return d }) })
+  }
+  function agoS(iso) { var m = (Date.now() - new Date(iso)) / 6e4; return m < 60 ? Math.max(1, Math.round(m)) + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d' }
+  function paintStuAdm(again) {
+    var box = $('pane-studio'); if (!box) return
+    if (!stuAdm || again) { if (!stuAdm) box.innerHTML = '<ul class="files">' + loading + '</ul>'; stuApi('admin-stats').then(function (d) { stuAdm = d; drawStuAdm(); stuPro(); stuWait() }) }
+    else { drawStuAdm(); stuPro(); stuWait() }
+  }
+  function drawStuAdm() {
+    var box = $('pane-studio'), d = stuAdm; if (!box || !d) return
+    if (d.error) { box.innerHTML = '<p class="err">' + esc(d.error) + '</p>'; return }
+    var t = d.totals || {}, days = d.days || [], kt = d.kinds || {}, la = d.link_activity || {}
+    var top = Math.max(1, days.reduce(function (a, x) { return Math.max(a, x.uploads + x.notes) }, 0))
+    var kinds = ['video', 'image', 'audio'].filter(function (k) { return kt[k] }).map(function (k) { return { kind: k, n: kt[k].files, bytes: kt[k].bytes } }), kb = sum(kinds, 'bytes')
+    box.innerHTML = '<div class="bar2"><span class="muted" style="font-size:13px">' + new Date().toLocaleString(loc(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span><button type="button" class="pill sm" id="sa-re">Refresh</button></div>'
+      + '<div class="facts f4">' + tile('i-user', fmtN(t.accounts), 'Accounts · ' + fmtN(t.active7) + ' this week') + tile('i-box', fmtN(t.projects), 'Projects · ' + fmtN(t.folders) + ' folders · ' + fmtN(t.playlists) + ' playlists')
+      + tile('i-file', fmtN(t.files), 'Files · ' + fmtN(t.finals) + ' final · ' + fmtN(t.approved) + ' approved') + tile('i-box', sz(t.storage), 'Stored')
+      + tile('i-send', fmtN(t.notes), 'Notes · ' + fmtN(t.guest_notes) + ' from guests') + tile('i-link', fmtN(t.links), 'Links · ' + fmtN(t.finals_links) + ' Finals')
+      + tile('i-eye', fmtN(la.view), 'Links opened') + tile('i-play', fmtN(la.stream), 'Links played') + '</div>'
+      + '<h2>Last 30 days <span class="cnt">uploads and notes</span></h2><div class="chart"><div class="cols" style="grid-template-columns:repeat(' + Math.max(1, days.length) + ',minmax(0,1fr))">' + days.map(function (x) {
+        var v = x.uploads + x.notes
+        return '<i' + (v ? '' : ' class="z"') + ' style="height:' + (v ? Math.max(4, v / top * 100) : 2) + '%" title="' + esc(dayD(x.day) + ': ' + x.uploads + ' uploads, ' + x.notes + ' notes') + '"></i>'
+      }).join('') + '</div>' + (days.length ? '<div class="ax"><span>' + dayD(days[0].day) + '</span><span>' + dayD(days[days.length - 1].day) + '</span></div>' : '') + '</div>'
+      + '<h2>What they upload</h2><div class="kinds">' + (kinds.length ? '<div class="bar">' + kinds.map(function (k) { return '<i style="width:' + (kb ? k.bytes / kb * 100 : 100 / kinds.length) + '%;background:' + KC[k.kind] + '"></i>' }).join('') + '</div><div class="lg">' + kinds.map(function (k) { return '<span style="--c:' + KC[k.kind] + '">' + w('k_' + k.kind) + ' <b>' + fmtN(k.n) + '</b> · ' + sz(k.bytes) + '</span>' }).join('') + '</div>' : '<p class="empty">' + w('noneAll') + '</p>') + '</div>'
+      + '<h2>Accounts <span class="cnt">' + fmtN((d.accounts || []).length) + '</span></h2><ul class="files top-list">' + ((d.accounts || []).map(function (a) {
+        var u = { display_name: a.name, email: a.email }
+        return '<li>' + av(u) + '<span class="ft"><b>' + esc(a.name || String(a.email || '').split('@')[0]) + '</b><small>' + esc(a.email || '') + '</small><span class="chips"><i class="dl">' + sz(a.storage) + '</i><i>' + fmtN(a.projects) + ' projects' + (a.member_of ? ' +' + a.member_of + ' shared' : '') + '</i><i>' + fmtN(a.uploads) + ' uploads</i><i>' + fmtN(a.notes) + ' notes</i><i>' + (a.last ? agoS(a.last) : '—') + '</i></span></span></li>'
+      }).join('') || note(w('noneAll'))) + '</ul>'
+      + '<h2>Biggest projects</h2><ul class="files top-list">' + ((d.top || []).map(function (q, n) { return '<li><span class="rank">' + (n + 1) + '</span><span class="ft"><b>' + esc(q.title) + '</b><small>' + esc(q.owner) + ' · ' + fmtN(q.files) + ' files · ' + agoS(q.updated) + '</small><span class="chips"><i class="dl">' + sz(q.bytes) + '</i></span></span></li>' }).join('') || note(w('noneAll'))) + '</ul>'
+      + '<div id="sa-pro"></div><div id="sa-wl"></div>'
+    $('sa-re').onclick = function () { paintStuAdm(true) }
+  }
+  function stuPro() {
+    var box = $('sa-pro'); if (!box) return
+    var months = 1, day = function (iso) { return new Date(iso).toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' }) }
+    stuApi('pro-list').then(function (d) {
+      if (!$('sa-pro')) return
+      if (d.error) { box.innerHTML = '<h2>Studio Pro</h2><p class="empty">' + esc(d.error) + '</p>'; return }
+      var ppl = d.people || []
+      box.innerHTML = '<h2>Studio Pro <span class="cnt">' + ppl.filter(function (q) { return q.pro && !q.admin }).length + ' given</span></h2>'
+        + '<p class="hint">Given from here, Pro covers RoarTransfer and Studio to the same date (a longer Pro they already have stays).</p>'
+        + '<div class="bar2"><input class="in" id="sa-em" type="email" placeholder="Their Roar account email" autocomplete="off" style="flex:1;min-width:180px"><div class="seg" id="sa-m"><button type="button" data-m="1" class="on">1 month</button><button type="button" data-m="12">1 year</button><button type="button" data-m="0">Always</button></div><button type="button" class="pill main sm" id="sa-go">Make Pro</button></div>'
+        + '<ul class="files top-list">' + (ppl.map(function (q) {
+          var st = q.admin ? 'Admin · always' : q.pro ? (q.until ? 'Pro until ' + day(q.until) : 'Pro · always') : 'Ended' + (q.until ? ' ' + day(q.until) : '')
+          var act = q.admin ? '' : q.pro ? '<button type="button" class="pill sm" data-sarv="' + esc(q.id) + '">Take away</button>' : '<button type="button" class="pill sm" data-saag="' + esc(q.email) + '">Give again</button>'
+          return '<li>' + av({ display_name: q.name, email: q.email }) + '<span class="ft"><b>' + esc(q.name || String(q.email).split('@')[0]) + '</b><small>' + esc(q.email) + '</small><span class="chips"><i' + (q.pro || q.admin ? ' class="dl"' : '') + '>' + st + '</i></span></span>' + act + '</li>'
+        }).join('') || note('Nobody yet.')) + '</ul>'
+      $('sa-m').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; months = +b.dataset.m; box.querySelectorAll('#sa-m button').forEach(function (x) { x.classList.toggle('on', x === b) }) }
+      var grant = function (email) {
+        email = String(email || '').trim(); if (!email) { $('sa-em').focus(); return }
+        $('sa-go').disabled = true
+        stuApi('pro-grant', { email: email, months: months }).then(function (r) { if (r.error) { $('sa-go').disabled = false; window.alert(r.error); return } stuPro() })
+      }
+      $('sa-go').onclick = function () { grant($('sa-em').value) }
+      $('sa-em').onkeydown = function (e) { if (e.key === 'Enter') grant(this.value) }
+      box.querySelectorAll('[data-saag]').forEach(function (b) { b.onclick = function () { grant(b.dataset.saag) } })
+      box.querySelectorAll('[data-sarv]').forEach(function (b) { b.onclick = function () { if (!window.confirm('Take Pro away now?')) return; stuApi('pro-revoke', { id: b.dataset.sarv }).then(function (r) { if (r.error) window.alert(r.error); else stuPro() }) } })
+    })
+  }
+  function stuWait() {
+    var box = $('sa-wl'); if (!box) return
+    stuApi('waitlist-list').then(function (d) {
+      if (!$('sa-wl')) return
+      if (d.error) { box.innerHTML = '<h2>Waiting list</h2><p class="empty">' + esc(d.error) + '</p>'; return }
+      var rows = d.rows || [], name = { 'studio-pro': 'Studio Pro', 'transfer-pro': 'RoarTransfer Pro' }
+      box.innerHTML = '<h2>Waiting list <span class="cnt">' + rows.length + '</span>' + (rows.length ? ' <button type="button" class="pill sm" id="sa-cp">Copy emails</button>' : '') + '</h2>'
+        + '<ul class="files top-list">' + (rows.map(function (q) { return '<li><span class="ft"><b>' + esc(q.email) + '</b><small>' + (name[q.plan] || q.plan) + (q.billing ? ' · ' + (q.billing === 'year' ? 'yearly' : 'monthly') : '') + (q.lang === 'el' ? ' · Greek' : '') + ' · ' + agoS(q.created_at) + '</small></span></li>' }).join('') || note('Nobody yet.')) + '</ul>'
+      var cp = $('sa-cp'); if (cp) cp.onclick = function () { var t = rows.map(function (q) { return q.email }).filter(function (x, i, a) { return a.indexOf(x) === i }).join(', '); if (navigator.clipboard) navigator.clipboard.writeText(t); cp.textContent = 'Copied' }
+    })
+  }
   // Admin > Design (Alex, 3 Dec): sliders for the frames and the letters, the menu's words, a sample; live on this page, Save for everyone
   var dsSaved = null, dsNow = null
   var DS_EL = { 'Big windows: corners': 'Μεγάλα παράθυρα: γωνίες', 'Boxes and rows: corners': 'Κουτιά και γραμμές: γωνίες', 'Buttons and menus: roundness': 'Κουμπιά και μενού: στρογγύλεμα', 'Edge line': 'Περίγραμμα', 'Shadow': 'Σκιά', 'Window blur': 'Θόλωμα παραθύρων', 'Box glass': 'Γυαλί κουτιών', 'Window darkness': 'Σκούρο παραθύρων', 'Title size': 'Μέγεθος τίτλων', 'Menu text size': 'Γράμματα μενού', 'Main colour': 'Κύριο χρώμα', 'Menu: Send': 'Μενού: Send', 'Menu: My Files': 'Μενού: My Files', 'Menu: Studio': 'Μενού: Studio', 'Menu: Settings': 'Μενού: Settings', 'Frames': 'Πλαίσια', 'Letters and colour': 'Γράμματα και χρώμα', 'The menu': 'Το μενού', 'Sample': 'Δείγμα', 'Save for everyone': 'Αποθήκευση για όλους', 'Undo changes': 'Αναίρεση αλλαγών', 'Back to the original': 'Επαναφορά στα αρχικά', 'Saved. Everyone sees it now.': 'Αποθηκεύτηκε. Το βλέπουν όλοι τώρα.', 'Not saved yet': 'Δεν έχει αποθηκευτεί ακόμα', 'The site’s own': 'Το αρχικό του site', 'Put back the site’s own look? Press Save afterwards to put it on for everyone.': 'Να γυρίσει η αρχική εμφάνιση του site; Μετά πάτα Αποθήκευση για να μπει για όλους.', 'A row like the ones in your lists': 'Μια γραμμή σαν αυτές στις λίστες σου', 'Button': 'Κουμπί', 'Main button': 'Κύριο κουμπί', 'Full': 'Πλήρες' }

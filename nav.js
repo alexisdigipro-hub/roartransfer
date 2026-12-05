@@ -5,6 +5,8 @@
    - the blurred copy of the background (the painted glass) made on the last page is laid on at once, so frames never blink;
    - each tab knows the side it lies on (rtDir), and rtSlide(el) slides a part in from that side, for the changes inside a page. */
 (function () {
+  // My Brand lives in Settings (Alex, 5 Dec): an old link to /#brand opens it there before anything is drawn
+  if (location.pathname === '/' && location.hash === '#brand') { location.replace('/studio/#settings/brand'); return }
   var de = document.documentElement
   var ss = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } }
   var dir = ss('rt-dir') || 'fwd'
@@ -19,6 +21,18 @@
     if (bgb && bgb.u && bgb.d && bgb.u === cur && (studio || fromSite)) {
       de.style.setProperty('--bgb', 'url(' + bgb.d + ')')
       de.classList.add('has-bgb', 'bgb-done', 'bgb-kept')
+    }
+    // RoarTransfer's own page draws its picture from its script; coming from another page of the site the same picture is
+    // laid at once, so the first frame of the page (and of the slide into it) is never black (Alex, 5 Dec: "Admin jumps")
+    if (!studio && fromSite) {
+      var own = null; try { own = JSON.parse(localStorage.getItem('rt-own') || 'null') } catch (e) {}
+      var ob = own && own.style && own.style.self ? (localStorage.getItem('rt-own-bg') || '') : ''
+      var u0 = ob || cur
+      if (u0 && !/["\\)]/.test(u0)) {
+        de.classList.add('bg-now')
+        var st0 = document.createElement('style'); st0.textContent = 'html .bg{background:#000 url("' + (/^https?:/.test(u0) ? u0 : '/' + u0) + '") center/cover no-repeat}'
+        document.head.appendChild(st0)
+      }
     }
   } catch (e) {}
   window.rtKeepBgb = function (u, d) { try { ss('rt-bgb', JSON.stringify({ u: String(u || '').replace(/^(\.\.\/)+|^\/+/, ''), d: d })) } catch (e) {} }

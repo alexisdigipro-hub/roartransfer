@@ -2301,3 +2301,137 @@ html:root[data-look="rt"]:not([data-theme="light"]) .set4 .scard.glass.glass::be
 .s4-tabs.lens-group a { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 999px; font-weight: 600; font-size: 13.5px; color: var(--muted); text-decoration: none; white-space: nowrap }
 .s4-tabs.lens-group a:hover { color: var(--text) }
 @media (max-width: 900px) { .s4-tabs.lens-group a { padding: 0 12px; font-size: 13px } }
+.s4-brand .br-box {display: grid; gap: 12px; padding: 16px 18px; border-radius: 20px; background: rgba(255,255,255,.04); border: 1px solid var(--line);}
+.s4-brand .br-box h3 {margin: 0; font: 600 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between;}
+.s4-brand .br-box h3 em {font-style: normal; letter-spacing: 0; color: var(--dim);}
+.s4-brand .br-note, .s4-brand .br-logo small {font-size: 12px; color: var(--dim);}
+.s4-brand .br-logo {display: flex; align-items: center; gap: 14px; flex-wrap: wrap;}
+.s4-brand .br-sws {display: flex; flex-wrap: wrap; gap: 10px;}
+.s4-brand .br-sw {position: relative; width: 38px; height: 38px; border-radius: 50%; border: 0; padding: 0; background: var(--c); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); transition: transform .2s var(--spring);}
+.s4-brand .br-sw:hover {transform: scale(1.08);}
+.s4-brand .br-sw.on {box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px #fff;}
+.s4-brand .br-sw.any {background: conic-gradient(#ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #5856d6, #af52de, #ff2d55, #ff3b30); display: grid; place-items: center; overflow: hidden;}
+.s4-brand .br-sw.any::after {content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #fff;}
+.s4-brand .br-sw.any input {position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;}
+.s4-brand .br-range {display: flex; align-items: center; gap: 12px;}
+.s4-brand .br-range small {font-size: 12px; color: var(--muted);}
+.s4-brand .br-range input {flex: 1; accent-color: var(--red);}
+.s4-brand .br-fonts {display: flex; gap: 8px;}
+.s4-brand .br-font {flex: 1; height: 46px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--muted); font-size: 18px; cursor: pointer;}
+.s4-brand .br-font.on {background: rgba(255,255,255,.13); border-color: var(--line-2); color: var(--text);}
+.s4-brand .br-bgs {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;}
+.s4-brand .br-tile {position: relative; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: rgba(0,0,0,.3); border: 1px solid var(--line);}
+.s4-brand .br-tile img {width: 100%; height: 100%; object-fit: cover; display: block;}
+.s4-brand .br-tile.logo {width: 150px; aspect-ratio: auto; height: 70px; display: grid; place-items: center; padding: 8px;}
+.s4-brand .br-tile.logo img {object-fit: contain;}
+.s4-brand .br-x {position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; padding: 0;}
+.s4-brand .br-x svg {width: 12px; height: 12px;}
+.s4-brand .br-add {aspect-ratio: 16 / 10; border-radius: 12px; border: 1.5px dashed var(--line-2); background: none; color: var(--muted); display: grid; place-items: center; align-content: center; gap: 4px; cursor: pointer; font: 500 12px var(--sans);}
+.s4-brand .br-add svg {width: 20px; height: 20px;}
+.s4-brand .br-add.wide {aspect-ratio: auto; height: 70px; width: 150px;}
+.s4-brand .br-add:hover {color: var(--text); border-color: var(--muted);}
+.s4-brand .br-mine {grid-template-columns: minmax(0, 1fr) auto; align-items: center; cursor: pointer;}
+.s4-brand .br-mine b {display: block; font-size: 15px;}
+.s4-brand .br-mine small {font-size: 12.5px; color: var(--muted);}
+.s4-brand .br-pv {position: sticky; top: 20px; display: grid; gap: 10px;}
+.s4-brand .br-pvk {font: 600 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: center;}
+.s4-brand .brp {position: relative; aspect-ratio: 4 / 4.4; border-radius: 22px; overflow: hidden; display: grid; place-items: center; padding: 24px; background: #111; border: 1px solid var(--line-2);}
+.s4-brand .brp-bg {position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;}
+.s4-brand .brp-veil {position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.45));}
+.s4-brand .brp-card {position: relative; width: min(340px, 100%); display: grid; gap: 12px; justify-items: center; text-align: center; padding: 24px 22px; border-radius: 24px; background: linear-gradient(170deg, rgba(43,48,56,var(--card-a1, .42)), rgba(20,22,26,var(--card-a2, .5))); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 30px 70px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);}
+.s4-brand .brp-top img {max-height: 44px; max-width: 160px; object-fit: contain;}
+.s4-brand .brp-top b {font: 700 16px var(--sans);}
+.s4-brand .brp-from {font-size: 13px; color: var(--muted);}
+.s4-brand .brp-h {font: 600 30px var(--disp); line-height: 1.05;}
+.s4-brand .brp-row {display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid var(--line); text-align: left;}
+.s4-brand .brp-row i {width: 30px; height: 30px; border-radius: 10px; background: rgba(var(--acc-rgb, 212,0,0), .25); flex: none;}
+.s4-brand .brp-row b {display: block; font-size: 13px;}
+.s4-brand .brp-row small {font: 11px var(--mono); color: var(--muted);}
+.s4-brand .brp-exp {font: 11.5px var(--mono); padding: 5px 11px; border-radius: 999px; background: rgba(255,255,255,.75); color: #15171b;}
+.s4-brand .brp-go {width: 100%; padding: 13px 0; border-radius: 999px; background: var(--red); color: var(--on-acc, #fff); font: 600 15px var(--sans); box-shadow: 0 12px 30px rgba(var(--acc-rgb, 212,0,0), .35);}
+@media (max-width: 860px) {
+  .s4-brand .br-pv {position: static; order: -1;}
+  .s4-brand .brp {aspect-ratio: 4 / 4.6;}
+}
+@media (max-width: 560px) {
+  .s4-brand .br-bgs {grid-template-columns: repeat(3, minmax(0, 1fr));}
+}
+.s4-brand #get-sub .gs-tml {font-family: Jost, var(--disp); font-weight: 300; letter-spacing: .12em; text-transform: uppercase;}
+.s4-brand #get-sub .gs-tml b {font-weight: 800;}
+.s4-brand .brp-top img {max-height: 58px; max-width: 190px;}
+.s4-brand .brp-from {white-space: pre-line; font-size: 14px; line-height: 1.35;}
+.s4-brand .brp-from.near {margin-top: -6px;}
+.s4-brand .brp-from .gs-tml {font-family: Jost, var(--disp); font-weight: 300; letter-spacing: .12em; text-transform: uppercase;}
+.s4-brand .brp-from .gs-tml b {font-weight: 800;}
+@media (max-width: 640px) {
+  .s4-brand .br-box h3 {justify-content: center; gap: 10px; text-align: center}
+  .s4-brand .br-box > .br-sws, .s4-brand .br-box > .br-fonts, .s4-brand .br-box > .br-bgs, .s4-brand .br-box > .br-logo {justify-content: center; justify-items: center}
+  .s4-brand .br-box > small, .s4-brand .br-box > .br-note, .s4-brand .br-box > p {text-align: center}
+}
+.s4-brand .br-tile.logo {width: 84px; height: 84px; aspect-ratio: 1 / 1; padding: 10px; box-sizing: border-box;}
+.s4-brand .br-tile.logo img {width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain;}
+.s4-brand .brp-card {background: var(--lq-gloss), var(--lq-fill); border-color: transparent; box-shadow: var(--lq-shadow); -webkit-backdrop-filter: blur(34px) saturate(180%); backdrop-filter: blur(34px) saturate(180%)}
+.s4-brand .br-two {display: grid; grid-template-columns: 1fr 1fr; gap: 10px}
+.s4-brand .br-two > div {display: grid; gap: 6px; min-width: 0}
+.s4-brand .br-two small {color: var(--muted); font-size: 12px}
+.s4-brand .br-tile.wide {aspect-ratio: 16 / 7; width: 100%}
+.s4-brand .br-tile.wide img {width: 100%; height: 100%; object-fit: cover}
+.s4-brand .br-looks {display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px}
+.s4-brand .br-look {position: relative; aspect-ratio: 4 / 3; border-radius: 14px; border: 0; cursor: pointer; background: #1c1f24 center / cover; overflow: hidden; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08)}
+.s4-brand .br-look span {position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 6px; font-size: 11.5px; font-weight: 600; background: linear-gradient(transparent, rgba(0,0,0,.65))}
+.s4-brand .br-look.on {box-shadow: inset 0 0 0 2px var(--red-hi, #ff5a50), 0 0 0 3px rgba(var(--acc-rgb, 212,0,0), .25)}
+@media (max-width: 560px) {
+  .s4-brand .br-two {grid-template-columns: 1fr}
+}
+.s4-brand .brp-card {-webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%)}
+.s4-brand html body .brp-card {background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 0 !important; position: relative; isolation: isolate}
+.s4-brand html body .brp-card::before {content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--lq-gloss), var(--lq-fill); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000); overflow: hidden}
+.s4-brand .bset-subs {display: flex; gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1);}
+.s4-brand .bset-subs::-webkit-scrollbar {display: none;}
+.s4-brand .bset-subs button {flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: none; font: 600 13.5px var(--sans); color: var(--muted); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .2s, color .2s;}
+.s4-brand .bset-subs button:hover {color: var(--text);}
+.s4-brand .bset-subs button.on {background: rgba(255,255,255,.15); color: var(--text);}
+.s4-brand .bset-subs button {height: 32px; padding: 0 13px; font-size: 13px;}
+.s4-brand .bset-tw.sub {justify-content: flex-start;}
+.s4-brand .bset-ed {display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0;}
+.s4-brand .bset-scroll {display: grid; gap: 12px; align-content: start; min-height: 0;}
+@media (min-width: 901px) {
+  .s4-brand .bset-scroll {flex: 1 1 auto; overflow-y: auto; scrollbar-width: none; padding: 2px 2px 10px; -webkit-mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 22px), transparent);}
+  .s4-brand .bset-scroll::-webkit-scrollbar {display: none;}
+}
+.s4-brand .bset-subs {background: rgba(255,255,255,.07);}
+.s4-brand .bset-subs button.on {background: linear-gradient(145deg, rgba(64,68,76,.95), rgba(36,39,45,.95)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08);}
+
+/* ---- My Brand inside Settings (Alex, 5 Dec: one page with the other tabs, nothing reloads). The editor's own rules
+   come from home.css (scoped to .s4-brand); the frame below is Settings' own ---- */
+.s4-brand { --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16); --spring: cubic-bezier(.34, 1.56, .64, 1); --disp: 'Jost RoarMe', Jost, Futura, var(--sans); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; min-height: 0; text-align: left; width: 100%; max-width: 1180px; margin: 0 auto }
+.s4-tw { position: relative }
+.s4-save { position: absolute; right: 0; top: 50%; translate: 0 -50%; display: flex; gap: 8px }
+.set4 .bset-subs { display: flex; gap: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1) }
+.set4 .bset-subs::-webkit-scrollbar { display: none }
+.set4 .bset-subs button { flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border: 0; border-radius: 999px; background: none; font: 600 13px var(--sans); color: var(--muted); white-space: nowrap; cursor: pointer; transition: background .2s, color .2s }
+.set4 .bset-subs button:hover { color: var(--text) }
+.set4 .bset-subs button.on { background: linear-gradient(145deg, rgba(64,68,76,.95), rgba(36,39,45,.95)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); color: var(--text) }
+.s4-brand .bset-tw.sub { display: flex; justify-content: flex-start; min-width: 0 }
+.s4-brand .bset-ed { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0 }
+.s4-brand .bset-scroll { display: grid; gap: 12px; align-content: start; min-height: 0 }
+.s4-brand .br-box { border-radius: 20px; background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.1) }
+.s4-brand .in { border-radius: 14px }
+
+
+@media (min-width: 901px) {
+  .set4 .s4-body.is-brand { overflow: hidden; -webkit-mask-image: none; mask-image: none; display: flex }
+  .s4-brand { flex: 1 1 auto; height: 100% }
+  .s4-brand .bset-scroll { flex: 1 1 auto; overflow-y: auto; scrollbar-width: none; padding: 2px 2px 10px; -webkit-mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 22px), transparent) }
+  .s4-brand .bset-scroll::-webkit-scrollbar { display: none }
+  .s4-brand .br-pv { position: static; align-content: start; overflow: hidden }
+}
+@media (max-width: 900px) {
+  .s4-brand { grid-template-columns: minmax(0, 1fr) }
+  .s4-brand .br-pv { order: -1 }
+  .s4-brand .brp { aspect-ratio: auto }
+  .s4-brand .brp-card { zoom: .74 }
+  .set4.is-brand .s4-tw { flex-direction: column; align-items: stretch; gap: 10px }
+  .s4-save { position: static; translate: none; justify-content: center; order: 2 }
+  .s4-brand .bset-tw.sub { justify-content: center }
+}

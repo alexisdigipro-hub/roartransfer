@@ -3543,6 +3543,213 @@
   }
   var setWas = ''
   // Settings' last answer, kept for the visit: a tab or a return to Settings draws at once, then the answer puts it right
+
+  // ---- My Brand, a tab of Settings in this same page (Alex, 5 Dec: "why is My Brand another page, it kicks"):
+  // the same editor RoarTransfer's page had (name, logo, banner, colour, glass, titles, backgrounds, the look of the site),
+  // saved the same way (roartransfer-pro 'brand' and roarstudio_studios), so nothing reloads between the tabs ----
+  var BR_COLS = ['#d40000', '#ff5a1f', '#f5a300', '#2fbf71', '#0fb5a5', '#1e8bff', '#4f5bff', '#9b4dff', '#ff3d8b', '#e8e8e8']
+  var BR = null, BR_SUB = 'brand'
+  var BRW = {
+    en: { title: 'Your <b>brand</b>.', sub: 'How your company looks on every page people open from your links, and on your own RoarTransfer if you like.',
+      who: 'Company', name: 'Company name', logo: 'Logo', addLogo: 'Add logo', col: 'Colour', own: 'Your own colour', card: 'Glass', clear: 'Clear', solid: 'Solid',
+      font: 'Titles', bgs: 'Backgrounds', bgsN: 'Up to 8 pictures, one shown at a time.', add: 'Add', mineT: 'My RoarTransfer in my brand', mineN: 'Your own pages wear your colour, logo and backgrounds too.',
+      save: 'Save', saved: 'Saved. Your links show it now.', reset: 'Reset the look', pv: 'What people see', pvFrom: function (n) { return n + ' sent you' }, pvFiles: '3 files · 2.4 GB',
+      pvDl: 'Download all', pvExp: 'Expires in 7 days', big: 'Up to 10 MB a picture.', proOnly: 'Brand is part of Pro.',
+      back: 'Settings', stu: 'Studio', stuN: 'The same name and logo head your Studio links, playlists and Finals.', banner: 'Wide banner', addBanner: 'Add banner',
+      bd: 'Background of your Studio pages', addBd: 'Add background', look: 'Look of the site', lookN: 'The picture behind your Studio pages, on this device.',
+      sBrand: 'Logo & colours', sBgs: 'Backgrounds', sSite: 'Site look', bannerN: 'A wide picture on top of your shared Studio pages.', bgsN2: 'Shown behind your links and your Studio pages, one at a time.', set: 'Settings', tAcc: 'Account', tBrand: 'My Brand', tTr: 'Transfers', tMail: 'Emails', tSto: 'Storage', tAbt: 'About', resetS: 'Reset',
+      resetAll: 'Reset my brand', resetQ: 'Put your whole brand back as it started? Colour, glass, titles, logo, backgrounds, banner and the look of the site go back to RoarTransfer\'s own. Your company name stays.', resetDone: 'Your brand is back to RoarTransfer\'s own.' },
+    el: { title: 'Το <b>brand</b> σου.', sub: 'Πώς φαίνεται η εταιρεία σου σε κάθε σελίδα που ανοίγουν από τα link σου, και στο δικό σου RoarTransfer αν θες.',
+      who: 'Εταιρεία', name: 'Όνομα εταιρείας', logo: 'Λογότυπο', addLogo: 'Βάλε λογότυπο', col: 'Χρώμα', own: 'Δικό σου χρώμα', card: 'Γυαλί', clear: 'Διάφανο', solid: 'Συμπαγές',
+      font: 'Τίτλοι', bgs: 'Φόντα', bgsN: 'Μέχρι 8 εικόνες, μία κάθε φορά.', add: 'Προσθήκη', mineT: 'Το RoarTransfer μου στο brand μου', mineN: 'Και οι δικές σου σελίδες παίρνουν το χρώμα, το λογότυπο και τα φόντα σου.',
+      save: 'Αποθήκευση', saved: 'Αποθηκεύτηκε. Τα link σου το δείχνουν ήδη.', reset: 'Επαναφορά εμφάνισης', pv: 'Τι βλέπουν οι άλλοι', pvFrom: function (n) { return n + ' σου έστειλε' }, pvFiles: '3 αρχεία · 2.4 GB',
+      pvDl: 'Λήψη όλων', pvExp: 'Λήγει σε 7 μέρες', big: 'Μέχρι 10 MB η εικόνα.', proOnly: 'Το brand είναι μέρος του Pro.',
+      back: 'Ρυθμίσεις', stu: 'Studio', stuN: 'Το ίδιο όνομα και λογότυπο μπαίνουν πάνω στα link, τα playlist και τα Finals του Studio.', banner: 'Φαρδύ banner', addBanner: 'Βάλε banner',
+      bd: 'Φόντο των σελίδων του Studio', addBd: 'Βάλε φόντο', look: 'Εμφάνιση του site', lookN: 'Η εικόνα πίσω από τις σελίδες του Studio σου, σε αυτή τη συσκευή.',
+      sBrand: 'Λογότυπο & χρώματα', sBgs: 'Φόντα', sSite: 'Εμφάνιση', bannerN: 'Μια φαρδιά εικόνα πάνω στις σελίδες του Studio που μοιράζεσαι.', bgsN2: 'Πίσω από τα link σου και τις σελίδες του Studio, μία κάθε φορά.', set: 'Ρυθμίσεις', tAcc: 'Λογαριασμός', tBrand: 'My Brand', tTr: 'Μεταφορές', tMail: 'Emails', tSto: 'Χώρος', tAbt: 'Σχετικά', resetS: 'Επαναφορά',
+      resetAll: 'Επαναφορά brand', resetQ: 'Να γυρίσει όλο το brand σου όπως ήταν στην αρχή; Χρώμα, γυαλί, τίτλοι, λογότυπο, φόντα, banner και η εμφάνιση του site γυρνούν στα αρχικά του RoarTransfer. Το όνομα της εταιρείας μένει.', resetDone: 'Το brand σου γύρισε στα αρχικά του RoarTransfer.' }
+  }
+  function bw(k) { var l = window.RSLang && RSLang.lang === 'el' ? 'el' : 'en'; return (BRW[l] || BRW.en)[k] }
+  var FONT_OF = { jost: "'Jost RoarMe', Jost, Futura, var(--sans)", sans: 'var(--sans)', serif: "Georgia, 'Times New Roman', serif" }
+  function hexRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return null; var n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] }
+  function lumOf(rgb) { var f = function (c) { c /= 255; return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4) }; return .2126 * f(rgb[0]) + .7152 * f(rgb[1]) + .0722 * f(rgb[2]) }
+  // a look on an element: the colour (and a lighter one for words and rings), the words on it, the glass, the titles' face
+  function lookVars(st) {
+    var v = {}, rgb = hexRgb(st && st.accent)
+    if (rgb) {
+      var hi = rgb.map(function (c) { return Math.round(c + (255 - c) * .22) })
+      v['--red'] = st.accent; v['--red-hi'] = 'rgb(' + hi.join(',') + ')'; v['--acc-rgb'] = rgb.join(','); v['--on-acc'] = lumOf(rgb) > .55 ? '#15171b' : '#fff'
+    }
+    if (st && st.glass != null) { var g = Math.max(0, Math.min(100, Number(st.glass))) / 100; v['--card-a1'] = (.12 + g * .78).toFixed(2); v['--card-a2'] = (.2 + g * .76).toFixed(2) }
+    if (st && FONT_OF[st.font]) v['--disp'] = FONT_OF[st.font]
+    return v
+  }
+  function brShrink(file, logo) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return Promise.resolve(file)
+    return new Promise(function (ok) {
+      var u = URL.createObjectURL(file), im = new Image()
+      im.onload = function () {
+        var max = logo ? 1000 : 1920, w0 = im.naturalWidth, h0 = im.naturalHeight, k = Math.min(1, max / Math.max(w0, h0))
+        var c = document.createElement('canvas'); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k)
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height)
+        URL.revokeObjectURL(u)
+        c.toBlob(function (b) {
+          var done = function (x) { ok(x && x.size < file.size ? x : k < 1 && x ? x : file) }
+          if (b && b.type === 'image/webp') return done(b)
+          // no WebP writer (older Safari): JPEG for a background, PNG for a logo so it keeps its transparency
+          c.toBlob(done, logo ? 'image/png' : 'image/jpeg', 0.86)
+        }, 'image/webp', 0.8)
+      }
+      im.onerror = function () { URL.revokeObjectURL(u); ok(file) }
+      im.src = u
+    })
+  }
+  async function brUp(file, logo) {
+    var el = window.RSLang && RSLang.lang === 'el'
+    if (file.size > 10 * 1024 * 1024) throw new Error(bw('big'))
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type || '')) throw new Error(el ? 'Βάλε εικόνα JPG, PNG, WebP ή GIF.' : 'Use a JPG, PNG, WebP or GIF picture.')
+    file = await brShrink(file, logo)
+    var ext = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif' }[file.type] || 'jpg'
+    var path = session.user.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext
+    var r = await sb.storage.from('roartransfer-brand').upload(path, file, { contentType: file.type || 'image/jpeg', upsert: false })
+    if (r.error) throw new Error(r.error.message)
+    return sb.storage.from('roartransfer-brand').getPublicUrl(path).data.publicUrl
+  }
+  var BR_SITE = [['rt', 'RoarTransfer', '../stills/salon.webp'], ['waves', 'Waves', 'bg-waves-s.webp'], ['city', 'Spectrum', 'bg-city-s.webp'], ['fibre', 'Fibre', 'bg-fibre-s.webp'], ['studio', 'Studio', 'bg-studio-s.webp'], ['desk', 'Desk', 'bg.webp'], ['none', 'None', '']]
+  function brInit(pm, stRow) {
+    var uid = session.user.id
+    if (BR && BR.u === uid && (BR.touched || BR.busy)) return
+    var b = pm && pm.brand
+    if (b) { try { localStorage.setItem('rt-brandc', JSON.stringify(b)) } catch (e) {} }
+    else { try { b = JSON.parse(localStorage.getItem('rt-brandc') || 'null') } catch (e) {} }
+    b = b || {}
+    var st = b.style || {}, stu = stRow || { owner: uid }
+    BR = { u: uid, name: b.name || stu.name || '', logo: b.logo || stu.logo || '', bgs: (b.bgs || []).slice(), style: { accent: st.accent || '', glass: st.glass != null ? st.glass : null, font: st.font || '', self: !!st.self }, stu: stu, busy: false, msg: '', err: '', slot: '' }
+    if (stu.backdrop && BR.bgs.indexOf(stu.backdrop) < 0 && BR.bgs.length < 8) BR.bgs.push(stu.backdrop)
+  }
+  function brSubHtml(t) {
+    var i = t.indexOf('\n'), first = i < 0 ? t : t.slice(0, i)
+    return /^themadlions$/i.test(first.trim()) ? '<span class="gs-tml">THE<b>MAD</b>LIONS</span>' + esc(i < 0 ? '' : t.slice(i)) : esc(t)
+  }
+  function brPreview() {
+    var st = BR.style, v = lookVars(st), css = Object.keys(v).map(function (k) { return k + ':' + v[k] }).join(';')
+    var site = null; try { site = JSON.parse(localStorage.getItem('rt-bgs') || 'null') } catch (e) {}
+    var bg = BR.bgs[0] || (site && site[0] && site[0].url) || '../stills/salon.webp'
+    var el = window.RSLang && RSLang.lang === 'el'
+    var nm = BR.name || (session.user.email ? session.user.email.split('@')[0] : 'Studio')
+    return '<div class="brp" style="' + esc(css) + '">'
+      + '<img class="brp-bg" src="' + esc(bg) + '" alt=""><i class="brp-veil"></i>'
+      + '<div class="brp-card">'
+      + '<div class="brp-top">' + (BR.logo ? '<img src="' + esc(BR.logo) + '" alt="">' : '<b>' + esc(nm) + '</b>') + '</div>'
+      + '<small class="brp-from' + (BR.logo ? ' near' : '') + '">' + brSubHtml(nm + (el ? '\nσου έστειλε' : '\nsent you')) + '</small>'
+      + '<b class="brp-h">Night Ferry</b>'
+      + '<span class="brp-row"><i></i><span><b>Final grade v2.mov</b><small>' + esc(bw('pvFiles')) + '</small></span></span>'
+      + '<span class="brp-exp">' + esc(bw('pvExp')) + '</span>'
+      + '<span class="brp-go">' + esc(bw('pvDl')) + '</span>'
+      + '</div></div>'
+  }
+  function brPane() {
+    var st = BR.style, cur = (st.accent || '#d40000').toLowerCase()
+    var x = function () { return ic('x') }, up = function () { return ic('up') }
+    var sw = BR_COLS.map(function (c) { return '<button type="button" class="br-sw' + (c === cur ? ' on' : '') + '" data-col="' + c + '" style="--c:' + c + '" aria-label="' + c + '"></button>' }).join('')
+      + '<label class="br-sw any' + (BR_COLS.indexOf(cur) < 0 ? ' on' : '') + '" title="' + esc(bw('own')) + '" style="--c:' + cur + '"><input type="color" id="br-any" value="' + esc(cur) + '"></label>'
+    var g = st.glass != null ? st.glass : 30
+    var fonts = [['jost', 'Jost'], ['sans', 'Sans'], ['serif', 'Serif']].map(function (f) { return '<button type="button" class="br-font' + ((st.font || 'jost') === f[0] ? ' on' : '') + '" data-font="' + f[0] + '" style="font-family:' + esc(FONT_OF[f[0]]) + '">' + f[1] + '</button>' }).join('')
+    var tiles = BR.bgs.map(function (u, n) { return '<div class="br-tile"><img src="' + esc(u) + '" alt="" loading="lazy"><button type="button" class="br-x" data-brx="' + n + '" aria-label="Remove">' + x() + '</button></div>' }).join('')
+      + (BR.bgs.length < 8 ? '<button type="button" class="br-add" data-bradd="bg"' + (BR.busy ? ' disabled' : '') + '>' + up() + '<span>' + esc(bw('add')) + '</span></button>' : '')
+    var su = BR.stu || {}, sbg = store.get('rs-bg') || 'rt'
+    var pic = function (u, slot, addWord) { return u ? '<div class="br-tile wide"><img src="' + esc(u) + '" alt=""><button type="button" class="br-x" data-brx="' + slot + '" aria-label="Remove">' + x() + '</button></div>' : '<button type="button" class="br-add wide" data-bradd="' + slot + '"' + (BR.busy ? ' disabled' : '') + '>' + up() + '<span>' + esc(addWord) + '</span></button>' }
+    var parts = {
+      brand: '<section class="br-box"><h3>' + esc(bw('who')) + '</h3>'
+        + '<input class="in" id="br-name" maxlength="80" autocomplete="off" placeholder="' + esc(bw('name')) + '" value="' + esc(BR.name) + '">'
+        + '<div class="br-logo">' + (BR.logo ? '<div class="br-tile logo"><img src="' + esc(BR.logo) + '" alt=""><button type="button" class="br-x" data-brx="logo" aria-label="Remove">' + x() + '</button></div>'
+          : '<button type="button" class="br-add wide" data-bradd="logo"' + (BR.busy ? ' disabled' : '') + '>' + up() + '<span>' + esc(bw('addLogo')) + '</span></button>') + '<small>' + esc(bw('logo')) + ' · PNG, JPG, WebP · ' + esc(bw('big')) + '</small></div>'
+        + '<div class="br-logo">' + pic(su.banner, 'banner', bw('addBanner')) + '<small>' + esc(bw('banner')) + ' · ' + esc(bw('bannerN')) + '</small></div></section>'
+        + '<section class="br-box"><h3>' + esc(bw('col')) + '</h3><div class="br-sws">' + sw + '</div></section>'
+        + '<section class="br-box"><h3>' + esc(bw('card')) + '</h3><div class="br-range"><small>' + esc(bw('clear')) + '</small><input type="range" id="br-glass" min="0" max="100" step="1" value="' + g + '"><small>' + esc(bw('solid')) + '</small></div></section>'
+        + '<section class="br-box"><h3>' + esc(bw('font')) + '</h3><div class="br-fonts">' + fonts + '</div></section>',
+      bgs: '<section class="br-box"><h3>' + esc(bw('bgs')) + ' <em>' + BR.bgs.length + '/8</em></h3><small class="br-note">' + esc(bw('bgsN2')) + '</small><div class="br-bgs">' + tiles + '</div></section>',
+      site: '<section class="br-box"><h3>' + esc(bw('look')) + '</h3><small class="br-note">' + esc(bw('lookN')) + '</small><div class="br-looks">'
+        + BR_SITE.map(function (b) { return '<button type="button" class="br-look' + (sbg === b[0] ? ' on' : '') + '" data-sbg="' + b[0] + '"' + (b[2] ? ' style="background-image:url(\'' + b[2] + '\')"' : '') + '><span>' + b[1] + '</span></button>' }).join('') + '</div></section>'
+        + '<div class="br-box br-mine"><span><b>' + esc(bw('mineT')) + '</b><small>' + esc(bw('mineN')) + '</small></span><button type="button" class="sw" id="br-self" aria-pressed="' + !!st.self + '" aria-label="' + esc(bw('mineT')) + '"></button></div>'
+    }
+    if (!parts[BR_SUB]) BR_SUB = 'brand'
+    var subs = [['brand', 'sBrand'], ['bgs', 'sBgs'], ['site', 'sSite']].map(function (k) { return '<button type="button" data-brsub="' + k[0] + '"' + (BR_SUB === k[0] ? ' class="on"' : '') + '>' + esc(bw(k[1])) + '</button>' }).join('')
+    return '<div class="s4-brand" data-notr><div class="bset-ed"><div class="bset-tw sub"><div class="bset-subs">' + subs + '</div></div><div class="bset-scroll">' + parts[BR_SUB]
+      + (BR.err ? '<p class="err">' + esc(BR.err) + '</p>' : '') + (BR.msg ? '<p class="note ok">' + esc(BR.msg) + '</p>' : '') + '</div></div>'
+      + '<aside class="br-pv"><span class="br-pvk">' + esc(bw('pv')) + '</span>' + brPreview() + '</aside>'
+      + '<input type="file" id="br-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></div>'
+  }
+  function brSaveBtns() { return '<div class="s4-save" data-notr><button type="button" class="btn sm" id="br-reset">' + esc(bw('resetS')) + '</button><button type="button" class="btn sm main" id="br-save"' + (BR.busy ? ' disabled' : '') + '>' + esc(bw('save')) + '</button></div>' }
+  function brPaint() {
+    var body = $('.s4-body.is-brand'); if (!body || !BR) return
+    var keepName = document.activeElement && document.activeElement.id === 'br-name'
+    var sc = $('.bset-scroll', body), y = sc ? sc.scrollTop : 0
+    body.innerHTML = brPane()
+    var sc2 = $('.bset-scroll', body); if (sc2) sc2.scrollTop = y
+    var sv = $('#br-save'); if (sv) sv.disabled = !!BR.busy
+    if (keepName) { var f = $('#br-name'); f.focus(); f.setSelectionRange(f.value.length, f.value.length) }
+  }
+  function brPv() { var a = $('.s4-brand .br-pv'); if (a) a.innerHTML = '<span class="br-pvk">' + esc(bw('pv')) + '</span>' + brPreview() }
+  function brWire(body, top) {
+    ;['input', 'click', 'change'].forEach(function (k) { body.addEventListener(k, function (e) { if (BR && e.target.closest && e.target.closest('.bset-scroll')) BR.touched = true }, true) })
+    body.addEventListener('input', function (e) {
+      if (!BR) return
+      if (e.target.id === 'br-name') { BR.name = e.target.value; BR.msg = ''; brPv() }
+      if (e.target.id === 'br-glass') { BR.style.glass = Number(e.target.value); BR.msg = ''; brPv() }
+      if (e.target.id === 'br-any') { BR.style.accent = e.target.value.toLowerCase(); BR.msg = ''; brPv(); e.target.parentNode.style.setProperty('--c', e.target.value) }
+    })
+    body.addEventListener('change', async function (e) {
+      if (!BR) return
+      if (e.target.id === 'br-any') brPaint()
+      if (e.target.id === 'br-file') {
+        var file = e.target.files && e.target.files[0]; e.target.value = ''
+        if (!file) return
+        BR.busy = true; BR.err = ''; BR.touched = true; brPaint()
+        try { var u = await brUp(file, BR.slot === 'logo'); if (BR.slot === 'logo') BR.logo = u; else if (BR.slot === 'banner' || BR.slot === 'backdrop') { BR.stu[BR.slot] = u } else BR.bgs.push(u) } catch (x) { BR.err = x.message }
+        BR.busy = false; brPaint()
+      }
+    })
+    body.addEventListener('click', function (e) {
+      if (!BR) return
+      var s = e.target.closest('[data-brsub]'); if (s) { if (s.dataset.brsub === BR_SUB) return; BR_SUB = s.dataset.brsub; brPaint(); var sc = $('.s4-brand .bset-scroll'); if (sc) { sc.scrollTop = 0; if (window.rtSlide) rtSlide(sc) } return }
+      var c = e.target.closest('[data-col]'); if (c) { BR.style.accent = c.dataset.col === '#d40000' ? '' : c.dataset.col; BR.msg = ''; brPaint(); return }
+      var f = e.target.closest('[data-font]'); if (f) { BR.style.font = f.dataset.font === 'jost' ? '' : f.dataset.font; BR.msg = ''; brPaint(); return }
+      var a = e.target.closest('[data-bradd]'); if (a) { BR.slot = a.dataset.bradd; $('#br-file').click(); return }
+      var x = e.target.closest('[data-brx]'); if (x) { var k = x.dataset.brx; if (k === 'logo') BR.logo = ''; else if (k === 'banner' || k === 'backdrop') BR.stu[k] = null; else BR.bgs.splice(+k, 1); BR.msg = ''; brPaint(); return }
+      if (e.target.closest('#br-self')) { BR.style.self = !BR.style.self; BR.msg = ''; brPaint(); return }
+      var lk = e.target.closest('[data-sbg]'); if (lk) { store.set('rs-bg', lk.dataset.sbg); wearBg(); brPaint(); return }
+    })
+    if (top) top.addEventListener('click', function (e) {
+      if (!BR || BR.busy) return
+      if (e.target.closest('#br-reset')) {
+        if (!window.confirm(bw('resetQ'))) return
+        BR.style = { accent: '', glass: null, font: '', self: false }; BR.logo = ''; BR.bgs = []; BR.stu.banner = null; BR.stu.backdrop = null; BR.stu.logo = null
+        store.set('rs-bg', 'rt'); wearBg(); brSave(bw('resetDone')); return
+      }
+      if (e.target.closest('#br-save')) brSave()
+    })
+  }
+  function brSave(doneMsg) {
+    BR.busy = true; BR.err = ''; BR.msg = ''; brPaint()
+    var row = Object.assign({}, BR.stu, { owner: session.user.id, name: BR.name, logo: BR.logo || null, backdrop: BR.bgs[0] || null, updated_at: new Date().toISOString() })
+    sb.from('roarstudio_studios').upsert(row).then(function (q) { if (!q.error && BR) { BR.stu = row; if (me) me.studio = row; if (SET_C && SET_C.r && SET_C.r[0]) SET_C.r[0].data = row } })
+    var st = BR.style, style = {}
+    if (st.accent) style.accent = st.accent
+    if (st.glass != null) style.glass = st.glass
+    if (st.font) style.font = st.font
+    if (st.self) style.self = true
+    fnCall('roartransfer-pro', { action: 'brand', name: BR.name, logo: BR.logo, bgs: BR.bgs, style: style }).then(function (d) {
+      BR.busy = false; BR.touched = false; BR.msg = typeof doneMsg === 'string' ? doneMsg : bw('saved')
+      var b = d && d.brand
+      if (b) {
+        try { localStorage.setItem('rt-brandc', JSON.stringify(b)) } catch (e) {}
+        try { if (b.style && b.style.self) localStorage.setItem('rt-own', JSON.stringify({ style: b.style, logo: b.logo || '', bgs: b.bgs || [] })); else localStorage.removeItem('rt-own') } catch (e) {}
+        if (SET_C && SET_C.r) { SET_C.r[4] = Object.assign({}, SET_C.r[4] || {}, { brand: b }); try { sessionStorage.setItem('rt-setc', JSON.stringify(SET_C)) } catch (e) {} }
+      }
+      brPaint()
+    }, function (x) { BR.busy = false; BR.err = x.message; brPaint() })
+  }
   var SET_C = null; try { SET_C = JSON.parse(sessionStorage.getItem('rt-setc') || 'null') } catch (e) {}
   function renderSettings() {
     setTop(['Settings'])
@@ -3591,7 +3798,7 @@
         card('Sign-in and security', 'Your name, password and two-step verification live in your Roar account, the same for every Roar app.',
           '<div class="row"><a class="btn" href="https://themadlions.com/account/" target="_blank" rel="noopener">' + ic('out') + ' Open my Roar account</a><button class="btn danger" id="st-out">' + ic('back') + ' Sign out</button></div>'))
       // 2 · My Brand (its own page, RoarTransfer's and Studio's brand together)
-      if (pro) html += group('brand', 'My Brand', card('My Brand', 'Your logo, colours, backgrounds, Studio banner and the look of the site, all in one place.', '<div class="row"><a class="btn" href="../#brand">' + ic('image') + ' Open My Brand</a></div>'))
+      if (pro) html += group('brand', 'My Brand', '<i></i>')
       // 3 · the transfers and Studio's links
       var stuCards = ''
       html += group('tr', 'Transfers and Studio',
@@ -3655,9 +3862,12 @@
         return rows ? '<div class="sd-box glass">' + rows + '</div>' : ''
       }).join('')
       var SHORT = { acc: 'Account', brand: 'My Brand', tr: 'Transfers', mail: 'Emails', look: 'Look', sto: 'Storage', abt: 'About' }
-      var stabs = groups.map(function (g) { return g[0] === 'brand' ? '<a href="../#brand" data-sd="brand">' + SHORT.brand + '</a>' : '<button type="button" data-sd="' + g[0] + '"' + (cur && cur[0] === g[0] ? ' class="on"' : '') + '>' + (SHORT[g[0]] || g[1]) + '</button>' }).join('')
-      view.innerHTML = '<div class="set4"><h1 class="s4-h">Settings</h1><div class="s4-tw"><div class="lens-group s4-tabs" id="s4-tabs"><span class="lens"></span>' + stabs + '</div></div>' +
-        '<div class="s4-body"><div class="set2 one" data-page="' + (cur ? cur[0] : '') + '">' + html + '</div></div></div>'
+      var stabs = groups.map(function (g) { return '<button type="button" data-sd="' + g[0] + '"' + (cur && cur[0] === g[0] ? ' class="on"' : '') + '>' + (SHORT[g[0]] || g[1]) + '</button>' }).join('')
+      var isBr = !!(cur && cur[0] === 'brand')
+      if (isBr) brInit(r[4], r[0].data)
+      view.innerHTML = '<div class="set4' + (isBr ? ' is-brand' : '') + '"><div class="s4-tw"><div class="lens-group s4-tabs" id="s4-tabs"><span class="lens"></span>' + stabs + '</div>' + (isBr ? brSaveBtns() : '') + '</div>' +
+        (isBr ? '<div class="s4-body is-brand">' + brPane() + '</div></div>' : '<div class="s4-body"><div class="set2 one" data-page="' + (cur ? cur[0] : '') + '">' + html + '</div></div></div>')
+      if (isBr) brWire($('.s4-body', view), $('.s4-tw', view))
       if (had && setWas && setWas !== (page || '') && window.rtSlide) rtSlide($('.s4-body', view))
       var s4t = $('#s4-tabs', view); if (s4t) { lens(s4t); requestAnimationFrame(function () { lens(s4t); var on = $('button.on', s4t); if (on && s4t.scrollWidth > s4t.clientWidth) s4t.scrollLeft = on.offsetLeft - (s4t.clientWidth - on.offsetWidth) / 2 }) }
       var sdo = $('#sd-out', view); if (sdo) sdo.onclick = function () { sb.auth.signOut().then(function () { location.href = '../' }) }
@@ -3666,7 +3876,7 @@
       var s4b = $('.s4-body', view); if (s4b) s4b.scrollTop = had && setWas === (page || '') ? keepB : 0
       setWas = page || ''
       var on = function (id, fn) { var el = $(id); if (el) fn(el) }
-      $$('[data-sd]', view).forEach(function (b) { b.onclick = function () { if (b.dataset.sd === 'brand') return; if (b.dataset.sd === 'adm') { location.href = '../#admin'; return } go('#settings/' + b.dataset.sd) } })
+      $$('[data-sd]', view).forEach(function (b) { b.onclick = function () { if (b.dataset.sd === 'adm') { location.href = '../#admin'; return } go('#settings/' + b.dataset.sd) } })
       if ($('[data-setback]')) $('[data-setback]').onclick = function () { if (cur) { go('#settings'); return } if (history.length > 1 && document.referrer !== '' || history.length > 2) history.back(); else location.href = '../' }
       // account
       on('#st-pic', function (b) { b.onclick = changePhoto })
@@ -3738,6 +3948,8 @@
 
   // ---- Admin: who uses RoarTransfer Studio and how (Alex, 7 Nov) ----
   function renderAdmin() {
+    // Studio's admin is a tab of RoarTransfer's Admin, in one page (Alex, 5 Dec)
+    try { sessionStorage.setItem('rt-adm-f', 'studio') } catch (e) {} location.replace('../#admin'); return
     setTop(['Admin'])
     var view = $('#view'); if (!$('.adm-tabs-w', view)) view.innerHTML = '<div class="spin"></div>'
     api('admin-stats').then(function (d) {
