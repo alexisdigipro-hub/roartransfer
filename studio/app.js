@@ -607,6 +607,11 @@
     b.textContent = me && me.avatar ? '' : initials(name)
   }
   // a new picture for the Roar Account, from the Studio: it changes in every Roar app (roar-avatars/<id>/…, roar_profiles.avatar_url)
+  // the picture in Settings > Account follows the account's own, also when it comes after Settings was drawn
+  function mePic() {
+    var b = $('#st-pic'); if (!b || !me) return
+    if (me.avatar) { b.style.backgroundImage = "url('" + String(me.avatar).replace(/'/g, '%27') + "')"; b.style.background = ''; b.style.backgroundImage = "url('" + String(me.avatar).replace(/'/g, '%27') + "')"; b.textContent = '' }
+  }
   function changePhoto() {
     cropBox({ title: 'Your picture', w: 400, h: 400, current: me && me.avatar, onDone: function (url) {
       return fetch(url).then(function (r) { return r.blob() }).then(function (blob) {
@@ -616,7 +621,7 @@
           var pub = sb.storage.from('roar-avatars').getPublicUrl(path).data.publicUrl
           return sb.from('roar_profiles').update({ avatar_url: pub }).eq('id', session.user.id).then(function (q) {
             if (q.error) throw new Error(q.error.message)
-            me.avatar = pub; paintMe(); toast('Picture saved'); if (route().kind === 'settings') renderSettings()
+            me.avatar = pub; try { localStorage.setItem('rs-me', JSON.stringify({ u: session.user.id, name: me.name, avatar: pub })) } catch (e) {} paintMe(); mePic(); toast('Picture saved'); if (route().kind === 'settings') renderSettings()
           })
         })
       }).catch(function (e) { toast(e.message) })
@@ -647,13 +652,30 @@
     }
     if (!session) { r.innerHTML = ''; return }
     var name = (me && me.name) || (session.user.email || '').split('@')[0]
-    r.innerHTML = '<button class="ico srch" id="srch-b" aria-label="Search" title="Search everything (/)">' + ic('loupe') + '</button><button class="ico bell" id="bell" aria-label="Notifications">' + ic('bell') + '<b id="bell-n" hidden></b></button>'
+    r.innerHTML = ''; toolBtns()
     $('#me-btn').onclick = function () { go('#settings') }
     var rout = $('#rt-out'); if (rout) rout.onclick = function () { sb.auth.signOut().then(function () { location.href = '../' }) }
+    bellCount(); dockTools()
+  }
+  function toolBtns() {
+    if ($('#srch-b') || !session || share) return
+    var r = $('#right'); if (!r) return
+    r.insertAdjacentHTML('beforeend', '<button class="ico srch" id="srch-b" aria-label="Search" title="Search everything (/)">' + ic('loupe') + '</button><button class="ico bell" id="bell" aria-label="Notifications">' + ic('bell') + '<b id="bell-n" hidden></b></button>')
     $('#bell').onclick = function () { activityPanel() }
     $('#srch-b').onclick = searchBox
-    bellCount()
+    if (toolBtns.n) bellCount(); toolBtns.n = 1
   }
+  // the search and the bell stand inside the page's frame, at the left of its own buttons (Alex, 5 Dec: "why up there,
+  // under the language; put them in the projects' frame, left of New project"); a page with no such row keeps them up top
+  function dockTools() {
+    if (!session || share) return
+    toolBtns()
+    var b = $('#srch-b'), bl = $('#bell'), r = $('#right'); if (!b || !bl || !r) return
+    var t = $('#view > .head .tools') || $('#view .head .tools')
+    if (t) { if (b.parentNode !== t) { t.insertBefore(bl, t.firstChild); t.insertBefore(b, t.firstChild) } }
+    else if (b.parentNode !== r) { r.appendChild(b); r.appendChild(bl) }
+  }
+  try { new MutationObserver(function () { dockTools() }).observe($('#view'), { childList: true, subtree: true }) } catch (e) {}
 
   function render() {
     var view = $('#view')
@@ -3793,7 +3815,7 @@
           row('Email', '<span data-notr>' + esc(session.user.email || '') + '</span>') +
           row('Plan', plan, pro ? '<b class="rt-pro">PRO</b>' : '<a class="btn sm main" href="../pricing/">See Pro</a>') +
           row('Picture', 'Shown beside your notes and in projects', '<button class="set-ava" id="st-pic" aria-label="Change picture" style="' + (me && me.avatar ? "background-image:url('" + String(me.avatar).replace(/'/g, '%27') + "')" : 'background:hsl(' + hue(session.user.id) + ',55%,40%)') + '">' + (me && me.avatar ? '' : esc(initials(name))) + '</button>') +
-          (pro || usage.bytes ? row('Studio storage', 'Files in your Studio projects: ' + (usage.bytes ? size(usage.bytes) : 'nothing yet'), '<button class="btn sm" id="go-sto">' + ic('disk') + ' See storage</button>') : '') +
+          (pro || usage.bytes ? row('Studio storage', 'Files in your Studio projects: ' + (usage.bytes ? size(usage.bytes) : 'nothing yet'), '<button class="btn sm" id="go-sto" aria-expanded="' + !!stoOpen + '">' + ic('disk') + (stoOpen ? ' Hide' : ' See storage') + '</button>') + stoPanel(usage) : '') +
           row('Language', 'For RoarTransfer and Studio', '<div class="lens-group" id="st-lang" data-notr><span class="lens"></span><button data-l="en">English</button><button data-l="el">Ελληνικά</button></div>')) +
         card('Sign-in and security', 'Your name, password and two-step verification live in your Roar account, the same for every Roar app.',
           '<div class="row"><a class="btn" href="https://themadlions.com/account/" target="_blank" rel="noopener">' + ic('out') + ' Open my Roar account</a><button class="btn danger" id="st-out">' + ic('back') + ' Sign out</button></div>'))
@@ -3879,7 +3901,7 @@
       $$('[data-sd]', view).forEach(function (b) { b.onclick = function () { if (b.dataset.sd === 'adm') { location.href = '../#admin'; return } go('#settings/' + b.dataset.sd) } })
       if ($('[data-setback]')) $('[data-setback]').onclick = function () { if (cur) { go('#settings'); return } if (history.length > 1 && document.referrer !== '' || history.length > 2) history.back(); else location.href = '../' }
       // account
-      on('#st-pic', function (b) { b.onclick = changePhoto })
+      on('#st-pic', function (b) { b.onclick = changePhoto; mePic() })
       on('#st-lang', function (g) {
         var l = window.RSLang && RSLang.lang === 'el' ? 'el' : 'en'
         $$('button', g).forEach(function (b) { b.classList.toggle('on', b.dataset.l === l) }); setTimeout(function () { lens(g) }, 30)
@@ -3923,13 +3945,28 @@
       bgg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-bg', b.dataset.b); $$('button', bgg).forEach(function (x) { x.classList.toggle('on', x === b) }); wearBg() }
       }
       // storage, admin
-      on('#go-sto', function (b) { b.onclick = function () { go('#storage') } })
+      on('#go-sto', function (b) { b.onclick = function () { stoOpen = !stoOpen; var pn = $('#st-sto'); if (pn) pn.hidden = !stoOpen; b.setAttribute('aria-expanded', stoOpen); b.innerHTML = ic('disk') + (stoOpen ? ' Hide' : ' See storage') } })
+      $$('#st-sto [data-p]').forEach(function (b) { b.onclick = function () { go('#p/' + b.dataset.p) } })
       on('#go-adm', function (b) { b.onclick = function () { go('#admin') } })
     }
   }
 
   // ---- Storage: what each project takes, and what kind of files ----
+  // Storage lives in Settings > Account (Alex, 5 Dec: one site, no page of its own in another look): what each project holds,
+  // opened in place under the Account's storage row
+  var stoOpen = false
+  function stoPanel(d) {
+    d = d || {}
+    var tot = d.bytes || 0, ps = d.projects || [], k = d.kinds || { audio: 0, video: 0, image: 0 }, top = Math.max(1, ps.reduce(function (a, p) { return Math.max(a, p.bytes) }, 0))
+    var seg = function (n, col) { return tot ? '<i style="width:' + (n / tot * 100) + '%;background:' + col + '"></i>' : '' }
+    return '<div class="st-sto" id="st-sto"' + (stoOpen ? '' : ' hidden') + '>'
+      + '<div class="kbar">' + seg(k.audio, accCol()) + seg(k.video, '#e9e2d8') + seg(k.image, '#8a8f98') + '</div>'
+      + '<div class="klegend"><span><i style="background:' + accCol() + '"></i>Audio ' + size(k.audio) + '</span><span><i style="background:#e9e2d8"></i>Video ' + size(k.video) + '</span><span><i style="background:#8a8f98"></i>Pictures ' + size(k.image) + '</span></div>'
+      + (ps.length ? '<div class="st-sto-l">' + ps.map(function (p) { return '<button type="button" class="st-sto-r" data-p="' + p.id + '"><span class="nm"><b>' + esc(p.title) + '</b><small>' + p.files + ' file' + (p.files === 1 ? '' : 's') + (p.finals ? ' · ' + size(p.finals) + ' final' : '') + '</small></span><span class="pbar"><i style="width:' + Math.max(1, p.bytes / top * 100) + '%"></i></span><span class="t">' + size(p.bytes) + '</span></button>' }).join('') + '</div>' : '')
+      + '<p class="muted" style="margin:0;font-size:12.5px">Stored safely in Europe. Files shared with you count for their owner.</p></div>'
+  }
   function renderStorage() {
+    stoOpen = true; location.replace('#settings/acc'); return
     setTop(['Storage'])
     var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
     api('usage').then(function (d) {
@@ -4296,12 +4333,16 @@
   function refreshSession() { sb.auth.getSession().then(function (r) { onSession(r.data.session) }) }
   function loadMe(s) {
     var md = s.user.user_metadata || {}
-    me = { name: md.name || md.full_name || (s.user.email || '').split('@')[0], avatar: md.avatar_url || null, prefs: {}, studio: null }
+    // the picture kept on this device shows at once; the account's answer follows (Alex, 5 Dec: "after a refresh it shows AK again")
+    var kept = null; try { kept = JSON.parse(localStorage.getItem('rs-me') || 'null') } catch (e) {}
+    if (kept && kept.u !== s.user.id) kept = null
+    me = { name: (kept && kept.name) || md.name || md.full_name || (s.user.email || '').split('@')[0], avatar: (kept && kept.avatar) || md.avatar_url || null, prefs: {}, studio: null }
     sb.rpc('roarstudio_me').then(function (r) {
       var d = r.data && r.data[0]; if (!me || !d) return
       if (d.display_name) me.name = d.display_name
       if (d.avatar_url) me.avatar = d.avatar_url
-      paintMe()
+      try { localStorage.setItem('rs-me', JSON.stringify({ u: s.user.id, name: me.name, avatar: me.avatar })) } catch (e) {}
+      paintMe(); mePic()
     })
     sb.from('roarstudio_prefs').select('*').eq('user_id', s.user.id).maybeSingle().then(function (r) { if (me && r.data) me.prefs = r.data })
     sb.from('roarstudio_studios').select('*').eq('owner', s.user.id).maybeSingle().then(function (r) { if (me) me.studio = r.data || null })
