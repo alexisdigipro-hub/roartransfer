@@ -2591,8 +2591,27 @@
     var was = im.getAttribute('src')
     if (was) { var old = im.cloneNode(); old.removeAttribute('id'); old.style.cssText = 'position:absolute;inset:0;opacity:1;transform:none'; $('bg').insertBefore(old, im); setTimeout(function () { old.remove() }, 1200) }
     $('bg').classList.remove('on')
-    im.onload = function () { requestAnimationFrame(function () { $('bg').classList.add('on') }) }
+    im.onload = function () { requestAnimationFrame(function () { $('bg').classList.add('on') }); bgBlur(u) }
     im.src = u
+  }
+  // "painted glass" (Alex, 5 Dec, F of the frames sample): My files' two frames show a blurred copy of the background,
+  // made once here on a small canvas, instead of the browser blurring what lies behind them on every frame
+  function bgBlur(u) {
+    var src = new Image(); src.crossOrigin = 'anonymous'; src.decoding = 'async'
+    src.onload = function () {
+      try {
+        var w = src.naturalWidth, h = src.naturalHeight; if (!w || !h) return
+        var step = function (from, tw) { var c = document.createElement('canvas'); c.width = tw; c.height = Math.max(1, Math.round(tw * h / w)); var x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(from, 0, 0, c.width, c.height); return c }
+        var c = step(step(step(src, 240), 72), 36)
+        c = step(step(step(c, 96), 256), 640)
+        var url = c.toDataURL('image/jpeg', .8)
+        document.documentElement.style.setProperty('--bgb', 'url(' + url + ')')
+        var de = document.documentElement
+        if (!de.classList.contains('has-bgb')) requestAnimationFrame(function () { de.classList.add('has-bgb'); setTimeout(function () { de.classList.add('bgb-done') }, 700) })
+      } catch (e) { document.documentElement.classList.remove('has-bgb', 'bgb-done') }
+    }
+    src.onerror = function () { document.documentElement.classList.remove('has-bgb', 'bgb-done') }
+    src.src = u
   }
   var pick = function (l) { return l && l.length ? l[Math.floor(Math.random() * l.length)] : '' }
   // one picture for the whole visit (Alex, 25 Oct: a new one on every page made each change of page jolt), and the
