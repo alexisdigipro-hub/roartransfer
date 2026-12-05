@@ -930,8 +930,10 @@
     if (t === 'send') { show(sendView); paint() }
     else if (t === 'mine' || t === 'drive') { show('v-mine'); paintMine(); loadMine(); filesMode() }
     else if (t === 'brand') { show('v-brand'); br = null; paintBrandPage() }
-    else { show('v-admin'); paintStats(); paintAdmList(); loadAdmin() }
+    else { show('v-admin'); paintStats(); paintAdmList(); loadAdmin(); admPick() }
   }
+  // a tab of Admin asked for from Studio's Admin page (the same row of tabs there, Alex 5 Dec)
+  function admPick() { var f = ''; try { f = sessionStorage.getItem('rt-adm-f') || ''; sessionStorage.setItem('rt-adm-f', '') } catch (e) {} if (!f) return; setTimeout(function () { var b = $('adm-tab').querySelector('[data-f="' + f + '"]'); if (b) b.click() }, 0) }
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go) })
   // a slide left or right on the page goes to the next or the previous tab of the bar (Alex, 2 Dec); past MyBrand it opens
   // Studio (its own page). Decided after 10 px, sideways only; fields, players, sideways scrollers and open windows are left alone.
