@@ -15,6 +15,28 @@
   var $ = function (s, r) { return (r || document).querySelector(s) }
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)) }
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] }) }
+  // one page for the whole site (Alex, 5 Dec): signed in, Studio and Settings live inside RoarTransfer's page (/), in a frame
+  // it keeps alive, so going between the tabs never loads a page. EMB: this copy is that frame. home(h) goes to one of
+  // RoarTransfer's own tabs ('' Send, '#mine', '#admin'…) in the same page; out() starts the whole page again after a sign-out
+  var EMB = (function () { try { return window.parent !== window && parent.location.origin === location.origin && !!parent.rtStudio } catch (e) { return false } })()
+  if (EMB) document.documentElement.classList.add('rt-emb')
+  // the language is the whole page's: a change here starts RoarTransfer's page again in it, this frame with it
+  if (EMB && window.RSLang) RSLang.set = function (l) { try { localStorage.setItem('rs-lang', l); localStorage.setItem('roartransfer.lang', l) } catch (e) {} try { parent.location.reload() } catch (e) { location.reload() } }
+  function toHome(h) { if (EMB) { try { parent.rtStudio.home(h || ''); return } catch (e) {} } location.href = '../' + (h || '') }
+  function outHome() { if (EMB) { try { parent.location.href = '/'; return } catch (e) {} } location.href = '../' }
+  // a link or a slide to a page of the site outside Studio: RoarTransfer's own tabs stay in the page, the rest open over it
+  function navTo(href) {
+    var u; try { u = new URL(href, location.href) } catch (e) { location.href = href; return }
+    if (EMB && u.origin === location.origin && u.pathname.indexOf('/studio/') !== 0) { if (u.pathname === '/' && !u.search) toHome(u.hash); else try { parent.location.href = u.href } catch (e) { location.href = href } return }
+    location.href = href
+  }
+  if (EMB) document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank' || a.hasAttribute('download')) return
+    var u; try { u = new URL(a.href, location.href) } catch (x) { return }
+    if (u.origin !== location.origin || u.pathname.indexOf('/studio/') === 0) return
+    e.preventDefault(); navTo(u.href)
+  })
   var store = { get: function (k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set: function (k, v) { try { localStorage.setItem(k, v) } catch (e) {} } }
 
   // ---- the theme (Alex, 7 Nov): Dark, Light or System, kept on this device ----
@@ -491,8 +513,10 @@
     var m = location.hash.match(/^#([ptfdl])\/([0-9a-f-]{36})/); return m ? { kind: m[1], id: m[2] } : { kind: 'home' }
   }
   function go(h) { if (location.hash === h) render(); else location.hash = h }
-  window.addEventListener('hashchange', function () { render() })
-  $('#home').onclick = function () { if (session && !share) location.href = '../'; else go('#/') }
+  window.addEventListener('hashchange', function () { render(); embAt() })
+  function embAt() { if (EMB) try { parent.rtStudio.at(location.hash, document.title) } catch (e) {} }
+  embAt()
+  $('#home').onclick = function () { if (session && !share) toHome(''); else go('#/') }
   // the Studio tab from inside a project or a page goes to the projects without loading the page again
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('#rt-tabs a[href="./"]'); if (a) { e.preventDefault(); go('#/'); return }
@@ -537,7 +561,7 @@
       var v = $('#view'); v.style.transition = ''; v.style.transform = ''
       if (!home) { var b = $('#back, #fback, [data-setback], [data-home]', v); if (b) b.click(); else go('#/'); return }
       var l = $$('#rt-tabs a').filter(function (a) { return !a.hidden && a.getClientRects().length }), i = -1; l.forEach(function (a, k) { if (a.classList.contains('on')) i = k })
-      var to = l[i + (dx < 0 ? 1 : -1)]; if (to) location.href = to.href
+      var to = l[i + (dx < 0 ? 1 : -1)]; if (to) navTo(to.href)
     }
     document.addEventListener('touchend', end, { passive: true })
     document.addEventListener('touchcancel', function () { if (st && st.on && Math.abs(st.dx) > 70) end(); else { st = null; rest() } }, { passive: true })
@@ -654,7 +678,7 @@
     var name = (me && me.name) || (session.user.email || '').split('@')[0]
     r.innerHTML = ''; toolBtns()
     $('#me-btn').onclick = function () { go('#settings') }
-    var rout = $('#rt-out'); if (rout) rout.onclick = function () { sb.auth.signOut().then(function () { location.href = '../' }) }
+    var rout = $('#rt-out'); if (rout) rout.onclick = function () { sb.auth.signOut().then(outHome) }
     bellCount(); dockTools()
   }
   function toolBtns() {
@@ -3892,14 +3916,14 @@
       if (isBr) brWire($('.s4-body', view), $('.s4-tw', view))
       if (had && setWas && setWas !== (page || '') && window.rtSlide) rtSlide($('.s4-body', view))
       var s4t = $('#s4-tabs', view); if (s4t) { lens(s4t); requestAnimationFrame(function () { lens(s4t); var on = $('button.on', s4t); if (on && s4t.scrollWidth > s4t.clientWidth) s4t.scrollLeft = on.offsetLeft - (s4t.clientWidth - on.offsetWidth) / 2 }) }
-      var sdo = $('#sd-out', view); if (sdo) sdo.onclick = function () { sb.auth.signOut().then(function () { location.href = '../' }) }
+      var sdo = $('#sd-out', view); if (sdo) sdo.onclick = function () { sb.auth.signOut().then(outHome) }
       if (cur) $$('.set2 > .sg', view).forEach(function (g) { if (g.id !== 'sg-' + cur[0]) g.parentNode.removeChild(g) })
       if (had && setWas === (page || '')) window.scrollTo(0, keepY); else window.scrollTo(0, 0)
       var s4b = $('.s4-body', view); if (s4b) s4b.scrollTop = had && setWas === (page || '') ? keepB : 0
       setWas = page || ''
       var on = function (id, fn) { var el = $(id); if (el) fn(el) }
-      $$('[data-sd]', view).forEach(function (b) { b.onclick = function () { if (b.dataset.sd === 'adm') { location.href = '../#admin'; return } go('#settings/' + b.dataset.sd) } })
-      if ($('[data-setback]')) $('[data-setback]').onclick = function () { if (cur) { go('#settings'); return } if (history.length > 1 && document.referrer !== '' || history.length > 2) history.back(); else location.href = '../' }
+      $$('[data-sd]', view).forEach(function (b) { b.onclick = function () { if (b.dataset.sd === 'adm') { toHome('#admin'); return } go('#settings/' + b.dataset.sd) } })
+      if ($('[data-setback]')) $('[data-setback]').onclick = function () { if (cur) { go('#settings'); return } if (EMB) { try { parent.rtStudio.back(); return } catch (e) {} } if (history.length > 1 && document.referrer !== '' || history.length > 2) history.back(); else toHome('') }
       // account
       on('#st-pic', function (b) { b.onclick = changePhoto; mePic() })
       on('#st-lang', function (g) {
@@ -3907,7 +3931,7 @@
         $$('button', g).forEach(function (b) { b.classList.toggle('on', b.dataset.l === l) }); setTimeout(function () { lens(g) }, 30)
         g.onclick = function (e) { var b = e.target.closest('button'); if (!b || b.dataset.l === l) return; try { localStorage.setItem('roartransfer.lang', b.dataset.l) } catch (er) {} RSLang.set(b.dataset.l) }
       })
-      on('#st-out', function (b) { b.onclick = function () { sb.auth.signOut().then(function () { location.href = '../' }) } })
+      on('#st-out', function (b) { b.onclick = function () { sb.auth.signOut().then(outHome) } })
       // transfers
       var flip = function (id, fn) { on(id, function (el) { el.onclick = function () { var v = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', v); fn(v, this) } }) }
       var setMail = function (k, v, el) {
@@ -3986,7 +4010,7 @@
   // ---- Admin: who uses RoarTransfer Studio and how (Alex, 7 Nov) ----
   function renderAdmin() {
     // Studio's admin is a tab of RoarTransfer's Admin, in one page (Alex, 5 Dec)
-    try { sessionStorage.setItem('rt-adm-f', 'studio') } catch (e) {} location.replace('../#admin'); return
+    try { sessionStorage.setItem('rt-adm-f', 'studio') } catch (e) {} if (EMB) { toHome('#admin'); return } location.replace('../#admin'); return
     setTop(['Admin'])
     var view = $('#view'); if (!$('.adm-tabs-w', view)) view.innerHTML = '<div class="spin"></div>'
     api('admin-stats').then(function (d) {

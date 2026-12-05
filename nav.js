@@ -5,8 +5,8 @@
    - the blurred copy of the background (the painted glass) made on the last page is laid on at once, so frames never blink;
    - each tab knows the side it lies on (rtDir), and rtSlide(el) slides a part in from that side, for the changes inside a page. */
 (function () {
-  // My Brand lives in Settings (Alex, 5 Dec): an old link to /#brand opens it there before anything is drawn
-  if (location.pathname === '/' && location.hash === '#brand') { location.replace('/studio/#settings/brand'); return }
+  // My Brand lives in Settings (Alex, 5 Dec): an old link to /#brand opens it there, in this same page
+  if (location.pathname === '/' && location.hash === '#brand') try { history.replaceState(null, '', '/#settings/brand') } catch (e) {}
   var de = document.documentElement
   var ss = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } }
   var dir = ss('rt-dir') || 'fwd'

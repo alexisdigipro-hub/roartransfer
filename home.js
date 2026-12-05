@@ -901,6 +901,7 @@
     var adm0 = false; try { adm0 = localStorage.getItem('rt-admin') === '1' } catch (e) {}
     go(h === 'mine' || h === 'drive' ? 'mine' : h === 'brand' && nv0.b ? 'brand' : h === 'admin' && adm0 ? 'admin' : 'send')
     if (wantDrive && driveOk()) { wantDrive = false; go('drive') }
+    if (oneStart) { var s0 = oneStart; oneStart = ''; oneShow(oneIn(s0), true) } else oneSoon()
     loadPro()
     loadMails()
     sb.rpc('roar_is_admin').then(function (r) {
@@ -930,6 +931,7 @@
     // My Files is RoarDrive for whoever has it (Alex, 4 Dec: the Transfers switch is gone)
     if (t === 'mine' && driveOk()) t = 'drive'
     tab = t
+    if (oneP.on) oneHide()
     try { history.replaceState(null, '', location.pathname + location.search + (t === 'send' ? '' : '#' + t)) } catch (e) {}
     // Drive (Alex, 27 Nov: "put it on the home page"): its own tab, the same page as My transfers in the Drive look
     if (t === 'mine' || t === 'drive') drive = t === 'drive'
@@ -978,11 +980,95 @@
         main.style.transition = ''; main.style.transform = ''
         go(to.dataset.go)
         if (main.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && follow()) main.animate([{ transform: 'translateX(' + (dx < 0 ? 36 : -36) + 'px)', opacity: .35 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.16,1,.3,1)' })
-      } else if (to.href) { location.href = to.href }
+      } else if (to.href) { if (!oneLink(to.href)) location.href = to.href }
     }
     document.addEventListener('touchend', end, { passive: true })
     document.addEventListener('touchcancel', function () { if (st && st.on && (Math.abs(st.dx) > 70)) end(); else { st = null; rest() } }, { passive: true })
   })()
+  // ---- one page for the whole site (Alex, 5 Dec: "going between tabs must never reload or jump") ----
+  // Studio and Settings are Studio's own program (studio/), kept alive in a frame over this page once someone is signed in:
+  // a tap on Studio or Settings shows it, a tap on Send, My Files or Admin inside it hides it again, and nothing loads.
+  // The address bar follows: /#studio, /#studio/p/<id>, /#settings/brand… (studio/index.html sends an old /studio/ address
+  // here). A link's page (/studio/?s=…) stays a page of its own.
+  var oneP = { f: null, on: false, ready: false, hash: '', from: '', last: '#/', mute: '' }
+  var oneStart = /^#(studio|settings|storage)/.test(location.hash) ? location.hash : ''
+  function oneIn(h) { h = h || ''; if (/^#studio/.test(h)) { var r = h.slice(7).replace(/^\//, ''); return r ? '#' + r : '#/' } return h || '#/' }
+  function oneOut(h) { return /^#(settings|storage)/.test(h) ? h : '#studio' + (h && h !== '#/' && h !== '#' ? '/' + h.slice(1) : '') }
+  function oneFrame(h) {
+    if (oneP.f) return oneP.f
+    var f = oneP.f = document.createElement('iframe')
+    f.id = 'rt-stu'; f.title = 'RoarTransfer Studio'; f.setAttribute('allow', 'autoplay; fullscreen; clipboard-read; clipboard-write'); f.allowFullscreen = true
+    oneP.mute = h || '#/'
+    f.src = '/studio/' + (h || '#/')
+    var ld = function () { if (f.classList.contains('ld')) return; f.classList.add('ld'); if (oneP.on) { document.documentElement.classList.remove('stu-wait'); try { f.contentWindow.focus() } catch (e) {} } }
+    f.addEventListener('load', function () { oneP.ready = true; ld() })
+    setTimeout(ld, 3000)
+    document.body.appendChild(f)
+    return f
+  }
+  function oneUrl(h) { try { history.replaceState(null, '', location.pathname + location.search + oneOut(h)) } catch (e) {} }
+  function oneShow(h, now) {
+    h = h || '#/'
+    var fresh = !oneP.f, f = oneFrame(h), de = document.documentElement
+    if (!fresh) { try { var cw = f.contentWindow; if (cw.location.hash !== h) { oneP.mute = h; cw.location.replace('/studio/' + h) } } catch (e) {} }
+    if (!oneP.on) oneP.from = tab
+    oneP.on = true; oneP.hash = h; oneUrl(h)
+    if (f.classList.contains('ld')) de.classList.remove('stu-wait')
+    if (now || matchMedia('(prefers-reduced-motion: reduce)').matches) de.classList.add('stu-now')
+    de.classList.add('stu-on')
+    if (now) setTimeout(function () { de.classList.remove('stu-now') }, 60)
+    try { var fd = f.contentWindow.document; fd.documentElement.setAttribute('data-dir', de.getAttribute('data-dir') || 'fwd'); if (!fresh && !now && f.contentWindow.rtSlide) f.contentWindow.rtSlide(fd.getElementById('view')); f.contentWindow.focus() } catch (e) {}
+  }
+  function oneHide() {
+    if (!oneP.on) return
+    oneP.on = false
+    var de = document.documentElement; de.classList.remove('stu-on', 'stu-wait')
+    try { window.focus() } catch (e) {}
+  }
+  function oneHome(h) {
+    // a tab of this page asked for from inside Studio: '' Send, '#mine', '#drive', '#admin'; '#brand' is in Settings
+    h = h || ''
+    if (h === '#brand') { oneShow('#settings/brand'); return }
+    var t = h.slice(1) || 'send'; if (!/^(send|mine|drive|admin)$/.test(t)) t = 'send'
+    try { document.documentElement.setAttribute('data-dir', sessionStorage.getItem('rt-dir') || 'fwd') } catch (e) {}
+    oneHide(); go(t)
+    var c = document.querySelector('main > .card:not([hidden])'); if (c && window.rtSlide) rtSlide(c)
+  }
+  window.rtStudio = {
+    home: oneHome,
+    // what the frame shows now: the address bar follows it; a step of the browser's Back inside it shows it again
+    at: function (h, title) {
+      h = h || '#/'
+      var mine = oneP.mute && (h === oneP.mute || (oneP.mute === '#/' && (h === '' || h === '#')))
+      oneP.mute = ''
+      if (!/^#(settings|storage)/.test(h)) { oneP.last = h; if (oneP.on) oneP.from = '' }
+      oneP.hash = h
+      if (oneP.on) oneUrl(h)
+      else if (!mine && oneP.ready) oneShow(h)
+    },
+    // Settings' Back: to the tab it was opened from, or to the Studio page before it
+    back: function () { if (oneP.from) oneHome(oneP.from === 'send' ? '' : '#' + oneP.from); else oneShow(oneP.last || '#/') }
+  }
+  // a link to Studio or Settings (the bar, the gear, a slide past the last tab) opens the frame instead of a page
+  function oneLink(href) {
+    var u; try { u = new URL(href, location.href) } catch (e) { return false }
+    if (!user || viewAs || u.origin !== location.origin || u.pathname.indexOf('/studio/') !== 0 || u.search || !/^\/studio\/(index\.html)?$/.test(u.pathname)) return false
+    oneShow(u.hash || '#/'); return true
+  }
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank') return
+    if (oneLink(a.href)) e.preventDefault()
+  })
+  // ready before the first tap: the frame starts a moment after the page has settled
+  function oneSoon() {
+    if (oneP.f || viewAs) return
+    var mk = function () { if (user && !oneP.f) oneFrame('#/') }
+    setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(mk, { timeout: 4000 }); else mk() }, 1200)
+  }
+  // the language is one for the whole page: Studio's copy follows a change made here
+  document.querySelectorAll('.lang button').forEach(function (b) { b.addEventListener('click', function () { try { localStorage.setItem('rs-lang', b.dataset.lang === 'el' ? 'el' : 'en') } catch (e) {} if (oneP.f) { oneP.ready = false; try { oneP.f.contentWindow.location.reload() } catch (e) {} } }) })
+
   // View as: a fresh start of the page as that user, and back to Admin the same way
   function setAs(v, hash) {
     try { if (v) sessionStorage.setItem('rt-as', v); else sessionStorage.removeItem('rt-as') } catch (e) {}
@@ -3503,7 +3589,7 @@
   function setOpen() { paintSet(); $('sm').hidden = false; document.documentElement.classList.add('lm-on') }
   function setClose() { $('sm').hidden = true; if ($('lm').hidden) document.documentElement.classList.remove('lm-on') }
   // one Settings page for the whole site since 2 Dec (Alex: "one page, grouped"): it lives with Studio's, at /studio/#settings
-  $('set-btn').addEventListener('click', function () { location.href = '/studio/#settings' })
+  $('set-btn').addEventListener('click', function () { if (!oneLink('/studio/#settings')) location.href = '/studio/#settings' })
   $('sm').addEventListener('click', function (e) { if (e.target.closest('[data-smx]')) setClose() })
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sm').hidden) setClose() })
   $('set-out').addEventListener('click', function () { if (busy) return; setClose(); sb.auth.signOut() })

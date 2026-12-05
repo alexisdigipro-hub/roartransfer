@@ -1,41 +1,27 @@
-# RoarTransfer · handover (5 December 2026)
+# RoarTransfer · handover (5 December 2026, evening)
 
 Read this first. README.md describes every feature; this note says where things stand and what the next job is.
 
-## The next job: one page for the whole site
-
-Alex (5 Dec): going between tabs must never reload or jump. Today roartransfer.com is **two separate HTML documents**
-that share one menu, so a tab that lives in the other document makes the browser load a new page:
-
-| Document 1: `/` (index.html, home.js, home.css) | Document 2: `/studio/` (studio/index.html, studio/app.js, studio/style.css) |
-|---|---|
-| Send | Studio (projects, files, playlists, Finals, links `?s=`) |
-| My Files (transfers + MyDrive) | Settings: Account (with Storage inside it), My Brand, Transfers, Emails |
-| Admin, every tab including Studio | |
-| A link's download page (`?t=`, `?d=`), Receive files (`/u/<slug>`) | |
-
-Every crossing between the two columns (for example Settings → Admin, Send → Studio) is a full page load. It is
-hidden as well as it can be (below), but Alex still feels a small jump, and moving one tab from one document to the
-other only moves the border (My Brand moved into Settings on 5 Dec; then Settings → Admin jumped instead).
-
-**The aim:** one document, so every tab of the menu (Send, My Files, Studio, Settings, Admin) changes inside the same
-page with a slide and nothing reloads. The look must stay exactly as it is now. Nothing else may break: download
-links, Receive files, Studio share links (`/studio/?s=…`), the iPhone app's links (apple-app-site-association), the
-Pro checks, the Greek.
-
-**How Alex wants it done:** say the plan to him first in two plain sentences, in Greek, and start after his yes.
-Build it in steps, test every page on a computer and at 390 px wide before each push, and show him when a step is live.
-
-### What makes it hard (read before planning)
-- Two programs of about 3,700 (home.js) and 4,400 (studio/app.js) lines, each an IIFE with its own helpers (`$`, `esc`,
-  `size`, `lang`, `go`, its own Supabase client on the same storage key `roarme-auth-2`).
-- Two stylesheets with clashing class names (`.card`, `.btn`, `.sw`, `.tabs`, `.wrap`, `.head`, `.chart`, `.facts`…).
-  Studio's rules would need a scope (for example everything under one wrapper class) or a careful rename.
-- Two hash routers: home uses `#mine`, `#drive`, `#admin`; Studio uses `#settings[/acc|brand|tr|mail]`, `#storage`,
-  `#admin` (now forwards to home), `#p/<id>`, `#t/<id>`, `#f/`, `#d/`, `#l/`, `#/`. One router has to own the hash.
-- Two languages systems: home `lang` + `roartransfer.lang` + `data-t` keys; Studio writes English and
-  `studio/i18n.js` translates the DOM when `rs-lang` is `el` (Settings' language switch sets both keys).
-- Studio's own player keeps playing across pages (`studio/audio.js`, mini player) and must keep doing so.
+## Done on 5 December 2026, evening: one page for the whole site
+Alex asked that going between tabs never reloads or jumps. Instead of merging the two programs (two stylesheets with
+clashing classes, about 30 clashing ids, two routers), Studio's own document now lives **inside** RoarTransfer's page:
+- home.js (block "one page for the whole site"): once signed in, a frame `#rt-stu` with `/studio/` starts a moment after
+  the page settles (`oneSoon`); a tap on Studio or Settings (`oneLink`, also the gear and a slide past My Files) shows it
+  (`oneShow`: fade .24s, Studio's content slides in), and `go()` of any tab of this page hides it. `window.rtStudio` is
+  what the frame calls: `home(h)` (Send, My Files, Admin; `#brand` = Settings > My Brand), `at(h)` (the address bar
+  follows the frame; a browser Back step inside the hidden frame shows it again), `back()` (Settings' Back).
+- The address bar: `/#studio`, `/#studio/p/<id>`, `/#settings/...`. index.html hides its own content (`stu-wait`, at most
+  4 s) while such an address opens. studio/index.html sends a signed-in top-level `/studio/` address to `/#studio...`
+  (not with any `?`, so `?s=` links and sign-in returns stay); nav.js now turns `/#brand` into `/#settings/brand` in place.
+- studio/app.js: `EMB` (in the frame), `toHome`, `outHome` (a sign-out starts the page again), `navTo` (links and slides
+  to other pages of the site go to the page), `RSLang.set` reloads the whole page; `embAt` reports the hash.
+- The speculation rule that prerendered `/studio/*` from `/` is gone (it now redirects).
+- Checked in Chromium (computer 1280/1440 and iPhone 13): every page looks as before; Send > Studio > Settings > Admin >
+  Settings > Send > Studio > My Files with **one page load in all**; phone slides between My Files and Studio; GR from
+  inside Settings; `/studio/?s=` and signed-out `/studio/` untouched; `/studio/#p/<id>` and `/#brand` land in the frame.
+- Open: not yet seen on a real iPhone (a fixed full-screen iframe should scroll inside on iOS 15+; check scrolling,
+  the keyboard in Settings fields and full-screen video in Studio). Safari's toolbar no longer shrinks while scrolling
+  Studio (the page itself does not scroll there). Old My Brand code in home.js (`paintBrandPage`) can still be removed.
 
 ## What was done on 5 December 2026 (all live, PRs #199 to #202)
 - `nav.js` (loaded in the head of both documents): cross-document View Transitions (header, menu, footer and frame

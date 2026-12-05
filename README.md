@@ -116,6 +116,15 @@ roartransfer.com: send files up to 5 GB free with one short link anyone can down
 
 ## RoarTransfer Studio (studio.roartransfer.com; called RoarStudio until 7 Nov 2026)
 
+**One page (5 Dec 2026):** signed in, Studio and Settings open inside RoarTransfer's own page (`/`), in a frame kept alive
+over it (`#rt-stu`, home.js `oneShow` / `oneHide` / `window.rtStudio`). Going between Send, My Files, Studio, Settings and
+Admin never loads a page: the frame fades in or out over the page, the header being the same pixels in both. Addresses:
+`/#studio`, `/#studio/p/<id>`, `/#settings/brand`…; an old `/studio/…` address of a signed-in visitor is sent there by
+the first script of studio/index.html. A link's page (`/studio/?s=…`) and Studio for someone signed out stay a page of
+their own. Inside the frame studio/app.js knows it (`EMB`): `toHome(h)` asks the page for one of its tabs, `navTo` sends
+other links of the site to the page, a sign-out or a language change starts the whole page again. An upload on Send
+carries on while Studio is open, and Studio's player carries on while Send is open.
+
 The music cloud, a branch of RoarTransfer (Alex, 7 Nov 2026), in `studio/` (served at roartransfer.com/studio/;
 studio.roartransfer.com is sent there by `cloudflare/worker.js`). Plain page, no build step: `studio/index.html`,
 `studio/app.js`, `studio/audio.js`, `studio/style.css`.
