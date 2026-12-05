@@ -741,8 +741,9 @@
         im.src = src
         return
       }
-      // Alex, 25 Oct: not the first frame (most videos open on black) but the 20th, about 0.8 s in; if that one is
-      // still black (a fade in), a little further on (2, 4, 8 seconds, a third of the way), else the brightest one seen
+      // Alex, 5 Dec: a frame from about the 6th to 7th second, not the start (most videos open on black or a title); if that
+      // one is dark, a little further on (7.5, 9 s, a third of the way), then earlier ones, else the brightest seen;
+      // a video shorter than 6.5 s gives its middle first
       var v = document.createElement('video'), at = [], best = null
       v.muted = true; v.playsInline = true; v.preload = 'auto'
       if (far) v.crossOrigin = 'anonymous'
@@ -750,8 +751,8 @@
       var next = function () { at.length ? (v.currentTime = at.shift()) : best && best.light >= 22 ? finish(best.c, true) : end('') }
       v.onloadedmetadata = function () {
         var d = isFinite(v.duration) && v.duration > 0 ? v.duration : 10
-        at = [0.8, 2, 4, 8, d / 3].filter(function (t) { return t < d })
-        if (!at.length) at = [d / 2]
+        at = [6.5, 7.5, 9, d / 3, 3, 0.8].filter(function (t) { return t < d - 0.1 })
+        if (d <= 6.6) at = [d / 2].concat(at)
         // a moment of muted play makes Safari decode pictures at all; then the seeks
         var go = function () { try { v.pause() } catch (e) {} next() }
         try { var pl = v.play(); pl && pl.then ? pl.then(go, go) : go() } catch (e) { go() }
