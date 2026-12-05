@@ -708,9 +708,10 @@
     var f = list.filter(function (x) { return /^video\//.test(x.type) })[0] || list.filter(function (x) { return /^image\/(jpeg|png|webp|gif|avif)$/.test(x.type) })[0]
     if (!f) return Promise.resolve('')
     return new Promise(function (ok) {
-      var src = URL.createObjectURL(f), done = false
-      var end = function (v) { if (done) return; done = true; URL.revokeObjectURL(src); ok(v || '') }
-      setTimeout(end, 15000)
+      // a file on this device, or (f.url0) one already up, read from R2 with CORS so the canvas may be read back
+      var far = !!f.url0, src = far ? f.url0 : URL.createObjectURL(f), done = false
+      var end = function (v) { if (done) return; done = true; if (!far) URL.revokeObjectURL(src); ok(v || '') }
+      setTimeout(end, 25000)
       // the picture, cropped to 1200x630; how dark it is (0 to 255), so a black frame can be passed over
       var paint = function (el, w0, h0) {
         var W = 1200, H = 630, c = document.createElement('canvas'), g = c.getContext('2d'), k = Math.max(W / w0, H / h0)
@@ -734,6 +735,7 @@
       }
       if (!/^video\//.test(f.type)) {
         var im = new Image()
+        if (far) im.crossOrigin = 'anonymous'
         im.onload = function () { try { im.naturalWidth ? finish(paint(im, im.naturalWidth, im.naturalHeight).c) : end('') } catch (e) { end('') } }
         im.onerror = function () { end('') }
         im.src = src
@@ -743,6 +745,7 @@
       // still black (a fade in), a little further on (2, 4, 8 seconds, a third of the way), else the brightest one seen
       var v = document.createElement('video'), at = [], best = null
       v.muted = true; v.playsInline = true; v.preload = 'auto'
+      if (far) v.crossOrigin = 'anonymous'
       // nothing but the dark backdrop (the browser never drew the frame): the general RoarTransfer card instead
       var next = function () { at.length ? (v.currentTime = at.shift()) : best && best.light >= 22 ? finish(best.c, true) : end('') }
       v.onloadedmetadata = function () {
@@ -804,7 +807,7 @@
       try {
         var bun = await bridge({ action: 'bundle', tokens: sent.map(function (m) { return m.token }), title: $('op-title').value, message: $('op-msg').value,
           recipients: mode === 'mail' ? emails() : [], password: $('op-pw').value, notify: $('op-notify').checked, payLock: isProNow() && $('op-pay').checked,
-          cover: await Promise.race([coverP, wait(3000).then(function () { return '' })]) || undefined })
+          cover: await Promise.race([coverP, wait(8000).then(function () { return '' })]) || undefined })
         link = PAGE + bun.token
         mailed = bun.mailed || 0
         // Locked until paid, ticked when sending: the link and its files locked at once (as Details does)
@@ -1604,6 +1607,23 @@
       pv.files = d && !d.error ? (d.files || [{ token: m.token, name: d.name, size: d.size, type: d.type, url: d.url, view: d.view }]) : []
     } catch (e) { if (pv.m === m) pv.d = { error: 'offline' } }
     pvPaint()
+    coverLater(m, pv.files[0])
+  }
+  // a link pasted in a chat shows a frame of its video or its picture (Alex, 5 Dec: "why no picture from the video");
+  // links whose picture was not made while they went up get it here, from the file in R2, the first time it is opened
+  var coverTried = {}
+  async function coverLater(m, f) {
+    var t = m && (m.cover || m.token)
+    if (!t || coverTried[t] || !f || !f.view || !/^(video|image)\//.test(f.type || '')) return
+    coverTried[t] = 1
+    try {
+      var meta = await fetch(URL_ + '/functions/v1/roar-transfer-get?meta=1&t=' + encodeURIComponent(t)).then(function (r) { return r.json() })
+      if (!meta || (meta.cover && !meta.coverUrl) || meta.locked || meta.gone) return
+      var pic = await makeCover([{ url0: f.view, type: f.type }])
+      if (!pic) return
+      var s0 = (await sb.auth.getSession()).data.session; if (!s0) return
+      await fetch(URL_ + '/functions/v1/roartransfer-cover', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + s0.access_token }, body: JSON.stringify({ token: t, cover: pic }) })
+    } catch (e) {}
   }
   function pvKind(f) { var t = f.type || ''; return /^video\//.test(t) ? 'video' : /^image\//.test(t) ? 'image' : /^audio\//.test(t) || AUD_EXT.test(f.name || '') ? 'audio' : 'other' }
   function pvPaint() {
@@ -1815,8 +1835,9 @@
       if (stopped) break
       var f = fs[i]; dvUp.i = i; dvUp.name = f.name; upPaint()
       try {
+        var coverP1 = makeCover([f])
         var m = await upOne(f, before)
-        var cover = await Promise.race([makeCover([f]), wait(3000).then(function () { return '' })])
+        var cover = await Promise.race([coverP1, wait(8000).then(function () { return '' })])
         try { await bridge({ action: 'bundle', tokens: [m.token], title: '', message: '', recipients: [], password: '', notify: mails.downloads, payLock: false, cover: cover || undefined }) } catch (x) {}
         if (folder) { var r = await sb.from('roar_transfer_folder_items').upsert({ owner: user.id, token: m.token, folder: folder }); if (!r.error) dvF.of[m.token] = folder }
         dvUp.ok++
