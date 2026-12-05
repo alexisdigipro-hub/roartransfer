@@ -1492,10 +1492,14 @@ html.dv-pv-on .lm { z-index: 200; }
   html.bgb-done .card.wide.is-drive .dv-side::before, html.bgb-done .card.wide.is-drive .dv-main::before { display: none !important }
 }
 /* My files fits the screen (Alex, 5 Dec: "a scroll bar that is not needed"): on a computer the drive is exactly as tall
-   as the room between the header and the footer's links, so the page itself never scrolls; a long list scrolls inside
-   the right-hand frame (no visible bar), the left one inside its own */
+   as the room between the header and the footer's links, so the page itself never scrolls; only the list (.dv-body)
+   scrolls, inside the right-hand frame with no visible bar, so the search, title and filters stay and the frame's glass
+   (its ::before / ::after) never scrolls away (Alex, 5 Dec: it did when the whole frame scrolled) */
 @media (min-width: 901px) {
   .dv { height: max(420px, calc(100dvh - 252px)); min-height: 0; }
-  .dv-side, .dv-main { min-height: 0; overflow-y: auto; scrollbar-width: none; }
-  .dv-side::-webkit-scrollbar, .dv-main::-webkit-scrollbar { display: none; }
+  .dv-side, .dv-main { min-height: 0; overflow: hidden; }
+  .dv-side > .dv-nav { align-content: start; }
+  .dv-main > .dv-body, .dv-side > .dv-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .dv-main > .dv-body::-webkit-scrollbar, .dv-side > .dv-nav::-webkit-scrollbar { display: none; }
+  .dv-main > .dv-body { padding-top: 4px; -webkit-mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 28px), transparent); }
 }
