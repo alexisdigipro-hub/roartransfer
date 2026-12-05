@@ -2602,8 +2602,8 @@
       try {
         var w = src.naturalWidth, h = src.naturalHeight; if (!w || !h) return
         var step = function (from, tw) { var c = document.createElement('canvas'); c.width = tw; c.height = Math.max(1, Math.round(tw * h / w)); var x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(from, 0, 0, c.width, c.height); return c }
-        var c = step(step(step(src, 240), 72), 36)
-        c = step(step(step(c, 96), 256), 640)
+        var c = step(step(step(step(src, 240), 72), 32), 20)
+        c = step(step(step(step(c, 40), 96), 256), 640)
         var url = c.toDataURL('image/jpeg', .8)
         document.documentElement.style.setProperty('--bgb', 'url(' + url + ')')
         var de = document.documentElement
