@@ -2252,3 +2252,48 @@ html[data-look="rt"]:not([data-theme="light"]) :is(#view, .card) .glass:not(:is(
 }
 /* no useless scroll bar (Alex, 5 Dec, as My files): a short page's frame ends where the footer still fits on the screen */
 @media (min-width: 901px) { html.rt-in #view { min-height: calc(100dvh - 300px) } }
+/* Settings, version B (Alex, 5 Dec): one frame, the title, the sections as tabs on top, the chosen one under them as
+   soft rounded lists; on a computer the frame stands still and only the section scrolls, with no scroll bar */
+.set4 { display: flex; flex-direction: column; gap: 16px; min-height: 0 }
+.s4-h { font: 600 30px/1.1 var(--disp); margin: 0; text-align: center }
+.s4-tw { display: flex; justify-content: center; min-width: 0 }
+.s4-tabs.lens-group { max-width: 100%; overflow-x: auto; scrollbar-width: none; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); padding: 4px }
+.s4-tabs.lens-group::-webkit-scrollbar { display: none }
+.s4-tabs.lens-group button { flex: none; height: 36px; padding: 0 16px; font-size: 13.5px }
+.s4-tabs.lens-group .lens { top: 4px; bottom: 4px; background: rgba(255,255,255,.15); border-color: transparent }
+.set4 .s4-body { min-width: 0 }
+.set4 .set2.one { width: 100%; max-width: 860px; margin: 0 auto }
+.set4 .sg-t { display: none }
+.set4 .sg-cards { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) !important; max-width: none !important }
+html .set4 .scard, html[data-look="rt"]:not([data-theme="light"]) .set4 .scard.glass { border-radius: 20px !important; padding: 16px 18px !important; gap: 4px; background: rgba(255,255,255,.055) !important; border: 1px solid rgba(255,255,255,.1) !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
+html .set4 .scard::before, html .set4 .scard::after { content: none !important }
+.set4 .scard h2 { font: 600 13px var(--sans, inherit); color: var(--muted); letter-spacing: 0; margin: 0 0 2px }
+.set4 .scard > p.muted { margin: 0 0 6px }
+.set4 .srow { padding: 12px 0; border-top: 1px solid rgba(255,255,255,.08) }
+.set4 .scard h2 + .srow, .set4 .scard p.muted + .srow { border-top: 0 }
+.set4 .btn, .set4 .in, .set4 select, .set4 .set-slug { border-radius: 999px }
+.set4 .field .in, .set4 input.in { border-radius: 14px }
+.set4 .bgpick button, .set4 .set-ava { border-radius: 16px }
+.set4 .set-ava { border-radius: 50% }
+@media (min-width: 901px) {
+  html.rt-in #view:has(> .set4) { height: max(460px, calc(100dvh - 300px)); min-height: 0; display: flex; flex-direction: column }
+  html.rt-in #view > .set4 { flex: 1 1 auto }
+  .set4 .s4-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 2px 4px 8px; -webkit-mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 24px), transparent) }
+  .set4 .s4-body::-webkit-scrollbar { display: none }
+}
+@media (max-width: 900px) { .s4-h { font-size: 26px } .s4-tw { justify-content: flex-start; margin: 0 -4px } .s4-tabs.lens-group button { padding: 0 12px; font-size: 13px } }
+html:root[data-look="rt"]:not([data-theme="light"]) .set4 .scard.glass.glass::before, html:root .set4 .scard.scard::after { display: none !important }
+/* Studio's Admin wears Admin's own row of tabs, Studio chosen (Alex, 5 Dec); on a computer it stands still, only it scrolls */
+.adm-tabs-w { display: flex; justify-content: center; min-width: 0; margin-bottom: 12px }
+.adm-tabs-w .s4-tabs a, .adm-tabs-w .s4-tabs span { flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap }
+.adm-tabs-w .s4-tabs a:hover { color: var(--text) }
+.adm-tabs-w .s4-tabs span.on { background: rgba(255,255,255,.15); color: var(--text) }
+.adm-sbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 13px }
+.adm-sbody .scard { border-radius: 20px }
+@media (min-width: 901px) {
+  html.rt-in #view:has(> .adm-tabs-w) { height: max(460px, calc(100dvh - 300px)); min-height: 0; display: flex; flex-direction: column }
+  #view > .adm-tabs-w, #view > .adm-sbar { flex: none }
+  #view > .adm-sbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 2px 2px 10px; -webkit-mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 24px), transparent) }
+  #view > .adm-sbody::-webkit-scrollbar { display: none }
+}
+@media (max-width: 900px) { .adm-tabs-w { justify-content: flex-start } }

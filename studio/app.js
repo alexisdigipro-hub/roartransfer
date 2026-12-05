@@ -3627,7 +3627,7 @@
       // 6 · admin, about
       // Admin left Settings: it is a tab of the bar beside Settings (Alex, 5 Dec)
       html += group('abt', 'About', card('RoarTransfer', 'By The Mad Lions.', '<div class="row"><a class="btn sm" href="../about/">About</a><a class="btn sm" href="../pricing/">Pricing</a><a class="btn sm" href="../privacy/">Privacy</a><a class="btn sm" href="../terms/">Terms</a><a class="btn sm" href="https://themadlions.com/lab/roarstudio/" target="_blank" rel="noopener">About Studio</a></div>'))
-      var keepY = window.scrollY, had = !!$('.set2', view)
+      var keepY = window.scrollY, had = !!$('.set2', view), keepB = $('.s4-body', view) ? $('.s4-body', view).scrollTop : 0
       // one short list of doors; each opens its own page (Alex, 2 Dec: "simpler, grouped, nothing spilling")
       var DOOR = { acc: ['people', esc(session.user.email || '')], tr: ['share', 'Your page for files and your brand'], stu: ['wave', 'Your logo, links and invitations'], mail: ['bell', 'What we email you'], look: ['image', 'The background'], sto: ['disk', plan + (usage.bytes ? ' · ' + size(usage.bytes) : '')], adm: ['gear', 'Only you see this'], abt: ['file', 'Pricing, privacy and terms'] }
       DOOR.brand = ['image', 'Logo, colours, backgrounds and the look of the site']; DOOR.tr = ['share', 'Your page for files, links and invitations']
@@ -3635,8 +3635,8 @@
       var page = route().page, cur = groups.filter(function (g) { return g[0] === page })[0]
       // on a computer Settings is two panes, as MyDrive (Alex, 3 Dec: "two windows, the list and the chosen one open on the right"):
       // the list of sections at the left with Sign out at its foot, the chosen section open at the right; Account to start
-      var wide = window.matchMedia('(min-width: 900px)').matches
-      if (wide && !cur) { cur = groups[0]; page = cur && cur[0] }
+      // version B of the sample (Alex, 5 Dec): one frame, the sections as tabs on top, the chosen one under them, on every screen
+      if (!cur) { cur = groups[0]; page = cur && cur[0] }
       var doors = BOXES.map(function (bx) {
         var rows = bx.filter(function (id) { return groups.some(function (g) { return g[0] === id }) }).map(function (id) {
           var g = groups.filter(function (x) { return x[0] === id })[0]
@@ -3644,13 +3644,15 @@
         }).join('')
         return rows ? '<div class="sd-box glass">' + rows + '</div>' : ''
       }).join('')
-      if (wide) view.innerHTML = '<div class="set3"><aside class="s3-side"><div class="sd">' + doors + '</div><button type="button" class="btn danger s3-out" id="sd-out">' + ic('back') + ' Sign out</button></aside>' +
-        '<section class="s3-main"><h1 class="s3-h">' + (cur ? cur[1] : 'Settings') + '</h1><div class="set2 one" data-page="' + (cur ? cur[0] : '') + '">' + html + '</div></section></div>'
-      else view.innerHTML = '<div class="head set-head"><button class="ico" data-setback aria-label="Back" title="Back">' + ic('back') + '</button><div><h1>' + (cur ? cur[1] : 'Settings') + '</h1></div></div>' +
-        '<div class="set2' + (cur ? ' one' : ' doors') + '"' + (cur ? ' data-page="' + cur[0] + '"' : '') + '>' + (cur ? html : '<div class="sd">' + doors + '<div class="sd-out"><button type="button" class="btn danger" id="sd-out">' + ic('back') + ' Sign out</button></div></div>') + '</div>'
+      var SHORT = { acc: 'Account', brand: 'My Brand', tr: 'Transfers', mail: 'Emails', look: 'Look', sto: 'Storage', abt: 'About' }
+      var stabs = groups.map(function (g) { return '<button type="button" data-sd="' + g[0] + '"' + (cur && cur[0] === g[0] ? ' class="on"' : '') + '>' + (SHORT[g[0]] || g[1]) + '</button>' }).join('')
+      view.innerHTML = '<div class="set4"><h1 class="s4-h">Settings</h1><div class="s4-tw"><div class="lens-group s4-tabs" id="s4-tabs"><span class="lens"></span>' + stabs + '</div></div>' +
+        '<div class="s4-body"><div class="set2 one" data-page="' + (cur ? cur[0] : '') + '">' + html + '</div></div></div>'
+      var s4t = $('#s4-tabs', view); if (s4t) { lens(s4t); requestAnimationFrame(function () { lens(s4t); var on = $('button.on', s4t); if (on && s4t.scrollWidth > s4t.clientWidth) s4t.scrollLeft = on.offsetLeft - (s4t.clientWidth - on.offsetWidth) / 2 }) }
       var sdo = $('#sd-out', view); if (sdo) sdo.onclick = function () { sb.auth.signOut().then(function () { location.href = '../' }) }
       if (cur) $$('.set2 > .sg', view).forEach(function (g) { if (g.id !== 'sg-' + cur[0]) g.parentNode.removeChild(g) })
       if (had && setWas === (page || '')) window.scrollTo(0, keepY); else window.scrollTo(0, 0)
+      var s4b = $('.s4-body', view); if (s4b) s4b.scrollTop = had && setWas === (page || '') ? keepB : 0
       setWas = page || ''
       var on = function (id, fn) { var el = $(id); if (el) fn(el) }
       $$('[data-sd]', view).forEach(function (b) { b.onclick = function () { if (b.dataset.sd === 'brand') { location.href = '../#brand'; return } if (b.dataset.sd === 'adm') { location.href = '../#admin'; return } go('#settings/' + b.dataset.sd) } })
@@ -3732,7 +3734,7 @@
       var t = d.totals, days = d.days || [], top = Math.max(1, days.reduce(function (a, x) { return Math.max(a, x.uploads + x.notes) }, 0))
       var kpi = function (n, l, s2) { return '<div class="kpi glass"><b>' + n + '</b><span>' + l + '</span>' + (s2 ? '<small>' + s2 + '</small>' : '') + '</div>' }
       var kt = d.kinds, kb = Math.max(1, kt.audio.bytes + kt.video.bytes + kt.image.bytes)
-      view.innerHTML = '<div class="adm-jump"><a class="btn" href="../#admin">RoarTransfer</a><span class="btn on" aria-current="page">Studio</span></div><div class="head">' + BACK_HOME + '<div><h1>Admin</h1><div class="sub">Everyone on RoarTransfer Studio, what they use and how · ' + new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</div></div><div class="tools"><button class="btn" id="ad-re">' + ic('rot') + ' Refresh</button></div></div>' +
+      view.innerHTML = '<div class="adm-tabs-w"><div class="lens-group s4-tabs" id="adm-tabs">' + [['ov', 'Overview'], ['all', 'Transfers'], ['acc', 'Accounts'], ['pro', 'Pro'], ['bg', 'Backgrounds'], ['web', 'Website'], ['design', 'Design']].map(function (x) { return '<a href="../#admin" data-f="' + x[0] + '">' + x[1] + '</a>' }).join('') + '<span class="on" aria-current="page">Studio</span></div></div><div class="adm-sbar"><span class="muted">' + new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span><button class="btn sm" id="ad-re">' + ic('rot') + ' Refresh</button></div><div class="adm-sbody">' +
         '<div class="kpis">' + kpi(t.accounts, 'Accounts', t.active7 + ' active this week') + kpi(t.projects, 'Projects', t.folders + ' folders · ' + t.playlists + ' playlists') + kpi(t.files, 'Files', t.finals + ' final · ' + t.approved + ' approved') + kpi(size(t.storage), 'Stored') + kpi(t.notes, 'Notes', t.guest_notes + ' from guests') + kpi(t.links, 'Links', t.finals_links + ' Finals links') + '</div>' +
         '<div class="adgrid"><section class="scard glass"><h2>Last 30 days</h2><div class="chart" role="img" aria-label="Uploads and notes per day">' + days.map(function (x) { return '<div class="col" title="' + x.day + ': ' + x.uploads + ' uploads, ' + x.notes + ' notes, ' + x.views + ' link plays/views"><i class="u" style="height:' + (x.uploads / top * 100) + '%"></i><i class="n" style="height:' + (x.notes / top * 100) + '%"></i></div>' }).join('') + '</div><div class="klegend"><span><i style="background:#ff8a80"></i>Uploads</span><span><i style="background:#e9e2d8"></i>Notes</span><span>Links: ' + d.link_activity.view + ' opened · ' + d.link_activity.stream + ' played · ' + d.link_activity.download + ' downloaded</span></div></section>' +
         '<section class="scard glass"><h2>What they upload</h2>' + ['audio', 'video', 'image'].map(function (k) { return '<div class="srow"><div><b><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + '</b><small>' + kt[k].files + ' file' + (kt[k].files === 1 ? '' : 's') + '</small></div><span class="pbar" style="width:40%"><i style="width:' + Math.max(1, kt[k].bytes / kb * 100) + '%"></i></span><span class="mono" style="font-size:13px">' + size(kt[k].bytes) + '</span></div>' }).join('') + '</section></div>' +
@@ -3740,8 +3742,9 @@
         d.accounts.map(function (a) { return '<div class="arow"><span class="who2"><b>' + esc(a.name || a.email.split('@')[0]) + '</b><small>' + esc(a.email) + '</small></span><span>' + new Date(a.joined).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) + '</span><span>' + (a.last ? ago(a.last) : '—') + '</span><span>' + a.projects + (a.member_of ? ' <small>+' + a.member_of + ' shared</small>' : '') + '</span><span>' + a.uploads + '</span><span>' + a.notes + '</span><span>' + size(a.storage) + '</span></div>' }).join('') + '</div></section>' +
         '<section class="scard glass" style="margin-top:14px" id="ad-pro"><h2>Pro</h2><div class="spin"></div></section>' +
         '<section class="scard glass" style="margin-top:14px" id="ad-wl"><h2>Waiting list</h2><div class="spin"></div></section>' +
-        '<section class="scard glass" style="margin-top:14px"><h2>Biggest projects</h2>' + d.top.map(function (p) { return '<div class="srow"><div><b>' + esc(p.title) + '</b><small>' + esc(p.owner) + ' · ' + p.files + ' files · ' + ago(p.updated) + '</small></div><span class="mono" style="font-size:13px">' + size(p.bytes) + '</span></div>' }).join('') + '</section>'
+        '<section class="scard glass" style="margin-top:14px"><h2>Biggest projects</h2>' + d.top.map(function (p) { return '<div class="srow"><div><b>' + esc(p.title) + '</b><small>' + esc(p.owner) + ' · ' + p.files + ' files · ' + ago(p.updated) + '</small></div><span class="mono" style="font-size:13px">' + size(p.bytes) + '</span></div>' }).join('') + '</section>' + '</div>'
       $('#ad-re').onclick = renderAdmin
+      $$('#adm-tabs a', view).forEach(function (a) { a.onclick = function () { try { sessionStorage.setItem('rt-adm-f', a.dataset.f) } catch (e) {} } })
       adminPro(); adminWait()
     })
   }
