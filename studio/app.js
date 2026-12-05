@@ -3571,6 +3571,7 @@
           row('Email', '<span data-notr>' + esc(session.user.email || '') + '</span>') +
           row('Plan', plan, pro ? '<b class="rt-pro">PRO</b>' : '<a class="btn sm main" href="../pricing/">See Pro</a>') +
           row('Picture', 'Shown beside your notes and in projects', '<button class="set-ava" id="st-pic" aria-label="Change picture" style="' + (me && me.avatar ? "background-image:url('" + String(me.avatar).replace(/'/g, '%27') + "')" : 'background:hsl(' + hue(session.user.id) + ',55%,40%)') + '">' + (me && me.avatar ? '' : esc(initials(name))) + '</button>') +
+          (pro || usage.bytes ? row('Studio storage', 'Files in your Studio projects: ' + (usage.bytes ? size(usage.bytes) : 'nothing yet'), '<button class="btn sm" id="go-sto">' + ic('disk') + ' See storage</button>') : '') +
           row('Language', 'For RoarTransfer and Studio', '<div class="lens-group" id="st-lang" data-notr><span class="lens"></span><button data-l="en">English</button><button data-l="el">Ελληνικά</button></div>')) +
         card('Sign-in and security', 'Your name, password and two-step verification live in your Roar account, the same for every Roar app.',
           '<div class="row"><a class="btn" href="https://themadlions.com/account/" target="_blank" rel="noopener">' + ic('out') + ' Open my Roar account</a><button class="btn danger" id="st-out">' + ic('back') + ' Sign out</button></div>'))
@@ -3618,15 +3619,9 @@
         card('Background', 'RoarTransfer is where everyone starts; the others are Studio’s own.',
           '<div class="bgpick" id="st-bg">' + BGS.map(function (b) { return '<button type="button" data-b="' + b.id + '" style="' + (b.id === 'none' ? '' : "background-image:url('" + (b.id === 'rt' ? '../stills/salon.webp' : b.id === 'desk' ? 'bg.webp' : 'bg-' + b.id + '-s.webp') + "')") + '"><span>' + b.name + '</span></button>' }).join('') + '</div>'))
       // 5 · storage and Pro
-      html += group('sto', 'Storage and plan',
-        (pro || usage.bytes ? card('Storage', 'Your Studio projects, stored safely in Europe.',
-          row('In use', usage.bytes ? size(usage.bytes) : 'Nothing yet', '<button class="btn sm" id="go-sto">' + ic('disk') + ' See storage</button>')) : '') +
-        card(pro ? 'What Pro gives' : 'RoarTransfer Pro', pro ? '' : 'Bigger transfers, your own brand, MyDrive and Studio.',
-          '<ul class="set-perks"><li>Transfers up to 50 GB, links for up to 30 days</li><li>MyDrive: your files, folders and Favorites</li><li>MyBrand: your logo, colours and backgrounds</li><li>A page of your own where people send you files</li><li>Studio: versions, notes, approvals and Finals</li></ul>' +
-          (pro ? '' : '<div class="row"><a class="btn main" href="../pricing/">See Pro</a></div>')))
-      // 6 · admin, about
+      // no Storage tab (Alex, 5 Dec: "what is all this"): Studio's storage is a row of Account, Pro's perks are on the pricing page
       // Admin left Settings: it is a tab of the bar beside Settings (Alex, 5 Dec)
-      html += group('abt', 'About', card('RoarTransfer', 'By The Mad Lions.', '<div class="row"><a class="btn sm" href="../about/">About</a><a class="btn sm" href="../pricing/">Pricing</a><a class="btn sm" href="../privacy/">Privacy</a><a class="btn sm" href="../terms/">Terms</a><a class="btn sm" href="https://themadlions.com/lab/roarstudio/" target="_blank" rel="noopener">About Studio</a></div>'))
+      // no About tab: the same links are in the footer (Alex, 5 Dec)
       var keepY = window.scrollY, had = !!$('.set2', view), keepB = $('.s4-body', view) ? $('.s4-body', view).scrollTop : 0
       // one short list of doors; each opens its own page (Alex, 2 Dec: "simpler, grouped, nothing spilling")
       var DOOR = { acc: ['people', esc(session.user.email || '')], tr: ['share', 'Your page for files and your brand'], stu: ['wave', 'Your logo, links and invitations'], mail: ['bell', 'What we email you'], look: ['image', 'The background'], sto: ['disk', plan + (usage.bytes ? ' · ' + size(usage.bytes) : '')], adm: ['gear', 'Only you see this'], abt: ['file', 'Pricing, privacy and terms'] }

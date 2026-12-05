@@ -2380,7 +2380,7 @@
   // RoarTransfer wears it too. A live preview of a link's page stands beside it. Saved through roartransfer-pro 'brand'
   // (brand_style, supabase/transfer-brand-style.sql); roar-transfer-get gives it to every page their links open. ----
   var BR_COLS = ['#d40000', '#ff5a1f', '#f5a300', '#2fbf71', '#0fb5a5', '#1e8bff', '#4f5bff', '#9b4dff', '#ff3d8b', '#e8e8e8']
-  var brSub = 'name' // the part of My Brand open (Alex, 5 Dec: version A, inside Settings)
+  var brSub = 'brand' // the part of My Brand open (Alex, 5 Dec: version A, inside Settings)
   var br = null // the page's working copy: { name, logo, bgs, style: { accent, glass, font, self }, busy, msg, err, slot }
   var BRW = {
     en: { title: 'Your <b>brand</b>.', sub: 'How your company looks on every page people open from your links, and on your own RoarTransfer if you like.',
@@ -2390,7 +2390,7 @@
       pvDl: 'Download all', pvExp: 'Expires in 7 days', big: 'Up to 10 MB a picture.', proOnly: 'Brand is part of Pro.',
       back: 'Settings', stu: 'Studio', stuN: 'The same name and logo head your Studio links, playlists and Finals.', banner: 'Wide banner', addBanner: 'Add banner',
       bd: 'Background of your Studio pages', addBd: 'Add background', look: 'Look of the site', lookN: 'The picture behind your Studio pages, on this device.',
-      sName: 'Name & logo', sCol: 'Colour & glass', sTit: 'Titles', sBgs: 'Backgrounds', sStu: 'Studio', sSite: 'Site look', set: 'Settings', tAcc: 'Account', tBrand: 'My Brand', tTr: 'Transfers', tMail: 'Emails', tSto: 'Storage', tAbt: 'About', resetS: 'Reset',
+      sBrand: 'Logo & colours', sBgs: 'Backgrounds', sSite: 'Site look', bannerN: 'A wide picture on top of your shared Studio pages.', bgsN2: 'Shown behind your links and your Studio pages, one at a time.', set: 'Settings', tAcc: 'Account', tBrand: 'My Brand', tTr: 'Transfers', tMail: 'Emails', tSto: 'Storage', tAbt: 'About', resetS: 'Reset',
       resetAll: 'Reset my brand', resetQ: 'Put your whole brand back as it started? Colour, glass, titles, logo, backgrounds, banner and the look of the site go back to RoarTransfer\'s own. Your company name stays.', resetDone: 'Your brand is back to RoarTransfer\'s own.' },
     el: { title: 'Το <b>brand</b> σου.', sub: 'Πώς φαίνεται η εταιρεία σου σε κάθε σελίδα που ανοίγουν από τα link σου, και στο δικό σου RoarTransfer αν θες.',
       who: 'Εταιρεία', name: 'Όνομα εταιρείας', logo: 'Λογότυπο', addLogo: 'Βάλε λογότυπο', col: 'Χρώμα', own: 'Δικό σου χρώμα', card: 'Γυαλί', clear: 'Διάφανο', solid: 'Συμπαγές',
@@ -2399,7 +2399,7 @@
       pvDl: 'Λήψη όλων', pvExp: 'Λήγει σε 7 μέρες', big: 'Μέχρι 10 MB η εικόνα.', proOnly: 'Το brand είναι μέρος του Pro.',
       back: 'Ρυθμίσεις', stu: 'Studio', stuN: 'Το ίδιο όνομα και λογότυπο μπαίνουν πάνω στα link, τα playlist και τα Finals του Studio.', banner: 'Φαρδύ banner', addBanner: 'Βάλε banner',
       bd: 'Φόντο των σελίδων του Studio', addBd: 'Βάλε φόντο', look: 'Εμφάνιση του site', lookN: 'Η εικόνα πίσω από τις σελίδες του Studio σου, σε αυτή τη συσκευή.',
-      sName: 'Όνομα & λογότυπο', sCol: 'Χρώμα & γυαλί', sTit: 'Τίτλοι', sBgs: 'Φόντα', sStu: 'Studio', sSite: 'Εμφάνιση', set: 'Ρυθμίσεις', tAcc: 'Λογαριασμός', tBrand: 'My Brand', tTr: 'Μεταφορές', tMail: 'Emails', tSto: 'Χώρος', tAbt: 'Σχετικά', resetS: 'Επαναφορά',
+      sBrand: 'Λογότυπο & χρώματα', sBgs: 'Φόντα', sSite: 'Εμφάνιση', bannerN: 'Μια φαρδιά εικόνα πάνω στις σελίδες του Studio που μοιράζεσαι.', bgsN2: 'Πίσω από τα link σου και τις σελίδες του Studio, μία κάθε φορά.', set: 'Ρυθμίσεις', tAcc: 'Λογαριασμός', tBrand: 'My Brand', tTr: 'Μεταφορές', tMail: 'Emails', tSto: 'Χώρος', tAbt: 'Σχετικά', resetS: 'Επαναφορά',
       resetAll: 'Επαναφορά brand', resetQ: 'Να γυρίσει όλο το brand σου όπως ήταν στην αρχή; Χρώμα, γυαλί, τίτλοι, λογότυπο, φόντα, banner και η εμφάνιση του site γυρνούν στα αρχικά του RoarTransfer. Το όνομα της εταιρείας μένει.', resetDone: 'Το brand σου γύρισε στα αρχικά του RoarTransfer.' }
   }
   function bw(k) { return (BRW[lang] || BRW.en)[k] }
@@ -2445,7 +2445,7 @@
     var st = b.style || {}
     br = { name: b.name || '', logo: b.logo || '', bgs: (b.bgs || []).slice(), style: { accent: st.accent || '', glass: st.glass != null ? st.glass : null, font: st.font || '', self: !!st.self }, busy: false, msg: '', err: '', stu: null }
     // My Brand is one place for RoarTransfer and Studio (Alex, 3 Dec): the studio's banner and page background come in too
-    if (user) sb.from('roarstudio_studios').select('*').eq('owner', user.id).maybeSingle().then(function (r) { if (!br) return; br.stu = r.data || { owner: user.id }; if (!br.name && br.stu.name) br.name = br.stu.name; if (!br.logo && br.stu.logo) br.logo = br.stu.logo; paintBrandPage() })
+    if (user) sb.from('roarstudio_studios').select('*').eq('owner', user.id).maybeSingle().then(function (r) { if (!br) return; br.stu = r.data || { owner: user.id }; if (br.stu.backdrop && br.bgs.indexOf(br.stu.backdrop) < 0 && br.bgs.length < 8) br.bgs.push(br.stu.backdrop); if (!br.name && br.stu.name) br.name = br.stu.name; if (!br.logo && br.stu.logo) br.logo = br.stu.logo; paintBrandPage() })
   }
   var SITE_BGS = [['rt', 'RoarTransfer', 'stills/salon.webp'], ['waves', 'Waves', 'studio/bg-waves-s.webp'], ['city', 'Spectrum', 'studio/bg-city-s.webp'], ['fibre', 'Fibre', 'studio/bg-fibre-s.webp'], ['studio', 'Studio', 'studio/bg-studio-s.webp'], ['desk', 'Desk', 'studio/bg.webp'], ['none', 'None', '']]
   function siteBg() { try { return localStorage.getItem('rs-bg') || 'rt' } catch (e) { return 'rt' } }
@@ -2488,21 +2488,23 @@
       + SITE_BGS.map(function (b) { return '<button type="button" class="br-look' + (sbg === b[0] ? ' on' : '') + '" data-sbg="' + b[0] + '"' + (b[2] ? ' style="background-image:url(\'' + b[2] + '\')"' : '') + '><span>' + b[1] + '</span></button>' }).join('') + '</div></section>'
     // My Brand is a tab of Settings (Alex, 5 Dec): Settings' own frame, title and row of tabs, then version A of the sample:
     // the parts as tabs at the left with the chosen one under them, the preview of a link at the right, Save and Reset on top
+    // one brand (Alex, 5 Dec: "there is one brand, not a Studio brand"): name, logo, banner, colour, glass and titles in one tab;
+    // the backgrounds serve the links and Studio's pages alike; the look of the site
     var parts = {
-      name: '<section class="br-box"><h3>' + esc(bw('who')) + '</h3>'
+      brand: '<section class="br-box"><h3>' + esc(bw('who')) + '</h3>'
         + '<input class="in" id="br-name" maxlength="80" autocomplete="off" placeholder="' + esc(bw('name')) + '" value="' + esc(br.name) + '">'
         + '<div class="br-logo">' + (br.logo ? '<div class="br-tile logo"><img src="' + esc(br.logo) + '" alt=""><button type="button" class="br-x" data-brx="logo" aria-label="Remove"><svg><use href="#i-x"/></svg></button></div>'
-          : '<button type="button" class="br-add wide" data-bradd="logo"' + (br.busy ? ' disabled' : '') + '><svg><use href="#i-up"/></svg><span>' + esc(bw('addLogo')) + '</span></button>') + '<small>' + esc(bw('logo')) + ' · PNG, JPG, WebP · ' + esc(bw('big')) + '</small></div></section>',
-      colour: '<section class="br-box"><h3>' + esc(bw('col')) + '</h3><div class="br-sws">' + sw + '</div></section>'
-        + '<section class="br-box"><h3>' + esc(bw('card')) + '</h3><div class="br-range"><small>' + esc(bw('clear')) + '</small><input type="range" id="br-glass" min="0" max="100" step="1" value="' + g + '"><small>' + esc(bw('solid')) + '</small></div></section>',
-      titles: '<section class="br-box"><h3>' + esc(bw('font')) + '</h3><div class="br-fonts">' + fonts + '</div></section>',
-      bgs: '<section class="br-box"><h3>' + esc(bw('bgs')) + ' <em>' + br.bgs.length + '/8</em></h3><small class="br-note">' + esc(bw('bgsN')) + '</small><div class="br-bgs">' + tiles + '</div></section>',
-      studio: stuBox,
+          : '<button type="button" class="br-add wide" data-bradd="logo"' + (br.busy ? ' disabled' : '') + '><svg><use href="#i-up"/></svg><span>' + esc(bw('addLogo')) + '</span></button>') + '<small>' + esc(bw('logo')) + ' · PNG, JPG, WebP · ' + esc(bw('big')) + '</small></div>'
+        + '<div class="br-logo">' + pic(su.banner, 'banner', bw('addBanner')) + '<small>' + esc(bw('banner')) + ' · ' + esc(bw('bannerN')) + '</small></div></section>'
+        + '<section class="br-box"><h3>' + esc(bw('col')) + '</h3><div class="br-sws">' + sw + '</div></section>'
+        + '<section class="br-box"><h3>' + esc(bw('card')) + '</h3><div class="br-range"><small>' + esc(bw('clear')) + '</small><input type="range" id="br-glass" min="0" max="100" step="1" value="' + g + '"><small>' + esc(bw('solid')) + '</small></div></section>'
+        + '<section class="br-box"><h3>' + esc(bw('font')) + '</h3><div class="br-fonts">' + fonts + '</div></section>',
+      bgs: '<section class="br-box"><h3>' + esc(bw('bgs')) + ' <em>' + br.bgs.length + '/8</em></h3><small class="br-note">' + esc(bw('bgsN2')) + '</small><div class="br-bgs">' + tiles + '</div></section>',
       site: lookBox + '<label class="br-box br-mine"><span><b>' + esc(bw('mineT')) + '</b><small>' + esc(bw('mineN')) + '</small></span><span class="sw' + (st.self ? ' on' : '') + '"><input type="checkbox" id="br-self"' + (st.self ? ' checked' : '') + '><i></i></span></label>'
     }
-    if (!parts[brSub]) brSub = 'name'
-    var subs = [['name', 'sName'], ['colour', 'sCol'], ['titles', 'sTit'], ['bgs', 'sBgs'], ['studio', 'sStu'], ['site', 'sSite']].map(function (x) { return '<button type="button" data-brsub="' + x[0] + '"' + (brSub === x[0] ? ' class="on"' : '') + '>' + esc(bw(x[1])) + '</button>' }).join('')
-    var stabs = [['acc', 'tAcc'], ['brand', 'tBrand'], ['tr', 'tTr'], ['mail', 'tMail'], ['sto', 'tSto'], ['abt', 'tAbt']].map(function (x) { return x[0] === 'brand' ? '<span class="on" aria-current="page">' + esc(bw(x[1])) + '</span>' : '<a href="/studio/#settings/' + x[0] + '">' + esc(bw(x[1])) + '</a>' }).join('')
+    if (!parts[brSub]) brSub = 'brand'
+    var subs = [['brand', 'sBrand'], ['bgs', 'sBgs'], ['site', 'sSite']].map(function (x) { return '<button type="button" data-brsub="' + x[0] + '"' + (brSub === x[0] ? ' class="on"' : '') + '>' + esc(bw(x[1])) + '</button>' }).join('')
+    var stabs = [['acc', 'tAcc'], ['brand', 'tBrand'], ['tr', 'tTr'], ['mail', 'tMail']].map(function (x) { return x[0] === 'brand' ? '<span class="on" aria-current="page">' + esc(bw(x[1])) + '</span>' : '<a href="/studio/#settings/' + x[0] + '">' + esc(bw(x[1])) + '</a>' }).join('')
     box.innerHTML = '<div class="bset"><div class="bset-top"><h1 class="bset-h">' + esc(bw('set')) + '</h1><div class="bset-save"><button type="button" class="pill sm" id="br-reset">' + esc(bw('resetS')) + '</button><button type="button" class="pill main sm" id="br-save"' + (br.busy ? ' disabled' : '') + '><span>' + esc(bw('save')) + '</span></button></div></div>'
       + '<div class="bset-tw"><nav class="bset-tabs">' + stabs + '</nav></div>'
       + '<div class="bset-body"><div class="bset-ed"><div class="bset-tw sub"><div class="bset-subs">' + subs + '</div></div><div class="bset-scroll">' + parts[brSub]
@@ -2549,7 +2551,7 @@
   function brSave(doneMsg) {
     br.busy = true; br.err = ''; br.msg = ''; paintBrandPage()
     if (user && br.stu) {
-      var row = Object.assign({}, br.stu, { owner: user.id, name: br.name, logo: br.logo || null, updated_at: new Date().toISOString() })
+      var row = Object.assign({}, br.stu, { owner: user.id, name: br.name, logo: br.logo || null, backdrop: br.bgs[0] || null, updated_at: new Date().toISOString() })
       sb.from('roarstudio_studios').upsert(row).then(function (q) { if (!q.error && br) br.stu = row })
     }
     var st = br.style, style = {}
