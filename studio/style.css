@@ -1844,7 +1844,7 @@ html[data-look="rt"]:not([data-theme="light"]) .empty.glass, html[data-look="rt"
 html.rt-in .st-tools { margin-bottom: 14px }
 
 /* Settings is a tab of the bar, where Admin was; the gear and the Admin tab are not shown (Alex, 2 Dec) */
-#rt-tabs [data-admin], .rt-end .rt-set { display: none !important }
+.rt-end .rt-set { display: none !important }
 
 /* Studio stands exactly where the other tabs stand (Alex, 2 Dec: "from tab to tab everything kicks"): the same bar height,
    the same wordmark on a phone, the same top and the same width for the window */

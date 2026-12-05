@@ -211,7 +211,7 @@
     $('signin').hidden = !!user || v === 'v-in' || v === 'v-wait' || v === 'v-get' || dropping // a download page: only the logo, Studio and the language (Alex, 10 Nov)
     $('v-fast').hidden = v !== 'v-in'
     $('tabs').hidden = !u || v === 'v-in' || (v === 'v-wait' && !hope) || v === 'v-pw' || dropping
-    document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab || (tab === 'drive' && b.dataset.go === 'mine')) }); $('tab-set').classList.toggle('on', tab === 'admin' || tab === 'brand')
+    document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab || (tab === 'drive' && b.dataset.go === 'mine')) }); $('tab-set').classList.toggle('on', tab === 'brand')
     tabSee(); tabLens()
   }
   // which tabs this account had last time (Pro's, Admin), kept on the device so the bar is whole from the first frame
@@ -433,7 +433,7 @@
       $('tab-drive').hidden = !nv.d; $('tab-brand').hidden = !nv.b; $('tab-studio').hidden = !nv.s; $('tab-admin').hidden = !nv.a; $('who-pro').hidden = !nv.p
       var h0 = (location.hash || '').slice(1); if (/^(mine|drive|brand|admin)$/.test(h0)) tab = h0
       $('who').hidden = false; $('tabs').hidden = false
-      document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab || (tab === 'drive' && b.dataset.go === 'mine')) }); $('tab-set').classList.toggle('on', tab === 'admin' || tab === 'brand'); tabLens()
+      document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab || (tab === 'drive' && b.dataset.go === 'mine')) }); $('tab-set').classList.toggle('on', tab === 'brand'); tabLens()
     } catch (e) {}
   }
   var gate = false, gated = false
