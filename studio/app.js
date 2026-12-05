@@ -623,8 +623,10 @@
     setTimeout(tabSee, 60)
     var onSet = !!session && !share && route().kind === 'settings'
     // Settings is a tab of the bar (Alex, 2 Dec), lit on Settings and on the pages it leads to (Storage, Admin)
-    var inSet = onSet || (!!session && !share && (route().kind === 'storage' || route().kind === 'admin'))
-    $$('#rt-tabs a[href="./"]').forEach(function (x) { x.classList.toggle('on', !inSet) }); $$('#rt-tabs [data-set]').forEach(function (x) { x.classList.toggle('on', inSet) }); var gb = $('#me-btn'); if (gb) gb.classList.toggle('on', onSet)
+    // Admin is its own tab beside Settings, the admin's alone (Alex, 5 Dec)
+    var inAdm = !!session && !share && route().kind === 'admin'
+    var inSet = onSet || (!!session && !share && route().kind === 'storage')
+    $$('#rt-tabs a[href="./"]').forEach(function (x) { x.classList.toggle('on', !inSet && !inAdm) }); $$('#rt-tabs [data-set]').forEach(function (x) { x.classList.toggle('on', inSet) }); $$('#rt-tabs [data-admin]').forEach(function (x) { x.classList.toggle('on', inAdm) }); var gb = $('#me-btn'); if (gb) gb.classList.toggle('on', onSet)
     var rw = $('#rt-who'); if (rw) rw.hidden = !session || !!share
     var rm = $('#rt-mail'); if (rm && session && !share) rm.textContent = session.user.email || ''   // the account's address in the pill, as on the other tabs
     document.documentElement.classList.toggle('rt-in', !!session && !share)
@@ -3623,13 +3625,13 @@
           '<ul class="set-perks"><li>Transfers up to 50 GB, links for up to 30 days</li><li>MyDrive: your files, folders and Favorites</li><li>MyBrand: your logo, colours and backgrounds</li><li>A page of your own where people send you files</li><li>Studio: versions, notes, approvals and Finals</li></ul>' +
           (pro ? '' : '<div class="row"><a class="btn main" href="../pricing/">See Pro</a></div>')))
       // 6 · admin, about
-      if (admin) html += group('adm', 'Admin', card('Admin', 'Only you see this.', '<div class="row"><a class="btn" href="../#admin">' + ic('gear') + ' Open Admin</a></div>'))
+      // Admin left Settings: it is a tab of the bar beside Settings (Alex, 5 Dec)
       html += group('abt', 'About', card('RoarTransfer', 'By The Mad Lions.', '<div class="row"><a class="btn sm" href="../about/">About</a><a class="btn sm" href="../pricing/">Pricing</a><a class="btn sm" href="../privacy/">Privacy</a><a class="btn sm" href="../terms/">Terms</a><a class="btn sm" href="https://themadlions.com/lab/roarstudio/" target="_blank" rel="noopener">About Studio</a></div>'))
       var keepY = window.scrollY, had = !!$('.set2', view)
       // one short list of doors; each opens its own page (Alex, 2 Dec: "simpler, grouped, nothing spilling")
       var DOOR = { acc: ['people', esc(session.user.email || '')], tr: ['share', 'Your page for files and your brand'], stu: ['wave', 'Your logo, links and invitations'], mail: ['bell', 'What we email you'], look: ['image', 'The background'], sto: ['disk', plan + (usage.bytes ? ' · ' + size(usage.bytes) : '')], adm: ['gear', 'Only you see this'], abt: ['file', 'Pricing, privacy and terms'] }
       DOOR.brand = ['image', 'Logo, colours, backgrounds and the look of the site']; DOOR.tr = ['share', 'Your page for files, links and invitations']
-      var BOXES = [['acc'], ['brand', 'tr', 'mail'], ['look', 'sto'], ['adm', 'abt']]
+      var BOXES = [['acc'], ['brand', 'tr', 'mail'], ['look', 'sto'], ['abt']]
       var page = route().page, cur = groups.filter(function (g) { return g[0] === page })[0]
       // on a computer Settings is two panes, as MyDrive (Alex, 3 Dec: "two windows, the list and the chosen one open on the right"):
       // the list of sections at the left with Sign out at its foot, the chosen section open at the right; Account to start
