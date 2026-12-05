@@ -1403,8 +1403,10 @@ html[data-look="rt"]:not([data-theme="light"]) :is(#view, .card) .glass:not(:is(
 @media (max-width: 600px) { .ds-acts { display: grid; grid-template-columns: 1fr 1fr; padding: 8px; border-radius: 20px } .ds-acts .ds-note { grid-column: 1 / -1 } .ds-acts #ds-save { grid-column: 1 / -1 } .ds-acts .pill.sm { padding: 0 10px } }
 /* RoarDrive's two panes: the same clean edges as every frame (Alex, 4 Dec, the line under them): the glass on a masked
    layer so Safari keeps the corners, an even fine rim, a soft shadow all round */
+@media (min-width: 901px) {
 html .card.wide.is-drive .dv-side, html .card.wide.is-drive .dv-main { position: relative; isolation: isolate; background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 1px solid rgba(255,255,255,.14) !important; box-shadow: 0 24px 60px -10px rgba(0,0,0,.34) !important }
 html .card.wide.is-drive .dv-side::before, html .card.wide.is-drive .dv-main::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--lq-gloss), var(--lq-fill); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000) }
+}
 /* the name column has room for the name (it was cut to four letters) */
 @media (min-width: 901px) { .dv-table:not(.got) .dv-tr { grid-template-columns: minmax(0, 3fr) minmax(0, 1.2fr) 74px 92px 78px 70px 78px; gap: 10px; } }
 
@@ -1485,7 +1487,7 @@ html.dv-pv-on .lm { z-index: 200; }
    files' two frames wear a blurred copy of the background made once by home.js bgBlur (--bgb, laid like the .bg picture:
    cover, centred, fixed to the screen), so nothing is blurred live behind them. It fades in over the glass (has-bgb),
    then the glass under it is switched off (bgb-done); without it the frames keep the glass above */
-@media (min-width: 761px) {
+@media (min-width: 901px) {
   html .card.wide.is-drive .dv-side::after, html .card.wide.is-drive .dv-main::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .6s ease; background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 35%), linear-gradient(rgba(10,11,14,.7), rgba(10,11,14,.7)), var(--bgb, none) center / cover fixed no-repeat }
   html.has-bgb .card.wide.is-drive .dv-side::after, html.has-bgb .card.wide.is-drive .dv-main::after { opacity: 1 }
   html.has-bgb .card.wide.is-drive .dv-side, html.has-bgb .card.wide.is-drive .dv-main { border-color: rgba(255,255,255,.14) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 24px 60px -10px rgba(0,0,0,.34) !important }
@@ -1502,4 +1504,13 @@ html.dv-pv-on .lm { z-index: 200; }
   .dv-main > .dv-body, .dv-side > .dv-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
   .dv-main > .dv-body::-webkit-scrollbar, .dv-side > .dv-nav::-webkit-scrollbar { display: none; }
   .dv-main > .dv-body { padding-top: 4px; -webkit-mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 28px), transparent); }
+}
+/* the phone's list stands straight on the picture: no square blurred box behind it (Alex, 5 Dec) */
+@media (max-width: 900px) { html .card.wide.is-drive .dv-main { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: none !important; border: 0 !important; box-shadow: none !important } }
+/* the painted glass of My files on every other page and on the menu (Alex, 5 Dec: "the same on every page but Send"):
+   the background blurred once (--bgb, home.js bgBlur) laid on the frame at its own place, no live blur */
+@media (min-width: 901px) {
+  html.has-bgb #tabs.tabs, html.has-bgb #v-brand::before, html.has-bgb #v-admin::before { background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 35%), linear-gradient(rgba(10,11,14,.7), rgba(10,11,14,.7)), var(--bgb) center / cover fixed no-repeat !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
+  html.has-bgb #tabs.tabs { border: 1px solid rgba(255,255,255,.14) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 14px 34px -10px rgba(0,0,0,.4) !important }
+  html.has-bgb #v-brand::before, html.has-bgb #v-admin::before { box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), inset 0 1px 0 rgba(255,255,255,.1) }
 }
