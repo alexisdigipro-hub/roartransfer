@@ -61,7 +61,7 @@
     if (b !== 'rt' && !document.getElementById('sora-css')) { var lk = document.createElement('link'); lk.id = 'sora-css'; lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap'; document.head.appendChild(lk) }
     var bu = b === 'none' ? '' : b === 'rt' ? rtStill() : b === 'desk' ? 'bg.webp' : 'bg-' + b + '.webp'
     document.documentElement.style.setProperty('--bgimg', b === 'none' ? 'none' : "url('" + bu.replace(/'/g, '%27') + "')")
-    if (b === 'rt') bgBlur(bu); else document.documentElement.classList.remove('has-bgb')
+    if (b === 'rt') { bgBlur(bu); try { sessionStorage.setItem('rt-bg-seen', '1') } catch (e) {} } else document.documentElement.classList.remove('has-bgb')
   }
   // the painted glass (as RoarTransfer's My files, Alex 5 Dec): the background blurred once on a canvas, kept as --bgb
   function bgBlur(u) {
@@ -72,7 +72,7 @@
         var step = function (from, tw) { var c = document.createElement('canvas'); c.width = tw; c.height = Math.max(1, Math.round(tw * h / w)); var x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(from, 0, 0, c.width, c.height); return c }
         var c = step(step(step(step(src, 240), 72), 32), 20)
         c = step(step(step(step(c, 40), 96), 256), 640)
-        document.documentElement.style.setProperty('--bgb', 'url(' + c.toDataURL('image/jpeg', .8) + ')')
+        var d = c.toDataURL('image/jpeg', .8); document.documentElement.style.setProperty('--bgb', 'url(' + d + ')'); if (window.rtKeepBgb) rtKeepBgb(u, d)
         document.documentElement.classList.add('has-bgb')
       } catch (e) { document.documentElement.classList.remove('has-bgb') }
     }
@@ -80,6 +80,8 @@
     src.src = u
   }
   wearBg()
+  ;(function () { var v = $('#view'); if (!v || !window.MutationObserver) return; var t = 0
+    new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { var k = VIEWK(); if (!k || $('.spin', v) && !$('.set4, .adm-tabs-w', v)) return; var h = v.innerHTML; if (h.length < 400000) try { sessionStorage.setItem(k, h) } catch (e) {} }, 400) }).observe(v, { childList: true, subtree: true, attributes: true }) })()
   // no jump at the start (2 Dec): a sign-in kept on this device shows RoarTransfer's bar and the account pill at once, with
   // the tabs it had last time (rt-nav, kept by both pages); a link's page (?s=) never does
   var hope = false
@@ -91,6 +93,8 @@
   }
   function navRead() { try { return JSON.parse(localStorage.getItem('rt-nav') || '{}') || {} } catch (e) { return {} } }
   function navSet(patch) { try { localStorage.setItem('rt-nav', JSON.stringify(Object.assign(navRead(), patch))) } catch (e) {} }
+  var VIEWK = function () { return /^#(settings|admin)/.test(location.hash) ? 'rt-view:' + location.hash : '' }
+  if (hope && VIEWK()) { try { var snap0 = sessionStorage.getItem(VIEWK()); if (snap0) { $('#view').innerHTML = snap0; document.documentElement.classList.add('rt-in') } } catch (e) {} }
   if (hope) { var tb0 = $('#rt-tabs'), rw0 = $('#rt-who'); if (tb0) tb0.hidden = false; if (rw0) rw0.hidden = false; navWear(navRead()); document.documentElement.classList.add('rt-in') }
   if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', wearTheme)
 
@@ -3538,10 +3542,14 @@
     }).then(function (x) { return x.json().catch(function () { return {} }).then(function (d) { if (!x.ok) throw new Error(d.error || ('Error ' + x.status)); return d }) })
   }
   var setWas = ''
+  // Settings' last answer, kept for the visit: a tab or a return to Settings draws at once, then the answer puts it right
+  var SET_C = null; try { SET_C = JSON.parse(sessionStorage.getItem('rt-setc') || 'null') } catch (e) {}
   function renderSettings() {
     setTop(['Settings'])
     var view = $('#view'); if (!$('.set2', view)) view.innerHTML = '<div class="spin"></div>'
     var soft = function (p) { return Promise.resolve(p).then(function (x) { return x }, function () { return null }) }
+    var shown = false
+    if (SET_C && SET_C.u === session.user.id) { try { draw(SET_C.r); shown = true } catch (e) { shown = false } }
     Promise.all([
       sb.from('roarstudio_studios').select('*').eq('owner', session.user.id).maybeSingle(),
       sb.from('roarstudio_prefs').select('*').eq('user_id', session.user.id).maybeSingle(),
@@ -3552,6 +3560,13 @@
       soft(api('usage')),
       proCheck()
     ]).then(function (r) {
+      // the answer replaces the copy shown at once only when something changed, so nothing is drawn twice
+      var s1 = '', s0 = ''; try { s1 = JSON.stringify(r); s0 = SET_C && SET_C.u === session.user.id ? JSON.stringify(SET_C.r) : '' } catch (e) {}
+      if (shown && s1 && s1 === s0) return
+      SET_C = { u: session.user.id, r: r }; try { sessionStorage.setItem('rt-setc', s1 ? JSON.stringify(SET_C) : '') } catch (e) {}
+      draw(r)
+    })
+    function draw(r) {
       if (route().kind !== 'settings') return
       var st = r[0].data || { owner: session.user.id, name: '', logo: null, banner: null, invite_role: 'commenter', link_comment: true, link_approve: true, link_download: false, hide_versions: false }
       var pf = r[1].data || { user_id: session.user.id, notify_notes: true, notify_approvals: true, notify_versions: true, notify_shared: true, digest: false, upload_naming: false }
@@ -3640,9 +3655,10 @@
         return rows ? '<div class="sd-box glass">' + rows + '</div>' : ''
       }).join('')
       var SHORT = { acc: 'Account', brand: 'My Brand', tr: 'Transfers', mail: 'Emails', look: 'Look', sto: 'Storage', abt: 'About' }
-      var stabs = groups.map(function (g) { return '<button type="button" data-sd="' + g[0] + '"' + (cur && cur[0] === g[0] ? ' class="on"' : '') + '>' + (SHORT[g[0]] || g[1]) + '</button>' }).join('')
+      var stabs = groups.map(function (g) { return g[0] === 'brand' ? '<a href="../#brand" data-sd="brand">' + SHORT.brand + '</a>' : '<button type="button" data-sd="' + g[0] + '"' + (cur && cur[0] === g[0] ? ' class="on"' : '') + '>' + (SHORT[g[0]] || g[1]) + '</button>' }).join('')
       view.innerHTML = '<div class="set4"><h1 class="s4-h">Settings</h1><div class="s4-tw"><div class="lens-group s4-tabs" id="s4-tabs"><span class="lens"></span>' + stabs + '</div></div>' +
         '<div class="s4-body"><div class="set2 one" data-page="' + (cur ? cur[0] : '') + '">' + html + '</div></div></div>'
+      if (had && setWas && setWas !== (page || '') && window.rtSlide) rtSlide($('.s4-body', view))
       var s4t = $('#s4-tabs', view); if (s4t) { lens(s4t); requestAnimationFrame(function () { lens(s4t); var on = $('button.on', s4t); if (on && s4t.scrollWidth > s4t.clientWidth) s4t.scrollLeft = on.offsetLeft - (s4t.clientWidth - on.offsetWidth) / 2 }) }
       var sdo = $('#sd-out', view); if (sdo) sdo.onclick = function () { sb.auth.signOut().then(function () { location.href = '../' }) }
       if (cur) $$('.set2 > .sg', view).forEach(function (g) { if (g.id !== 'sg-' + cur[0]) g.parentNode.removeChild(g) })
@@ -3650,7 +3666,7 @@
       var s4b = $('.s4-body', view); if (s4b) s4b.scrollTop = had && setWas === (page || '') ? keepB : 0
       setWas = page || ''
       var on = function (id, fn) { var el = $(id); if (el) fn(el) }
-      $$('[data-sd]', view).forEach(function (b) { b.onclick = function () { if (b.dataset.sd === 'brand') { location.href = '../#brand'; return } if (b.dataset.sd === 'adm') { location.href = '../#admin'; return } go('#settings/' + b.dataset.sd) } })
+      $$('[data-sd]', view).forEach(function (b) { b.onclick = function () { if (b.dataset.sd === 'brand') return; if (b.dataset.sd === 'adm') { location.href = '../#admin'; return } go('#settings/' + b.dataset.sd) } })
       if ($('[data-setback]')) $('[data-setback]').onclick = function () { if (cur) { go('#settings'); return } if (history.length > 1 && document.referrer !== '' || history.length > 2) history.back(); else location.href = '../' }
       // account
       on('#st-pic', function (b) { b.onclick = changePhoto })
@@ -3699,7 +3715,7 @@
       // storage, admin
       on('#go-sto', function (b) { b.onclick = function () { go('#storage') } })
       on('#go-adm', function (b) { b.onclick = function () { go('#admin') } })
-    })
+    }
   }
 
   // ---- Storage: what each project takes, and what kind of files ----
@@ -3723,7 +3739,7 @@
   // ---- Admin: who uses RoarTransfer Studio and how (Alex, 7 Nov) ----
   function renderAdmin() {
     setTop(['Admin'])
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
+    var view = $('#view'); if (!$('.adm-tabs-w', view)) view.innerHTML = '<div class="spin"></div>'
     api('admin-stats').then(function (d) {
       if (d.error) { view.innerHTML = errorBox(d.error === 'not allowed' ? 'Only RoarTransfer Studio’s admins see this page.' : d.error); return }
       var t = d.totals, days = d.days || [], top = Math.max(1, days.reduce(function (a, x) { return Math.max(a, x.uploads + x.notes) }, 0))
