@@ -3644,4 +3644,12 @@
   setLang(saved || (greek ? 'el' : 'en'))
   if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.querySelectorAll('.ios-tip').forEach(function (x) { x.hidden = false })
   siteHit()
+  // a kept sign-in opens its page at once (Alex, 5 Dec: coming back to Send the frame popped in a moment late): the account kept
+  // on this device is used for the first frame, and the sign-in's own answer follows (signed out, it goes to the sign-in page)
+  if (hope && !user && !getting && !dropping) {
+    try {
+      var ks = JSON.parse(localStorage.getItem('roarme-auth-2') || 'null'), ku = ks && (ks.user || (ks.currentSession && ks.currentSession.user))
+      if (ku && ku.id && view === 'v-wait') { user = ku; $('who-mail').textContent = ku.email || ''; signedIn() }
+    } catch (e) {}
+  }
 })()

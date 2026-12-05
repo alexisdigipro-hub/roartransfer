@@ -21,6 +21,10 @@
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 body { background: radial-gradient(1000px 600px at 50% -10%, #2c3038, transparent 65%), var(--bg); min-height: 100vh; }
 a { color: #fff; }
+.back { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--edge); color: #fff; text-decoration: none; font: 600 13px var(--sans); }
+.back:hover { background: rgba(255,255,255,.14); }
+.back svg { width: 16px; height: 16px; }
+.back [data-l] { display: none; } html[lang=en] .back [data-l=en], html[lang=el] .back [data-l=el] { display: inline; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px clamp(16px, 4vw, 40px); }
 .mark { display: inline-flex; flex-direction: column; gap: 6px; text-decoration: none; }
 .mark b { font-family: Jost, Futura, var(--sans); font-size: 24px; font-weight: 200; letter-spacing: .02em; text-transform: uppercase; color: #fff; line-height: 1; }
@@ -49,16 +53,18 @@ footer a { color: var(--muted); margin: 0 8px; }
 <body>
 <header>
   <a class="mark" href="../"><b>Roar<span>Transfer</span></b><small>By The<strong>Mad</strong>Lions</small></a>
+  <a class="back" href="../" id="go-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-l="en">Back</span><span data-l="el">Πίσω</span></a>
   <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="el">GR</button></div>
 </header>
 <main><article class="doc">
 <div data-l="en">
 <h1>Terms of <b>Service</b></h1>
-<p class="upd">Last updated: 15 November 2026</p>
+<p class="upd">Last updated: 5 December 2026</p>
 <p>These terms are the agreement between you and <strong>The Mad Lions</strong> (Athens, Greece) for using RoarTransfer at roartransfer.com. By sending or downloading files you accept them. Contact: <a href="mailto:lab@themadlions.com">lab@themadlions.com</a>.</p>
 
 <h2>1. What RoarTransfer is</h2>
 <p>RoarTransfer lets you upload files and share them through a link, for a limited time. It is a way to <strong>send</strong> files, not a place to keep them: always keep your own copy.</p>
+<p><strong>Studio</strong> (part of Pro, at roartransfer.com/studio) is the place to upload sound, video and pictures into projects, collect notes, approve versions and deliver final files through links. Project files stay until you delete them. Anyone who has a Studio link can open what it shows, without an account; you choose what a link allows (notes, approval, download), when it ends and whether it has a password, and the people you add to a project see it according to their role. Studio is not a backup either: keep the originals of anything that matters to you.</p>
 
 <h2>2. Limits</h2>
 <ul>
@@ -98,16 +104,17 @@ footer a { color: var(--muted); margin: 0 8px; }
 
 <h2>9. Changes and law</h2>
 <p>If we change these terms, we update the date at the top; continuing to use RoarTransfer means you accept the new version. These terms are governed by Greek law, and the courts of Athens are competent, without affecting the mandatory consumer protections of the country where you live. If you use the RoarTransfer app for iPhone, Apple’s standard licence terms for apps also apply.</p>
-<p>See also the <a href="../privacy/">Privacy Policy</a>. RoarTransfer Studio has <a href="../studio/terms/">its own Terms</a>.</p>
+<p>See also the <a href="../privacy/">Privacy Policy</a>. Studio is part of RoarTransfer and these words cover it too.</p>
 
 </div>
 <div data-l="el">
 <h1>Όροι <b>Χρήσης</b></h1>
-<p class="upd">Τελευταία ενημέρωση: 15 Νοεμβρίου 2026</p>
+<p class="upd">Τελευταία ενημέρωση: 5 Δεκεμβρίου 2026</p>
 <p>Αυτοί οι όροι είναι η συμφωνία ανάμεσα σε σένα και την <strong>The Mad Lions</strong> (Αθήνα) για τη χρήση του RoarTransfer στο roartransfer.com. Στέλνοντας ή κατεβάζοντας αρχεία τους αποδέχεσαι. Επικοινωνία: <a href="mailto:lab@themadlions.com">lab@themadlions.com</a>.</p>
 
 <h2>1. Τι είναι το RoarTransfer</h2>
 <p>Το RoarTransfer σού επιτρέπει να ανεβάζεις αρχεία και να τα μοιράζεσαι μέσω συνδέσμου, για περιορισμένο χρόνο. Είναι τρόπος να <strong>στέλνεις</strong> αρχεία, όχι μέρος για να τα φυλάς: κράτα πάντα δικό σου αντίγραφο.</p>
+<p>Το <strong>Studio</strong> (μέρος του Pro, στο roartransfer.com/studio) είναι ο χώρος όπου ανεβάζεις ήχο, βίντεο και φωτογραφίες σε projects, μαζεύεις σημειώσεις, εγκρίνεις εκδοχές και παραδίδεις τα τελικά αρχεία με links. Τα αρχεία των projects μένουν μέχρι να τα σβήσεις. Όποιος έχει ένα link του Studio ανοίγει ό,τι δείχνει, χωρίς λογαριασμό· εσύ διαλέγεις τι επιτρέπει ένα link (σημειώσεις, έγκριση, λήψη), πότε λήγει και αν έχει κωδικό, και όσοι προσθέτεις σε ένα project το βλέπουν ανάλογα με τον ρόλο τους. Ούτε το Studio είναι backup: κράτα τα πρωτότυπα όσων σε ενδιαφέρουν.</p>
 
 <h2>2. Όρια</h2>
 <ul>
@@ -147,11 +154,15 @@ footer a { color: var(--muted); margin: 0 8px; }
 
 <h2>9. Αλλαγές και δίκαιο</h2>
 <p>Αν αλλάξουμε αυτούς τους όρους, ενημερώνουμε την ημερομηνία πάνω· αν συνεχίσεις να χρησιμοποιείς το RoarTransfer, αποδέχεσαι τη νέα εκδοχή. Οι όροι διέπονται από το ελληνικό δίκαιο και αρμόδια είναι τα δικαστήρια της Αθήνας, χωρίς να θίγονται οι υποχρεωτικές διατάξεις προστασίας καταναλωτή της χώρας όπου ζεις. Αν χρησιμοποιείς την εφαρμογή RoarTransfer για iPhone, ισχύουν επίσης οι τυπικοί όροι άδειας της Apple για εφαρμογές.</p>
-<p>Δες και την <a href="../privacy/">Πολιτική Απορρήτου</a>. Το RoarTransfer Studio έχει <a href="../studio/terms/">δικούς του Όρους</a>.</p>
+<p>Δες και την <a href="../privacy/">Πολιτική Απορρήτου</a>. Το Studio είναι μέρος του RoarTransfer και καλύπτεται κι αυτό από εδώ.</p>
 
 </div>
 </article></main>
 <footer><a href="../">roartransfer.com</a><a href="../privacy/">Privacy Policy</a><a href="../terms/">Terms of Service</a><a href="mailto:lab@themadlions.com">lab@themadlions.com</a><br><br>© 2026 The Mad Lions</footer>
+<script>
+// back to where you came from on the site, else to RoarTransfer (Alex, 5 Dec)
+document.getElementById('go-back').addEventListener('click', function (e) { if ((document.referrer || '').indexOf(location.origin + '/') === 0 && history.length > 1) { e.preventDefault(); history.back() } })
+</script>
 <script>
 (function () {
   function set(l) { document.documentElement.lang = l === 'el' ? 'el' : 'en'; document.querySelectorAll('.lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.lang === document.documentElement.lang) }); try { localStorage.setItem('roartransfer.lang', document.documentElement.lang) } catch (e) {} }

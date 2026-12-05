@@ -60,6 +60,9 @@
     + 'header.top{view-transition-name:rt-head}'
     + 'main>.card:not([hidden]):not(#v-fast),html.rt-in #view{view-transition-name:rt-page}'
     + '.s4-h,.bset-h{view-transition-name:rt-stitle}'
+    + 'body>footer{view-transition-name:rt-foot}'
+    // the footer is the same on every page: it never fades or slides, it simply stands where the page ends (Alex, 5 Dec)
+    + '::view-transition-group(rt-foot),::view-transition-new(rt-foot){animation:none!important}::view-transition-old(rt-foot){display:none}'
     + '.s4-tw,.bset-tw:not(.sub){view-transition-name:rt-stabs}'
     + '.set4 .s4-body,.bset-body{view-transition-name:rt-sbody}'
     + '::view-transition-group(*){animation-duration:.42s;animation-timing-function:cubic-bezier(.22,.8,.24,1)}'
@@ -76,6 +79,65 @@
     + '.rt-in-fwd{animation:rt-in-fwd .4s cubic-bezier(.22,.8,.24,1) both}'
     + '.rt-in-back{animation:rt-in-back .4s cubic-bezier(.22,.8,.24,1) both}'
     + '@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.rt-in-fwd,.rt-in-back{animation:none}}'
+
+  // Privacy and Terms open in a frame over the page you are on, with a way back (Alex, 5 Dec: "it throws you
+  // somewhere else"); the page itself stays the same address, and a link inside the frame changes what it shows
+  css += '.rt-lg{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:clamp(10px,4vw,40px)}'
+    + '.rt-lg-veil{position:absolute;inset:0;background:rgba(6,7,9,.62);animation:rt-lg-f .25s ease both}'
+    + '.rt-lg-box{position:relative;width:min(820px,100%);max-height:calc(100dvh - 2*clamp(10px,4vw,40px));display:flex;flex-direction:column;border-radius:28px;background:linear-gradient(170deg,rgba(40,43,49,.96),rgba(20,22,26,.97));border:1px solid rgba(255,255,255,.12);box-shadow:0 40px 100px rgba(0,0,0,.55);color:#eef0f3;animation:rt-lg-in .34s cubic-bezier(.22,.8,.24,1) both;overflow:hidden}'
+    + '.rt-lg-top{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:14px 14px 0;position:absolute;top:0;right:0;z-index:2}'
+    + '.rt-lg-x{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}'
+    + '.rt-lg-x:hover{background:rgba(255,255,255,.16)}.rt-lg-x svg{width:16px;height:16px}'
+    + '.rt-lg-body{overflow-y:auto;padding:clamp(22px,4vw,44px);padding-top:clamp(26px,4vw,44px);scrollbar-width:thin;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:left}'
+    + '.rt-lg-body h1{font:300 clamp(28px,4vw,40px)/1.1 Jost,Futura,sans-serif;margin:0 50px 6px 0}.rt-lg-body h1 b{font-weight:800}'
+    + '.rt-lg-body h2{font:600 18px/1.3 Jost,Futura,sans-serif;margin:26px 0 8px}.rt-lg-body h3{font-size:15px;margin:18px 0 6px}'
+    + '.rt-lg-body p,.rt-lg-body li{color:rgba(230,234,240,.82)}.rt-lg-body ul{padding-left:20px}.rt-lg-body li{margin:6px 0}'
+    + '.rt-lg-body a{color:#ff8a80}.rt-lg-body .upd{color:rgba(214,220,228,.5);font-size:13px;margin-top:0}'
+    + '.rt-lg-body .box{padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);margin:14px 0}'
+    + '.rt-lg-body img,.rt-lg-body svg{max-width:100%}'
+    + '.rt-lg.out .rt-lg-box{animation:rt-lg-out .2s ease both}.rt-lg.out .rt-lg-veil{animation:rt-lg-f .2s ease reverse both}'
+    + '@keyframes rt-lg-f{from{opacity:0}}@keyframes rt-lg-in{from{opacity:0;transform:translateY(18px) scale(.97)}}@keyframes rt-lg-out{to{opacity:0;transform:translateY(12px) scale(.98)}}'
+    + 'html.rt-lg-on{overflow:hidden}'
+    + '@media (prefers-reduced-motion:reduce){.rt-lg-box,.rt-lg-veil{animation:none!important}}'
+  var LG = /^\/(privacy|terms)\/?$/, lgBox = null, lgWas = null
+  function lgClose() {
+    if (!lgBox) return
+    var b = lgBox; lgBox = null; b.classList.add('out'); de.classList.remove('rt-lg-on')
+    setTimeout(function () { b.remove() }, 200)
+    document.removeEventListener('keydown', lgKey, true)
+    if (lgWas && lgWas.focus) try { lgWas.focus() } catch (e) {}
+  }
+  function lgKey(e) { if (e.key === 'Escape') { e.preventDefault(); lgClose() } }
+  function lgOpen(path) {
+    var el = (de.lang || '').indexOf('el') === 0 ? 'el' : 'en'
+    if (!lgBox) {
+      lgWas = document.activeElement
+      lgBox = document.createElement('div'); lgBox.className = 'rt-lg'; lgBox.setAttribute('role', 'dialog'); lgBox.setAttribute('aria-modal', 'true')
+      lgBox.innerHTML = '<i class="rt-lg-veil"></i><div class="rt-lg-box"><div class="rt-lg-top"><button type="button" class="rt-lg-x" aria-label="' + (el === 'el' ? 'Κλείσιμο' : 'Close') + '"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><div class="rt-lg-body"><p style="opacity:.5">…</p></div></div>'
+      document.body.appendChild(lgBox); de.classList.add('rt-lg-on')
+      lgBox.querySelector('.rt-lg-veil').onclick = lgClose; lgBox.querySelector('.rt-lg-x').onclick = lgClose
+      document.addEventListener('keydown', lgKey, true)
+      lgBox.querySelector('.rt-lg-x').focus()
+    }
+    var body = lgBox.querySelector('.rt-lg-body')
+    fetch(path, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw 0; return r.text() }).then(function (t) {
+      var d = new DOMParser().parseFromString(t, 'text/html')
+      var part = d.querySelector('.doc [data-l="' + el + '"]') || d.querySelector('.doc') || d.querySelector('main')
+      if (!part || !lgBox) throw 0
+      part.querySelectorAll('script, style, link, iframe').forEach(function (x) { x.remove() })
+      body.innerHTML = part.innerHTML; body.scrollTop = 0
+      // links inside the page work from here: absolute, so '../privacy/' means the same as on its own page
+      body.querySelectorAll('a[href]').forEach(function (a) { try { a.setAttribute('href', new URL(a.getAttribute('href'), location.origin + path).href) } catch (e) {} })
+    }).catch(function () { location.href = path })
+  }
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank') return
+    var u; try { u = new URL(a.href, location.href) } catch (x) { return }
+    if (u.origin !== location.origin || !LG.test(u.pathname) || u.hash) return
+    e.preventDefault(); e.stopPropagation()
+    lgOpen(u.pathname.replace(/\/?$/, '/'))
+  }, true)
   var st = document.createElement('style'); st.id = 'rt-nav-css'; st.textContent = css
   ;(document.head || de).appendChild(st)
 })()
