@@ -896,7 +896,9 @@
     tab = 'send'; sendView = busy ? 'v-up' : 'v-pick'
     wantDrive = h === 'drive' || h === 'mine'
     wantBrand = h === 'brand'
-    go(h === 'mine' || h === 'drive' ? 'mine' : 'send')
+    var nv0 = {}; try { nv0 = JSON.parse(localStorage.getItem('rt-nav') || '{}') || {} } catch (e) {}
+    var adm0 = false; try { adm0 = localStorage.getItem('rt-admin') === '1' } catch (e) {}
+    go(h === 'mine' || h === 'drive' ? 'mine' : h === 'brand' && nv0.b ? 'brand' : h === 'admin' && adm0 ? 'admin' : 'send')
     if (wantDrive && driveOk()) { wantDrive = false; go('drive') }
     loadPro()
     loadMails()
@@ -934,7 +936,7 @@
   }
   // a tab of Admin asked for from Studio's Admin page (the same row of tabs there, Alex 5 Dec)
   function admPick() { var f = ''; try { f = sessionStorage.getItem('rt-adm-f') || ''; sessionStorage.setItem('rt-adm-f', '') } catch (e) {} if (!f) return; setTimeout(function () { var b = $('adm-tab').querySelector('[data-f="' + f + '"]'); if (b) b.click() }, 0) }
-  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go) })
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (!b) return; var t = b.dataset.go; if (t !== tab && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) { try { document.startViewTransition(function () { go(t) }); return } catch (x) {} } go(t) })
   // a slide left or right on the page goes to the next or the previous tab of the bar (Alex, 2 Dec); past MyBrand it opens
   // Studio (its own page). Decided after 10 px, sideways only; fields, players, sideways scrollers and open windows are left alone.
   ;(function () {
@@ -2439,11 +2441,12 @@
     // kept for the next visit, so the page opens in this look and picture at once instead of changing a moment later (Alex, 2 Dec: "something loads and loads again")
     if (proMe && proKnown) try { if (on) localStorage.setItem('rt-own', JSON.stringify({ style: b.style, logo: b.logo || '', bgs: b.bgs || [] })); else localStorage.removeItem('rt-own') } catch (e) {}
   }
-  function brandOk() { return isProNow() }
-  function brFrom() {
-    var b = (proMe && proMe.brand) || {}
+  function brandOk() { if (isProNow()) return true; if (proKnown) return false; try { return !!JSON.parse(localStorage.getItem('rt-nav') || '{}').b } catch (e) { return false } }
+  function brFrom(kept) {
+    var b = kept || (proMe && proMe.brand) || {}
+    try { if (!kept && proMe && proMe.brand) localStorage.setItem('rt-brandc', JSON.stringify(proMe.brand)) } catch (e) {}
     var st = b.style || {}
-    br = { name: b.name || '', logo: b.logo || '', bgs: (b.bgs || []).slice(), style: { accent: st.accent || '', glass: st.glass != null ? st.glass : null, font: st.font || '', self: !!st.self }, busy: false, msg: '', err: '', stu: null }
+    br = { name: b.name || '', logo: b.logo || '', bgs: (b.bgs || []).slice(), style: { accent: st.accent || '', glass: st.glass != null ? st.glass : null, font: st.font || '', self: !!st.self }, busy: false, msg: '', err: '', stu: null, kept: !!kept }
     // My Brand is one place for RoarTransfer and Studio (Alex, 3 Dec): the studio's banner and page background come in too
     if (user) sb.from('roarstudio_studios').select('*').eq('owner', user.id).maybeSingle().then(function (r) { if (!br) return; br.stu = r.data || { owner: user.id }; if (br.stu.backdrop && br.bgs.indexOf(br.stu.backdrop) < 0 && br.bgs.length < 8) br.bgs.push(br.stu.backdrop); if (!br.name && br.stu.name) br.name = br.stu.name; if (!br.logo && br.stu.logo) br.logo = br.stu.logo; paintBrandPage() })
   }
@@ -2471,7 +2474,8 @@
     if (tab !== 'brand') return
     var box = $('v-brand')
     if (!ok) { box.innerHTML = '<p class="empty">' + esc(bw('proOnly')) + '</p>'; return }
-    if (!br) { if (!proMe) { box.innerHTML = '<span class="wait" aria-label="Loading"></span>'; return } brFrom() }
+    if (br && br.kept && proMe && !br.touched) br = null
+    if (!br) { var kb = null; try { kb = JSON.parse(localStorage.getItem('rt-brandc') || 'null') } catch (e) {} if (!proMe && !kb) { box.innerHTML = '<span class="wait" aria-label="Loading"></span>'; return } brFrom(proMe ? null : kb) }
     var st = br.style, cur = (st.accent || '#d40000').toLowerCase()
     var sw = BR_COLS.map(function (c) { return '<button type="button" class="br-sw' + (c === cur ? ' on' : '') + '" data-col="' + c + '" style="--c:' + c + '" aria-label="' + c + '"></button>' }).join('')
       + '<label class="br-sw any' + (BR_COLS.indexOf(cur) < 0 ? ' on' : '') + '" title="' + esc(bw('own')) + '" style="--c:' + cur + '"><input type="color" id="br-any" value="' + esc(cur) + '"></label>'
@@ -2514,6 +2518,7 @@
   }
   // only the preview changes while a slider or the name moves (the page is not drawn again under the finger)
   function brPv() { var a = document.querySelector('#v-brand .br-pv'); if (a) a.innerHTML = '<span class="br-pvk">' + esc(bw('pv')) + '</span>' + brPreview() }
+  ;['input', 'click', 'change'].forEach(function (k) { $('v-brand').addEventListener(k, function (e) { if (br && e.target.closest && e.target.closest('.bset-body, .bset-save')) br.touched = true }, true) })
   $('v-brand').addEventListener('input', function (e) {
     if (!br) return
     if (e.target.id === 'br-name') { br.name = e.target.value; br.msg = ''; brPv() }
@@ -2527,7 +2532,7 @@
   })
   $('v-brand').addEventListener('click', function (e) {
     if (!br) return
-    var sb = e.target.closest('[data-brsub]'); if (sb) { brSub = sb.dataset.brsub; paintBrandPage(); var sc = document.querySelector('#v-brand .bset-scroll'); if (sc) sc.scrollTop = 0; return }
+    var sb = e.target.closest('[data-brsub]'); if (sb) { if (sb.dataset.brsub === brSub) return; brSub = sb.dataset.brsub; paintBrandPage(); var sc = document.querySelector('#v-brand .bset-scroll'); if (sc) { sc.scrollTop = 0; if (window.rtSlide) rtSlide(sc) } return }
     var c = e.target.closest('[data-col]'); if (c) { br.style.accent = c.dataset.col === '#d40000' ? '' : c.dataset.col; br.msg = ''; paintBrandPage(); return }
     var f = e.target.closest('[data-font]'); if (f) { br.style.font = f.dataset.font === 'jost' ? '' : f.dataset.font; br.msg = ''; paintBrandPage(); return }
     var a = e.target.closest('[data-bradd]'); if (a) { br.slot = a.dataset.bradd; $('br-file').click(); return }
@@ -2615,7 +2620,7 @@
         var step = function (from, tw) { var c = document.createElement('canvas'); c.width = tw; c.height = Math.max(1, Math.round(tw * h / w)); var x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(from, 0, 0, c.width, c.height); return c }
         var c = step(step(step(step(src, 240), 72), 32), 20)
         c = step(step(step(step(c, 40), 96), 256), 640)
-        var url = c.toDataURL('image/jpeg', .8)
+        var url = c.toDataURL('image/jpeg', .8); if (window.rtKeepBgb) rtKeepBgb(u, url)
         document.documentElement.style.setProperty('--bgb', 'url(' + url + ')')
         var de = document.documentElement
         if (!de.classList.contains('has-bgb')) requestAnimationFrame(function () { de.classList.add('has-bgb'); setTimeout(function () { de.classList.add('bgb-done') }, 700) })
@@ -2878,6 +2883,8 @@
 
   // this page's own visit, counted once per load (not for the admins' browsers)
   function siteHit() {
+    // a page made ready ahead (prerender) is counted only once it is really opened
+    if (document.prerendering) { document.addEventListener('prerenderingchange', siteHit, { once: true }); return }
     try {
       if (localStorage.getItem('rt-admin')) return
       var v = sessionStorage.getItem('rt-vid')

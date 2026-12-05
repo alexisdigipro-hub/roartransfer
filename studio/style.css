@@ -2297,3 +2297,7 @@ html:root[data-look="rt"]:not([data-theme="light"]) .set4 .scard.glass.glass::be
   #view > .adm-sbody::-webkit-scrollbar { display: none }
 }
 @media (max-width: 900px) { .adm-tabs-w { justify-content: flex-start } }
+/* My Brand in Settings' row is a link to its page (made ready ahead, so it opens at once), dressed as the other tabs */
+.s4-tabs.lens-group a { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 999px; font-weight: 600; font-size: 13.5px; color: var(--muted); text-decoration: none; white-space: nowrap }
+.s4-tabs.lens-group a:hover { color: var(--text) }
+@media (max-width: 900px) { .s4-tabs.lens-group a { padding: 0 12px; font-size: 13px } }
