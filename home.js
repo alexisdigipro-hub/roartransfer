@@ -917,6 +917,8 @@
       $('op-pc-row').hidden = !isAdmin
       try { $('op-pc').checked = isAdmin && localStorage.getItem('rt-pcloud') === '1' } catch (e) {}
       if (isAdmin && h === 'admin' && tab !== 'admin') go('admin')
+      // Admin opened on last time's word before this answer: now that it is sure, its numbers and lists load (Alex, 5 Dec: "Backgrounds shows nothing")
+      else if (isAdmin && tab === 'admin') { loadAdmin(); paintAdmBg(); if (web.tab === 'web') loadWeb(); if (web.tab === 'design') paintDesign() }
       if (wantDrive && tab === 'mine' && driveOk()) { wantDrive = false; go('drive') }
     })
   }
