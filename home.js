@@ -2380,6 +2380,7 @@
   // RoarTransfer wears it too. A live preview of a link's page stands beside it. Saved through roartransfer-pro 'brand'
   // (brand_style, supabase/transfer-brand-style.sql); roar-transfer-get gives it to every page their links open. ----
   var BR_COLS = ['#d40000', '#ff5a1f', '#f5a300', '#2fbf71', '#0fb5a5', '#1e8bff', '#4f5bff', '#9b4dff', '#ff3d8b', '#e8e8e8']
+  var brSub = 'name' // the part of My Brand open (Alex, 5 Dec: version A, inside Settings)
   var br = null // the page's working copy: { name, logo, bgs, style: { accent, glass, font, self }, busy, msg, err, slot }
   var BRW = {
     en: { title: 'Your <b>brand</b>.', sub: 'How your company looks on every page people open from your links, and on your own RoarTransfer if you like.',
@@ -2389,6 +2390,7 @@
       pvDl: 'Download all', pvExp: 'Expires in 7 days', big: 'Up to 10 MB a picture.', proOnly: 'Brand is part of Pro.',
       back: 'Settings', stu: 'Studio', stuN: 'The same name and logo head your Studio links, playlists and Finals.', banner: 'Wide banner', addBanner: 'Add banner',
       bd: 'Background of your Studio pages', addBd: 'Add background', look: 'Look of the site', lookN: 'The picture behind your Studio pages, on this device.',
+      sName: 'Name & logo', sCol: 'Colour & glass', sTit: 'Titles', sBgs: 'Backgrounds', sStu: 'Studio', sSite: 'Site look', set: 'Settings', tAcc: 'Account', tBrand: 'My Brand', tTr: 'Transfers', tMail: 'Emails', tSto: 'Storage', tAbt: 'About', resetS: 'Reset',
       resetAll: 'Reset my brand', resetQ: 'Put your whole brand back as it started? Colour, glass, titles, logo, backgrounds, banner and the look of the site go back to RoarTransfer\'s own. Your company name stays.', resetDone: 'Your brand is back to RoarTransfer\'s own.' },
     el: { title: 'Το <b>brand</b> σου.', sub: 'Πώς φαίνεται η εταιρεία σου σε κάθε σελίδα που ανοίγουν από τα link σου, και στο δικό σου RoarTransfer αν θες.',
       who: 'Εταιρεία', name: 'Όνομα εταιρείας', logo: 'Λογότυπο', addLogo: 'Βάλε λογότυπο', col: 'Χρώμα', own: 'Δικό σου χρώμα', card: 'Γυαλί', clear: 'Διάφανο', solid: 'Συμπαγές',
@@ -2397,6 +2399,7 @@
       pvDl: 'Λήψη όλων', pvExp: 'Λήγει σε 7 μέρες', big: 'Μέχρι 10 MB η εικόνα.', proOnly: 'Το brand είναι μέρος του Pro.',
       back: 'Ρυθμίσεις', stu: 'Studio', stuN: 'Το ίδιο όνομα και λογότυπο μπαίνουν πάνω στα link, τα playlist και τα Finals του Studio.', banner: 'Φαρδύ banner', addBanner: 'Βάλε banner',
       bd: 'Φόντο των σελίδων του Studio', addBd: 'Βάλε φόντο', look: 'Εμφάνιση του site', lookN: 'Η εικόνα πίσω από τις σελίδες του Studio σου, σε αυτή τη συσκευή.',
+      sName: 'Όνομα & λογότυπο', sCol: 'Χρώμα & γυαλί', sTit: 'Τίτλοι', sBgs: 'Φόντα', sStu: 'Studio', sSite: 'Εμφάνιση', set: 'Ρυθμίσεις', tAcc: 'Λογαριασμός', tBrand: 'My Brand', tTr: 'Μεταφορές', tMail: 'Emails', tSto: 'Χώρος', tAbt: 'Σχετικά', resetS: 'Επαναφορά',
       resetAll: 'Επαναφορά brand', resetQ: 'Να γυρίσει όλο το brand σου όπως ήταν στην αρχή; Χρώμα, γυαλί, τίτλοι, λογότυπο, φόντα, banner και η εμφάνιση του site γυρνούν στα αρχικά του RoarTransfer. Το όνομα της εταιρείας μένει.', resetDone: 'Το brand σου γύρισε στα αρχικά του RoarTransfer.' }
   }
   function bw(k) { return (BRW[lang] || BRW.en)[k] }
@@ -2483,25 +2486,28 @@
       + '<div class="br-two"><div><small>' + esc(bw('banner')) + '</small>' + pic(su.banner, 'banner', bw('addBanner')) + '</div><div><small>' + esc(bw('bd')) + '</small>' + pic(su.backdrop, 'backdrop', bw('addBd')) + '</div></div></section>'
     var lookBox = '<section class="br-box"><h3>' + esc(bw('look')) + '</h3><small class="br-note">' + esc(bw('lookN')) + '</small><div class="br-looks">'
       + SITE_BGS.map(function (b) { return '<button type="button" class="br-look' + (sbg === b[0] ? ' on' : '') + '" data-sbg="' + b[0] + '"' + (b[2] ? ' style="background-image:url(\'' + b[2] + '\')"' : '') + '><span>' + b[1] + '</span></button>' }).join('') + '</div></section>'
-    box.innerHTML = '<a class="br-back" href="/studio/#settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>' + esc(bw('back')) + '</a>'
-      + '<h1 class="br-h1">' + bw('title') + '</h1><p class="sub br-sub">' + esc(bw('sub')) + '</p>'
-      + '<div class="br">'
-      + '<div class="br-set">'
-      + '<section class="br-box"><h3>' + esc(bw('who')) + '</h3>'
-      + '<input class="in" id="br-name" maxlength="80" autocomplete="off" placeholder="' + esc(bw('name')) + '" value="' + esc(br.name) + '">'
-      + '<div class="br-logo">' + (br.logo ? '<div class="br-tile logo"><img src="' + esc(br.logo) + '" alt=""><button type="button" class="br-x" data-brx="logo" aria-label="Remove"><svg><use href="#i-x"/></svg></button></div>'
-        : '<button type="button" class="br-add wide" data-bradd="logo"' + (br.busy ? ' disabled' : '') + '><svg><use href="#i-up"/></svg><span>' + esc(bw('addLogo')) + '</span></button>') + '<small>' + esc(bw('logo')) + ' · PNG, JPG, WebP · ' + esc(bw('big')) + '</small></div></section>'
-      + '<section class="br-box"><h3>' + esc(bw('col')) + '</h3><div class="br-sws">' + sw + '</div></section>'
-      + '<section class="br-box"><h3>' + esc(bw('card')) + '</h3><div class="br-range"><small>' + esc(bw('clear')) + '</small><input type="range" id="br-glass" min="0" max="100" step="1" value="' + g + '"><small>' + esc(bw('solid')) + '</small></div></section>'
-      + '<section class="br-box"><h3>' + esc(bw('font')) + '</h3><div class="br-fonts">' + fonts + '</div></section>'
-      + '<section class="br-box"><h3>' + esc(bw('bgs')) + ' <em>' + br.bgs.length + '/8</em></h3><small class="br-note">' + esc(bw('bgsN')) + '</small><div class="br-bgs">' + tiles + '</div></section>'
-      + stuBox + lookBox
-      + '<label class="br-box br-mine"><span><b>' + esc(bw('mineT')) + '</b><small>' + esc(bw('mineN')) + '</small></span><span class="sw' + (st.self ? ' on' : '') + '"><input type="checkbox" id="br-self"' + (st.self ? ' checked' : '') + '><i></i></span></label>'
-      + '<div class="br-acts"><button type="button" class="pill sm" id="br-reset">' + esc(bw('resetAll')) + '</button><button type="button" class="pill main" id="br-save"' + (br.busy ? ' disabled' : '') + '><span>' + esc(bw('save')) + '</span></button></div>'
-      + (br.err ? '<p class="err">' + esc(br.err) + '</p>' : '') + (br.msg ? '<p class="note ok">' + esc(br.msg) + '</p>' : '')
-      + '</div>'
-      + '<aside class="br-pv"><span class="br-pvk">' + esc(bw('pv')) + '</span>' + brPreview() + '</aside>'
-      + '</div>'
+    // My Brand is a tab of Settings (Alex, 5 Dec): Settings' own frame, title and row of tabs, then version A of the sample:
+    // the parts as tabs at the left with the chosen one under them, the preview of a link at the right, Save and Reset on top
+    var parts = {
+      name: '<section class="br-box"><h3>' + esc(bw('who')) + '</h3>'
+        + '<input class="in" id="br-name" maxlength="80" autocomplete="off" placeholder="' + esc(bw('name')) + '" value="' + esc(br.name) + '">'
+        + '<div class="br-logo">' + (br.logo ? '<div class="br-tile logo"><img src="' + esc(br.logo) + '" alt=""><button type="button" class="br-x" data-brx="logo" aria-label="Remove"><svg><use href="#i-x"/></svg></button></div>'
+          : '<button type="button" class="br-add wide" data-bradd="logo"' + (br.busy ? ' disabled' : '') + '><svg><use href="#i-up"/></svg><span>' + esc(bw('addLogo')) + '</span></button>') + '<small>' + esc(bw('logo')) + ' · PNG, JPG, WebP · ' + esc(bw('big')) + '</small></div></section>',
+      colour: '<section class="br-box"><h3>' + esc(bw('col')) + '</h3><div class="br-sws">' + sw + '</div></section>'
+        + '<section class="br-box"><h3>' + esc(bw('card')) + '</h3><div class="br-range"><small>' + esc(bw('clear')) + '</small><input type="range" id="br-glass" min="0" max="100" step="1" value="' + g + '"><small>' + esc(bw('solid')) + '</small></div></section>',
+      titles: '<section class="br-box"><h3>' + esc(bw('font')) + '</h3><div class="br-fonts">' + fonts + '</div></section>',
+      bgs: '<section class="br-box"><h3>' + esc(bw('bgs')) + ' <em>' + br.bgs.length + '/8</em></h3><small class="br-note">' + esc(bw('bgsN')) + '</small><div class="br-bgs">' + tiles + '</div></section>',
+      studio: stuBox,
+      site: lookBox + '<label class="br-box br-mine"><span><b>' + esc(bw('mineT')) + '</b><small>' + esc(bw('mineN')) + '</small></span><span class="sw' + (st.self ? ' on' : '') + '"><input type="checkbox" id="br-self"' + (st.self ? ' checked' : '') + '><i></i></span></label>'
+    }
+    if (!parts[brSub]) brSub = 'name'
+    var subs = [['name', 'sName'], ['colour', 'sCol'], ['titles', 'sTit'], ['bgs', 'sBgs'], ['studio', 'sStu'], ['site', 'sSite']].map(function (x) { return '<button type="button" data-brsub="' + x[0] + '"' + (brSub === x[0] ? ' class="on"' : '') + '>' + esc(bw(x[1])) + '</button>' }).join('')
+    var stabs = [['acc', 'tAcc'], ['brand', 'tBrand'], ['tr', 'tTr'], ['mail', 'tMail'], ['sto', 'tSto'], ['abt', 'tAbt']].map(function (x) { return x[0] === 'brand' ? '<span class="on" aria-current="page">' + esc(bw(x[1])) + '</span>' : '<a href="/studio/#settings/' + x[0] + '">' + esc(bw(x[1])) + '</a>' }).join('')
+    box.innerHTML = '<div class="bset"><div class="bset-top"><h1 class="bset-h">' + esc(bw('set')) + '</h1><div class="bset-save"><button type="button" class="pill sm" id="br-reset">' + esc(bw('resetS')) + '</button><button type="button" class="pill main sm" id="br-save"' + (br.busy ? ' disabled' : '') + '><span>' + esc(bw('save')) + '</span></button></div></div>'
+      + '<div class="bset-tw"><nav class="bset-tabs">' + stabs + '</nav></div>'
+      + '<div class="bset-body"><div class="bset-ed"><div class="bset-tw sub"><div class="bset-subs">' + subs + '</div></div><div class="bset-scroll">' + parts[brSub]
+      + (br.err ? '<p class="err">' + esc(br.err) + '</p>' : '') + (br.msg ? '<p class="note ok">' + esc(br.msg) + '</p>' : '') + '</div></div>'
+      + '<aside class="br-pv"><span class="br-pvk">' + esc(bw('pv')) + '</span>' + brPreview() + '</aside></div></div>'
     if (keepName) { var f = $('br-name'); f.focus(); f.setSelectionRange(f.value.length, f.value.length) }
   }
   // only the preview changes while a slider or the name moves (the page is not drawn again under the finger)
@@ -2519,6 +2525,7 @@
   })
   $('v-brand').addEventListener('click', function (e) {
     if (!br) return
+    var sb = e.target.closest('[data-brsub]'); if (sb) { brSub = sb.dataset.brsub; paintBrandPage(); var sc = document.querySelector('#v-brand .bset-scroll'); if (sc) sc.scrollTop = 0; return }
     var c = e.target.closest('[data-col]'); if (c) { br.style.accent = c.dataset.col === '#d40000' ? '' : c.dataset.col; br.msg = ''; paintBrandPage(); return }
     var f = e.target.closest('[data-font]'); if (f) { br.style.font = f.dataset.font === 'jost' ? '' : f.dataset.font; br.msg = ''; paintBrandPage(); return }
     var a = e.target.closest('[data-bradd]'); if (a) { br.slot = a.dataset.bradd; $('br-file').click(); return }

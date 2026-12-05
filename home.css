@@ -1534,3 +1534,61 @@ html.dv-pv-on .lm { z-index: 200; }
   #v-admin > .pane::-webkit-scrollbar { display: none }
   #v-admin > :not(.pane) { flex: none }
 }
+/* My Brand inside Settings (Alex, 5 Dec): Settings' own frame, title and row of tabs (as studio/style.css .set4), then
+   version A: the parts as tabs at the left, the chosen one under them, the preview at the right; on a computer it stands still */
+#v-brand.card.wide { width: min(1180px, 100%); }
+.bset { display: flex; flex-direction: column; gap: 16px; min-height: 0; text-align: left; }
+.bset-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.bset-h { grid-column: 2; font: 600 30px/1.1 var(--disp, 'Jost', sans-serif); margin: 0; text-align: center; letter-spacing: 0; }
+.bset-save { grid-column: 3; justify-self: end; display: flex; gap: 8px; }
+.bset-tw { display: flex; justify-content: center; min-width: 0; }
+.bset-tabs, .bset-subs { display: flex; gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+.bset-tabs::-webkit-scrollbar, .bset-subs::-webkit-scrollbar { display: none; }
+.bset-tabs a, .bset-tabs span, .bset-subs button { flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: none; font: 600 13.5px var(--sans); color: var(--muted); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .2s, color .2s; }
+.bset-tabs a:hover, .bset-subs button:hover { color: var(--text); }
+.bset-tabs span.on, .bset-subs button.on { background: rgba(255,255,255,.15); color: var(--text); }
+.bset-subs button { height: 32px; padding: 0 13px; font-size: 13px; }
+.bset-tw.sub { justify-content: flex-start; }
+.bset-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; min-height: 0; }
+.bset-ed { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.bset-scroll { display: grid; gap: 12px; align-content: start; min-height: 0; }
+#v-brand .br-box { border-radius: 20px; }
+#v-brand .br-pv { position: static; min-height: 0; }
+@media (min-width: 901px) {
+  #v-brand.card.wide:not([hidden]) { height: max(460px, calc(100dvh - 300px)); margin-top: 7px; display: flex !important; flex-direction: column; overflow: hidden; }
+  #v-brand > .bset { flex: 1 1 auto; }
+  .bset-body { flex: 1 1 auto; }
+  .bset-scroll { flex: 1 1 auto; overflow-y: auto; scrollbar-width: none; padding: 2px 2px 10px; -webkit-mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 22px), transparent); }
+  .bset-scroll::-webkit-scrollbar { display: none; }
+  #v-brand .br-pv { display: flex; flex-direction: column; overflow: hidden; }
+  #v-brand .br-pv > :not(.br-pvk) { flex: 1 1 auto; min-height: 0; }
+}
+@media (max-width: 900px) {
+  .bset-top { grid-template-columns: minmax(0, 1fr) auto; }
+  .bset-h { grid-column: 1; text-align: left; font-size: 26px; }
+  .bset-save { grid-column: 2; }
+  .bset-tw { justify-content: flex-start; }
+  .bset-body { grid-template-columns: minmax(0, 1fr); }
+  #v-brand .br-pv { order: -1; }
+}
+/* the same places as Studio's Settings, so going from tab to tab nothing moves (measured against studio/#settings) */
+#v-brand.card.wide { padding: 27px 28px 28px; }
+.bset-top { position: relative; display: block; }
+.bset-top .bset-h { text-align: center; }
+.bset-save { position: absolute; right: 0; top: 50%; translate: 0 -50%; }
+.bset-tabs, .bset-subs { background: rgba(255,255,255,.07); }
+.bset-tabs span.on, .bset-subs button.on { background: linear-gradient(145deg, rgba(64,68,76,.95), rgba(36,39,45,.95)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+@media (max-width: 900px) {
+  .bset-top { display: contents; }
+  .bset-top .bset-h { font-size: 26px; text-align: center; }
+  .bset-save { position: static; translate: none; order: 10; justify-content: center; }
+  #v-brand .br-pv { overflow: hidden; }
+  #v-brand .br-pv > :not(.br-pvk) { zoom: .72; }
+}
+.bset-tabs { gap: 0; }
+@media (max-width: 900px) {
+  #v-brand .br-pv > :not(.br-pvk) { zoom: 1; }
+  #v-brand .brp { aspect-ratio: auto; padding: 16px; }
+  #v-brand .brp-card { zoom: .74; }
+  #v-brand .br-pvk { display: none; }
+}
