@@ -59,7 +59,25 @@
     var b = store.get('rs-bg') || 'rt'
     if (b === 'rt') document.documentElement.setAttribute('data-look', 'rt'); else document.documentElement.removeAttribute('data-look')
     if (b !== 'rt' && !document.getElementById('sora-css')) { var lk = document.createElement('link'); lk.id = 'sora-css'; lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap'; document.head.appendChild(lk) }
-    document.documentElement.style.setProperty('--bgimg', b === 'none' ? 'none' : "url('" + (b === 'rt' ? rtStill().replace(/'/g, '%27') : b === 'desk' ? 'bg.webp' : 'bg-' + b + '.webp') + "')")
+    var bu = b === 'none' ? '' : b === 'rt' ? rtStill() : b === 'desk' ? 'bg.webp' : 'bg-' + b + '.webp'
+    document.documentElement.style.setProperty('--bgimg', b === 'none' ? 'none' : "url('" + bu.replace(/'/g, '%27') + "')")
+    if (b === 'rt') bgBlur(bu); else document.documentElement.classList.remove('has-bgb')
+  }
+  // the painted glass (as RoarTransfer's My files, Alex 5 Dec): the background blurred once on a canvas, kept as --bgb
+  function bgBlur(u) {
+    var src = new Image(); src.decoding = 'async'; if (/^https?:/.test(u)) src.crossOrigin = 'anonymous'
+    src.onload = function () {
+      try {
+        var w = src.naturalWidth, h = src.naturalHeight; if (!w || !h) return
+        var step = function (from, tw) { var c = document.createElement('canvas'); c.width = tw; c.height = Math.max(1, Math.round(tw * h / w)); var x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(from, 0, 0, c.width, c.height); return c }
+        var c = step(step(step(step(src, 240), 72), 32), 20)
+        c = step(step(step(step(c, 40), 96), 256), 640)
+        document.documentElement.style.setProperty('--bgb', 'url(' + c.toDataURL('image/jpeg', .8) + ')')
+        document.documentElement.classList.add('has-bgb')
+      } catch (e) { document.documentElement.classList.remove('has-bgb') }
+    }
+    src.onerror = function () { document.documentElement.classList.remove('has-bgb') }
+    src.src = u
   }
   wearBg()
   // no jump at the start (2 Dec): a sign-in kept on this device shows RoarTransfer's bar and the account pill at once, with
