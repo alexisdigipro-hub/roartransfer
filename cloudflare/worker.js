@@ -47,7 +47,21 @@ export default {
       return guard(new Response(r.body, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600', 'Content-Security-Policy': "default-src 'none'" } }))
     }
     const m = url.pathname.match(/^\/([A-Za-z0-9]{6,32})\/?$/)
-    const page = await fetch(req)
+    // pages always fresh from GitHub Pages (Alex, 6 Dec: links showed a change many minutes late): its CDN keeps every
+    // address 10 minutes, and each link is an address of its own, so a page is asked for under a passing extra key that
+    // GitHub ignores; files (anything with an extension) keep the CDN's copy. A redirect never shows the key.
+    const doc = !/\.[A-Za-z0-9]{1,6}$/.test(url.pathname)
+    let page
+    if (doc) {
+      const ou = new URL(req.url); ou.searchParams.set('__rtv', String(Math.floor(Date.now() / 5000)))
+      page = await fetch(ou.toString(), { method: req.method, headers: req.headers, redirect: 'manual' })
+      const loc = page.headers.get('location')
+      if (loc && /__rtv=/.test(loc)) {
+        const lu = new URL(loc, url); lu.searchParams.delete('__rtv')
+        const h = new Headers(page.headers); h.set('location', lu.pathname + lu.search + lu.hash)
+        page = new Response(page.body, { status: page.status, headers: h })
+      }
+    } else page = await fetch(req)
     // a real page (about, privacy, terms…) or anything that is not a link: as it is, with the safety headers
     if (url.pathname === '/.well-known/apple-app-site-association' && page.ok) {
       const r = guard(page); r.headers.set('Content-Type', 'application/json'); return r
