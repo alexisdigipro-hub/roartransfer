@@ -1683,3 +1683,5 @@ html:active-view-transition main > .card { -webkit-backdrop-filter: blur(0) satu
 @media (min-width: 561px) { .dv-top > * { margin-left: 0 !important; margin-right: 0 !important; } }
 /* no X in MyDrive (Alex, 6 Dec): the folder's link takes its place at the end of the row */
 #dv-exit { display: none !important; }
+/* no fade over the first row of MyDrive's files (Alex, 6 Dec); only the foot still fades */
+@media (min-width: 901px) { .dv-main > .dv-body { padding-top: 8px; -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); } }
