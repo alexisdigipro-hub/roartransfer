@@ -53,6 +53,7 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
 - Open: on an iPhone a PDF inside a page may show only its first page; if Alex sees that, open it in Safari's own viewer.
 
 ## 6 December 2026, later
+- A folder's link, second pass (Alex, 6 Dec): the folder's name and its count stand at the left of the search, in the same row (.gf-head; on a phone above the search, centred); the sender's logo and "sent you" sit a little lower with a soft fading line in the accent under them (.gf-sep).
 - Sign out is a small pill with its word beside the sign (Alex, 6 Dec: "you have to look for it"): #out2 on RoarTransfer's page, #rt-out in Studio; on screens under 480px the round sign alone.
 - Top right (Alex, 6 Dec): the Studio Delivery pill is gone from every page (Studio is a tab once signed in). On a link's page whoever has no account sees one Sign up pill there (#signup-get, upSee: html.is-get while the link is shown, hidden when signed in); it opens the sign-up form and, as the one last download does, brings them back to the link afterwards (rt-grace).
 - A link's page (?t= or /<token>) shows nothing at the top right (Alex, 6 Dec: the Studio pill was there): an inline script in index.html's head marks html.is-get before the first frame, and .top .end is hidden on it.

@@ -2028,3 +2028,16 @@ html.is-get .top .end > :not(#signup-get) { display: none !important; }
 #who #out2.acc-out:hover { background: rgba(255,255,255,.2); }
 #who #out2.acc-out span { white-space: nowrap; }
 @media (max-width: 480px) { #who #out2.acc-out { width: 28px; padding: 0; justify-content: center; } #who #out2.acc-out span { display: none; } }
+
+/* A folder's link, second pass (Alex, 6 Dec): the sender (logo, sent you) a little lower with a soft fading line under
+   it; the folder's name and its count at the left of the search, in the same row */
+#v-get.gf-on { padding-top: clamp(40px, 5vw, 56px); }
+#v-get.gf-on .gf-n { display: none; }
+.gf-sep { display: block; height: 1px; width: min(520px, 70%); margin: 2px auto 8px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.4) 28%, rgba(var(--acc-rgb, 212,0,0), .8) 50%, rgba(255,255,255,.4) 72%, transparent); }
+.gf-head { flex: 0 1 auto; min-width: 0; max-width: 34%; display: grid; gap: 2px; padding-right: 6px; }
+.gf-head b { font: 500 clamp(20px, 2vw, 26px)/1.15 var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gf-head small { font-size: 12.5px; color: var(--muted, rgba(255,255,255,.6)); white-space: nowrap; }
+@media (max-width: 560px) {
+  .gf-head { flex: 1 1 100%; max-width: none; text-align: center; padding: 0; margin-bottom: 4px; }
+  .gf-head b { white-space: normal; font-size: 24px; }
+}
