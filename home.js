@@ -1750,9 +1750,12 @@
     var b = $('dv-flink'); b.hidden = false
     if (kind !== b.dataset.kind) { b.dataset.kind = kind; b.classList.remove('done') }
     b.classList.toggle('show', !!kind); b.tabIndex = kind ? 0 : -1
-    var t = kind === 'page' ? 'Copy URL' : 'Folder URL'
+    // a folder or Favorites: the round chain alone, as before (Alex, 6 Dec); Received: the Copy URL pill
+    var t = kind === 'page' ? 'Copy URL' : 'Get link'
+    b.classList.toggle('round', kind !== 'page')
     if (!b.classList.contains('done')) b.querySelector('.fl-t').textContent = t
-    b.ariaLabel = t; b.removeAttribute('title'); delete b.dataset.tip
+    b.ariaLabel = t; b.removeAttribute('title')
+    if (kind === 'page') delete b.dataset.tip; else b.dataset.tip = t
   }
   async function flinkCopy(u) {
     var b = $('dv-flink')

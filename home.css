@@ -1870,3 +1870,8 @@ body.dv-dragging #dv-nav :is([data-nav="received"], [data-nav="got"], [data-nav=
 .dv-tile .dv-pic { transition: box-shadow .18s; }
 .dv-ghost.many i { position: absolute; top: -8px; left: 30px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #ff3b2f; color: #fff; font: 700 12px/22px var(--sans); text-align: center; font-style: normal; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
 .dv-ghost.many { box-shadow: 0 14px 40px rgba(0,0,0,.5), 6px 6px 0 -1px rgba(30,32,38,.9), 12px 12px 0 -2px rgba(30,32,38,.7); }
+/* In a folder and Favorites the link is the round chain alone again (Alex, 6 Dec) */
+.dv-top > .dv-flink.show.round { width: 48px !important; max-width: 48px; padding: 0; justify-content: center; border-radius: 50%; }
+.dv-top > .dv-flink.round .fl-t { display: none; }
+@media (max-width: 900px) { .dv-top > .dv-flink.show.round { width: 40px !important; max-width: 40px; height: 40px; padding: 0; } }
+.dv-top > .dv-flink.show.round { overflow: visible; }
