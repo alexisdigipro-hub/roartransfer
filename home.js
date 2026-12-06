@@ -1561,7 +1561,7 @@
       var th = function (k, label) { return '<button type="button" class="dv-th' + (k === 'date' ? ' col-s' : k === 'dl' ? ' col-dl' : '') + (dvs.sort === k ? ' on' : '') + '" data-sort="' + k + '">' + esc(label) + (dvs.sort === k ? sv(dvs.dir > 0 ? '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>' : '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>', 'dv-ar') : '') + '</button>' }
       H('dv-body').innerHTML = '<div class="dv-table dv-cols" style="--dvcols:' + dvColsTpl() + '"><div class="dv-tr dv-thead">' + th('name', dv('name')) + (dvAcc() ? '<span class="c-to">' + esc(dv('access')) + '</span>' : '') + (dvs.cols.date ? th('date', dv('sent')) : '') + (dvs.cols.exp ? th('exp', dv('exp')) : '') + (dvs.cols.size ? th('size', dv('size')) : '') + (dvs.cols.dl ? th('dl', dv('dls')) : '') + '<span></span></div>'
         + folds.map(function (f) {
-          return '<div class="dv-tr dv-ftr" data-fold="' + f.id + '" role="button" tabindex="0"><span class="c-name"><span class="dv-ic dv-fic">' + sv(DV_FOLD) + '</span><span class="dv-nm"><b>' + esc(f.name) + '</b><small class="keep">' + esc(dv('nFiles')(fcount(f))) + '</small></span></span>' + (dvAcc() ? '<span class="c-to"></span>' : '') + dvColsBlank() + '<span class="c-m"><button type="button" class="dv-more" data-fmore="' + f.id + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button></span></div>'
+          return '<div class="dv-tr dv-ftr" data-fold="' + f.id + '" role="button" tabindex="0"' + (f.drop ? ' draggable="true"' : '') + '><span class="c-name"><span class="dv-ic dv-fic">' + sv(DV_FOLD) + '</span><span class="dv-nm"><b>' + esc(f.name) + '</b><small class="keep">' + esc(dv('nFiles')(fcount(f))) + '</small></span></span>' + (dvAcc() ? '<span class="c-to"></span>' : '') + dvColsBlank() + '<span class="c-m"><button type="button" class="dv-more" data-fmore="' + f.id + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button></span></div>'
         }).join('')
         + list.map(function (m) {
           var n = mine.indexOf(m), k = dvKindOf(m), on2 = live(m), left = new Date(m.expires).getTime() - Date.now()
@@ -1580,9 +1580,10 @@
             + '<span class="c-m">' + star(n) + more(n) + '</span></div>'
         }).join('') + '</div>'
     } else {
-      H('dv-body').innerHTML = (folds.length ? '<div class="dv-fgrid">' + folds.map(function (f) {
-        return '<div class="dv-ftile" data-fold="' + f.id + '" role="button" tabindex="0">' + sv(DV_FOLD) + '<b>' + esc(f.name) + '</b><em>' + fcount(f) + '</em></div>'
-      }).join('') + '</div>' : '') + '<div class="dv-grid">' + list.map(function (m) {
+      H('dv-body').innerHTML = '<div class="dv-grid">' + folds.map(function (f) {
+        var dOn = gdFav(f.id)
+        return foldTile('data-fold="' + f.id + '"' + (f.drop ? ' draggable="true"' : ''), f.name, dv('nFiles')(fcount(f)), tileBtn('dv-star', 'data-gstar="' + f.id + '"', DV_STAR, dOn ? dv('unfav') : dv('fav'), dOn) + tileBtn('dv-more', 'data-fmore="' + f.id + '"', DOTS3, 'More'))
+      }).join('') + list.map(function (m) {
         var n = mine.indexOf(m), k = dvKindOf(m), on2 = live(m), left = new Date(m.expires).getTime() - Date.now()
         var pic = on2 && m.cover ? '<img src="/og/' + esc(m.cover) + '.jpg" alt="" loading="lazy" onerror="this.remove()">' : ''
         // the picture alone, the star and the menu on it (Alex, 6 Dec); the name and the rest are the tile's tooltip
@@ -1681,6 +1682,7 @@
   $('dv-nav').addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-fold]'); if (!b) return; e.preventDefault(); folderMenu(b, b.dataset.fold, { x: e.clientX, y: e.clientY }) })
   $('dv-body').addEventListener('contextmenu', function (e) {
     var f = e.target.closest('[data-fold]'); if (f) { e.preventDefault(); folderMenu(f, f.dataset.fold, { x: e.clientX, y: e.clientY }); return }
+    var sfo2 = e.target.closest('[data-sp], [data-sf]'); if (sfo2) { e.preventDefault(); stuFoldMenu(sfo2, sfo2.dataset.sp ? 'sp:' + sfo2.dataset.sp : 'sf:' + sfo2.dataset.sf, { x: e.clientX, y: e.clientY }); return }
     var t = e.target.closest('[data-dn]'); if (!t) return
     e.preventDefault(); moreMenu({ dataset: { more: t.dataset.dn } }, { x: e.clientX, y: e.clientY })
   })
@@ -1702,8 +1704,8 @@
   var dvSel = {}, selNav = null
   function selKeys() { return Object.keys(dvSel) }
   // what a tile stands for in the picks: a transfer's token, or 's:' and a Studio track's id
-  var SELABLE = '[data-dn], [data-st]'
-  function selKey(el) { if (el.dataset.st) return 's:' + el.dataset.st; var m = mine && mine[+el.dataset.dn]; return m && m.token || '' }
+  var SELABLE = '[data-dn], [data-st], #dv-body [data-fold^="gd:"]'
+  function selKey(el) { if (el.dataset.st) return 's:' + el.dataset.st; if (el.dataset.fold) return el.dataset.fold.indexOf('gd:') === 0 ? el.dataset.fold : ''; var m = mine && mine[+el.dataset.dn]; return m && m.token || '' }
   // picks belong to the place they were made in; a new place starts with none
   function selHere() { if (selNav !== dvs.nav) { dvSel = {}; selNav = dvs.nav } }
   function selMark() {
@@ -1716,7 +1718,8 @@
     if ($('dv-foot') && !$('dv-foot').hidden) { var fi = $('dv-finfo'); if (n) { fi.dataset.sel = '1'; fi.textContent = n + ' selected' } else if (fi.dataset.sel) { delete fi.dataset.sel; if (drive) paintMine() } }
   }
   function selClear() { if (!selKeys().length) return; dvSel = {}; selMark() }
-  function selItems() { return mine ? mine.filter(function (m) { return m.token && dvSel[m.token] }) : [] }
+  // a picked Received folder stands for every file of that drop
+  function selItems() { return mine ? mine.filter(function (m) { return m.token && dvSel[m.token] || m.got && live(m) && dvSel['gd:' + m.drop] }) : [] }
   new MutationObserver(function () { if (selKeys().length || $('dv-body').classList.contains('has-sel')) selMark() }).observe($('dv-body'), { childList: true })
   // a click with Cmd / Ctrl / Shift picks or lets go of one file instead of opening it
   $('dv-body').addEventListener('click', function (e) {
@@ -1781,6 +1784,16 @@
       + stu.f.filter(function (f) { return f.project_id === pr }).map(function (f) { return '<button type="button" data-stmv="' + f.id + '"' + (f.id === cur ? ' disabled' : '') + ' style="padding-left:' + (12 + 14 * depth(f)) + 'px">' + sv(DV_FOLD) + '<span>' + esc(f.name) + '</span></button>' }).join('')
     dvPop(anchor, '<div class="dv-menu">' + h + '</div>', 'more-stmv')
   }
+  function stuFoldMenu(anchor, key, at) {
+    var r = function (a, ic, label) { return '<button type="button" data-sfa="' + a + '" data-sk="' + key + '">' + sv(ic) + '<span>' + esc(label) + '</span></button>' }
+    dvPop(anchor, '<div class="dv-menu">' + r('open', DV_FOLD, dv('openF')) + r('dl', '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/>', 'Download all') + '</div>', 'more-stf-' + key, at)
+  }
+  function stuFoldAct(a, key) {
+    var kind = key.slice(0, 2), id = key.slice(3)
+    if (a === 'open') { if (kind === 'sp') { dvs.sp = id; dvs.sf = '' } else dvs.sf = id; paintMine(); return }
+    var ts = kind === 'sp' ? stu.t.filter(function (t) { return t.project_id === id }) : stuFolderTracks(id)
+    selHere(); dvSel = {}; ts.forEach(function (t) { dvSel['s:' + t.id] = 1 }); stuSelDownload().then(selClear)
+  }
   async function stuSelDownload() {
     var vs = stuSelIds().map(function (id) { return stu.v[id] }).filter(Boolean); if (!vs.length) return
     dropNote(vs.length === 1 ? 'Downloading…' : 'Downloading ' + vs.length + ' files…')
@@ -1827,7 +1840,7 @@
       document.addEventListener('mousemove', move); document.addEventListener('mouseup', up)
     })
   })()
-  var dragStu = null
+  var dragStu = null, dragMany = false
   $('dv-body').addEventListener('dragstart', function (e) {
     var st = e.target.closest('[data-st]')
     if (st) {
@@ -1847,6 +1860,26 @@
         requestAnimationFrame(function () { g2.classList.add('up') })
       } catch (x) {}
       Array.prototype.forEach.call($('dv-body').querySelectorAll(nn ? '.dv-sel' : '[data-st="' + st.dataset.st + '"]'), function (el) { el.classList.add('dv-lifted') })
+      document.body.classList.add('dv-dragging')
+      return
+    }
+    var gf = e.target.closest('#dv-body [data-fold^="gd:"]')
+    if (gf) {
+      if (!dvSel[gf.dataset.fold]) { selClear(); selHere(); dvSel[gf.dataset.fold] = 1; selMark() }
+      var its = selItems(); if (!its.length) { e.preventDefault(); return }
+      dragTok = mine.indexOf(its[0]); dragMany = true
+      try {
+        e.dataTransfer.setData('text/plain', 'rt'); e.dataTransfer.effectAllowed = 'move'
+        var g3 = document.createElement('div'); g3.className = 'dv-ghost' + (its.length > 1 ? ' many' : '')
+        g3.innerHTML = '<span class="dv-gic">' + sv(DV_FOLD) + '</span><b></b>' + (its.length > 1 ? '<i>' + its.length + '</i>' : '')
+        var nk = selKeys().length; g3.querySelector('b').textContent = nk > 1 ? nk + ' folders' : (its[0].from || 'Folder') + ' · ' + its.length + (its.length === 1 ? ' file' : ' files')
+        var dot3 = document.createElement('div'); dot3.className = 'dv-dragdot'; document.body.appendChild(dot3)
+        e.dataTransfer.setDragImage(dot3, 0, 0); setTimeout(function () { dot3.remove() }, 50)
+        g3.classList.add('dv-float'); g3.style.left = e.clientX + 'px'; g3.style.top = e.clientY + 'px'
+        document.body.appendChild(g3); dragCard = g3
+        requestAnimationFrame(function () { g3.classList.add('up') })
+      } catch (x) {}
+      Array.prototype.forEach.call($('dv-body').querySelectorAll('.dv-sel'), function (el) { el.classList.add('dv-lifted') })
       document.body.classList.add('dv-dragging')
       return
     }
@@ -1876,7 +1909,7 @@
     document.body.classList.add('dv-dragging')
   })
   function dragDone() {
-    dragTok = null; dragStu = null; dropLight(null); document.body.classList.remove('dv-dragging')
+    dragTok = null; dragStu = null; dragMany = false; dropLight(null); document.body.classList.remove('dv-dragging')
     Array.prototype.forEach.call(document.querySelectorAll('.dv-lifted'), function (el) { el.classList.remove('dv-lifted') })
     if (dragCard) { var c = dragCard; dragCard = null; c.classList.add('gone'); setTimeout(function () { c.remove() }, 220) }
   }
@@ -1912,8 +1945,8 @@
       if (dragTok == null) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); dvUpload(e.dataTransfer.files) } return }
       var b = e.target.closest(DROP); if (!b) return
       e.preventDefault()
-      var m0 = mine[dragTok]; dragDone(); if (!m0) return
-      var list = m0.token && dvSel[m0.token] ? selItems() : [m0]
+      var m0 = mine[dragTok], many0 = dragMany; dragDone(); if (!m0) return
+      var list = many0 || (m0.token && dvSel[m0.token]) ? selItems() : [m0]
       b.classList.remove('dv-dropped'); void b.offsetWidth; b.classList.add('dv-dropped'); setTimeout(function () { b.classList.remove('dv-dropped') }, 600)
       var fv = dvFav(), fid = b.dataset.fold || '', n = 0, one = list.length === 1
       if (fid.indexOf('gd:') === 0) return
@@ -1948,6 +1981,8 @@
   $('dv-chips').addEventListener('click', function (e) { var b = e.target.closest('[data-chip]'); if (b) chipMenu(b) })
   $('dv-body').addEventListener('click', function (e) {
     var s = e.target.closest('[data-sort]'); if (s) { var k = s.dataset.sort; if (dvs.sort === k) dvs.dir = -dvs.dir; else { dvs.sort = k; dvs.dir = k === 'name' ? 1 : -1 } dvKeep(); paintMine(); return }
+    var gst = e.target.closest('[data-gstar]'); if (gst) { gdFavToggle(gst.dataset.gstar); return }
+    var stm2 = e.target.closest('[data-stmore]'); if (stm2) { stuFoldMenu(stm2, stm2.dataset.stmore); return }
     var st = e.target.closest('[data-star]'); if (st) { favToggle(mine[+st.dataset.star]); return }
     var mo = e.target.closest('[data-more]'); if (mo) { moreMenu(mo); return }
     var sp = e.target.closest('[data-sp]'); if (sp) { dvs.sp = sp.dataset.sp; dvs.sf = ''; paintMine(); return }
@@ -1986,6 +2021,7 @@
     folderLink(b, id)
   })
   $('dv-pop').addEventListener('click', async function (e) {
+    var sfa = e.target.closest('[data-sfa]'); if (sfa) { dvPopClose(); stuFoldAct(sfa.dataset.sfa, sfa.dataset.sk); return }
     var stm = e.target.closest('[data-stmv]')
     if (stm) { dvPopClose(); stuMove(stuSelIds(), stm.dataset.stmv || null); return }
     var smv = e.target.closest('[data-smv]')
@@ -2088,12 +2124,26 @@
     }, 'newf')
   }
   function folderMenu(anchor, id, at) {
+    if (id.indexOf('gd:') === 0) {
+      var gr = function (a, ic, label, red) { return '<button type="button" data-fact="' + a + '" data-fid="' + id + '"' + (red ? ' class="red"' : '') + '>' + sv(ic) + '<span>' + esc(label) + '</span></button>' }
+      dvPop(anchor, '<div class="dv-menu">' + gr('open', DV_FOLD, dv('openF')) + gr('gdl', '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/>', 'Download all') + '<hr>' + gr('gdel', '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', 'Delete folder', true) + '</div>', 'fold-' + id, at)
+      return
+    }
     var f = dvFolder(id); if (!f) return
     var row = function (a, ic, label, red) { return '<button type="button" data-fact="' + a + '" data-fid="' + id + '"' + (red ? ' class="red"' : '') + '>' + sv(ic) + '<span>' + esc(label) + '</span></button>' }
     dvPop(anchor, '<div class="dv-menu">' + row('open', f.kind === 'fav' ? DV_STAR : DV_FOLD, dv('openF')) + row('link', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', dv('linkT'))
       + (f.kind === 'fav' ? '' : row('ren', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', dv('ren')) + '<hr>' + row('del', '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', dv('delF'), true)) + '</div>', 'fold-' + id, at)
   }
   async function folderAct(a, id, anchor) {
+    if (id.indexOf('gd:') === 0) {
+      if (a === 'open') { dvs.nav = 'f:' + id; paintMine(); return }
+      selHere(); dvSel = {}; dvSel[id] = 1
+      if (a === 'gdl') { await selDownload(); selClear(); return }
+      if (a === 'gdel') { var go = selItems(); var who = go[0] ? go[0].from : ''; if (!go.length || !await rtAsk('Delete the folder from ' + who + ' with its ' + (go.length === 1 ? 'file' : go.length + ' files') + '? They are gone for good.')) { selClear(); return }
+        var n = 0; for (var i = 0; i < go.length; i++) { try { await stopOne(go[i]); n++ } catch (x) { window.alert(x.message); break } }
+        selClear(); loadMine(); if (n) dropNote('Folder deleted') }
+      return
+    }
     var f = dvFolder(id); if (!f) return
     if (a === 'open') { dvs.nav = 'f:' + id; paintMine(); return }
     if (a === 'link') { folderLink(anchor, id); return }
@@ -2139,6 +2189,13 @@
   // it cannot be renamed or deleted); a file can be in Favorites and in one folder. A folder's Get link gives one link
   // (roar_transfer_folder_share) that always shows what is in the folder now. ----
   function dvFav() { return dvF.list.filter(function (x) { return x.kind === 'fav' })[0] || null }
+  function gdItems(id) { var d = id.slice(3); return (mine || []).filter(function (m) { return m.got && live(m) && m.drop === d }) }
+  function gdFav(id) { var l = gdItems(id); return l.length > 0 && l.every(isFav) }
+  async function gdFavToggle(id) {
+    var l = gdItems(id), on = !gdFav(id)
+    for (var i = 0; i < l.length; i++) if (isFav(l[i]) !== on) await favToggle(l[i])
+    dropNote(on ? 'Added to Favorites' : 'Taken out of Favorites')
+  }
   function isFav(m) { var f = dvFav(); return !!(f && m && m.token && dvF.fav[m.token]) }
   async function favToggle(m) {
     var f = dvFav(); if (!f || !m || !m.token) return
@@ -2292,6 +2349,13 @@
   // Studio Delivery as the other places (Alex, 6 Dec): tiles or rows with the slider, the count at the foot, picking with
   // the box or Cmd / Shift, dragging into a folder of the same project, Move and Download for the picks (no Delete here:
   // these are deliveries the client sees; delete inside Studio, Alex, 6 Dec "2")
+  // a folder among the files, the size of a photo's tile (16:9), its name under a soft shade, ⋯ and the star on it (Alex, 6 Dec)
+  var DOTS3 = '<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>'
+  function foldTile(attr, name, sub, acts) {
+    return '<div class="dv-tile dv-tile2 dv-foldtile" ' + attr + ' role="button" tabindex="0" title="' + esc(name + (sub ? ' · ' + sub : '')) + '" aria-label="' + esc(name) + '">'
+      + '<span class="dv-pic" style="--kc:#f5b942">' + sv(DV_FOLD) + '<span class="dv-stn"><b>' + esc(name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (acts ? '<span class="dv-tacts">' + acts + '</span>' : '') + '</span></div>'
+  }
+  function tileBtn(cls, attr, ic, label, on) { return '<button type="button" class="' + cls + (on ? ' on' : '') + '" ' + attr + ' aria-label="' + esc(label) + '" title="' + esc(label) + '">' + sv(ic) + '</button>' }
   function stuTrack(tid) { return stu.t ? stu.t.filter(function (t) { return t.id === tid })[0] : null }
   function stuFolderTracks(fid) { var ids = [fid]; for (var i = 0; i < ids.length; i++) stu.f.forEach(function (f) { if (f.parent_id === ids[i]) ids.push(f.id) }); return stu.t.filter(function (t) { return ids.indexOf(t.folder_id) >= 0 }) }
   function paintStudio() {
@@ -2331,13 +2395,13 @@
             + '<span class="c-d">' + esc(v ? sz(v.size) : '') + '</span><span class="c-d">' + esc(when(v)) + '</span></div>'
         }).join('') + '</div>'
     } else {
-      h = (folds.length ? '<div class="dv-fgrid">' + folds.map(function (f) { return ftile(f.attr, f.name, f.ts.length) }).join('') + '</div>' : '')
-        + (tracks.length ? '<div class="dv-grid">' + tracks.map(function (t) {
+      h = '<div class="dv-grid">' + folds.map(function (f) { return foldTile(f.attr, f.name, dv('nFiles')(f.ts.length), tileBtn('dv-more', 'data-stmore="' + f.attr.replace(/^data-|"/g, '').replace('=', ':') + '"', DOTS3, 'More')) }).join('')
+        + (tracks.length ? tracks.map(function (t) {
           var v = stu.v[t.id], k = stuKind(v)
           var tip = tname(t, v) + (v ? ' · v' + v.n + ' · ' + sz(v.size) : '')
           return '<div class="dv-tile dv-tile2' + (v ? '' : ' off') + '" data-st="' + t.id + '"' + (v ? ' data-sv="' + v.id + '"' : '') + ' role="button" tabindex="0" title="' + esc(tip) + '" aria-label="' + esc(tname(t, v)) + '" draggable="true">'
             + '<span class="dv-pic" style="--kc:' + KC[k] + '">' + sv(DV_IC[k]) + (v && v.thumb ? '<img src="' + esc(v.thumb) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<span class="dv-stn">' + esc(tname(t, v)) + '</span></span></div>'
-        }).join('') + '</div>' : '')
+        }).join('') : '') + '</div>'
     }
     H('dv-body').innerHTML = h
   }
