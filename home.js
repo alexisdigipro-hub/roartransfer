@@ -1322,15 +1322,19 @@
     if (dvs.nav === 'got' && !got) dvs.nav = 'all'
     if (dvs.nav.indexOf('f:') === 0 ? !dvFolder(dvs.nav.slice(2)) : dvs.nav !== 'got' && dvs.nav !== 'studio' && !DV_NAV.some(function (n) { return n[0] === dvs.nav })) dvs.nav = 'all'
     var navBtn = function (key, ic, label, c) { return '<button type="button" data-nav="' + key + '"' + (dvs.nav === key ? ' class="on"' : '') + '>' + sv(ic) + '<span>' + esc(label) + '</span><em>' + c + '</em></button>' }
-    H('dv-nav').innerHTML = DV_NAV.map(function (n, i) {
-      var c = all.filter(function (m) { return inNav(m, n[0]) }).length
-      return navBtn(n[0], n[1], dv(n[2]), c) + (i === 0 && got ? navBtn('got', '<path d="M4 13.5V17a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-3.5"/><path d="M12 4v10M8 10.5l4 4 4-4"/>', dv('got'), got.length) : '')
-    }).join('')
-      + (dvF.list.length ? '<span class="dv-nav-k">' + esc(dv('folders')) + '</span>' : '')
-      + dvF.list.map(function (f) {
-        var c = all.filter(function (m) { return inNav(m, 'f:' + f.id) }).length
-        return '<button type="button" data-nav="f:' + f.id + '" data-fold="' + f.id + '"' + (dvs.nav === 'f:' + f.id ? ' class="on"' : '') + '>' + sv(f.kind === 'fav' ? DV_STAR : DV_FOLD) + '<span>' + esc(f.kind === 'fav' ? dv('favs') : f.name) + '</span><em>' + c + '</em></button>' + (f.kind === 'fav' ? navBtn('studio', DV_STU, dv('stu'), stu.p ? stu.p.length : '') : '')
-      }).join('')
+    // the order (Alex, 6 Dec): My files, Received, Favorites, Shared, Expired, one's own folders, then a fine line and Studio Delivery
+    var navOf = function (key) { var n = DV_NAV.filter(function (x) { return x[0] === key })[0]; return navBtn(n[0], n[1], dv(n[2]), all.filter(function (m) { return inNav(m, n[0]) }).length) }
+    var foldBtn = function (f) {
+      var c = all.filter(function (m) { return inNav(m, 'f:' + f.id) }).length
+      return '<button type="button" data-nav="f:' + f.id + '" data-fold="' + f.id + '"' + (dvs.nav === 'f:' + f.id ? ' class="on"' : '') + '>' + sv(f.kind === 'fav' ? DV_STAR : DV_FOLD) + '<span>' + esc(f.kind === 'fav' ? dv('favs') : f.name) + '</span><em>' + c + '</em></button>'
+    }
+    var favF = dvF.list.filter(function (f) { return f.kind === 'fav' })
+    H('dv-nav').innerHTML = navOf('all')
+      + (got ? navBtn('got', '<path d="M4 13.5V17a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-3.5"/><path d="M12 4v10M8 10.5l4 4 4-4"/>', dv('got'), got.length) : '')
+      + favF.map(foldBtn).join('')
+      + navOf('mailed') + navOf('expired')
+      + dvF.list.filter(function (f) { return f.kind !== 'fav' }).map(foldBtn).join('')
+      + '<i class="dv-nav-line" aria-hidden="true"></i>' + navBtn('studio', DV_STU, dv('stu'), stu.p ? stu.p.length : '')
     // what is kept
     var act = all.filter(live), actSz = sum(act, 'size'), allSz = sum(all, 'size')
     H('dv-store').innerHTML = '<span class="dv-st-k">' + esc(dv('keptT')) + '</span><b>' + esc(sz(actSz)) + '</b><small>' + esc(dv('inN')(act.length)) + '</small>'
