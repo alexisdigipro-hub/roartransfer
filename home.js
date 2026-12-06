@@ -1789,7 +1789,7 @@
     if (pv.d === 'wait') stage = '<span class="wait"></span>'
     else if (!f) stage = '<p class="dv-pv-none">' + sv(DV_IC.other) + '<span>' + esc(pv.d && pv.d.error === 'offline' ? w('offline') : dv('noPv')) + '</span></p>'
     else if (k === 'image' && f.view) stage = '<img src="' + esc(f.view) + '" alt="">'
-    else if (k === 'video' && f.view) stage = '<video src="' + esc(f.view) + '" controls playsinline preload="metadata"></video>'
+    else if (k === 'video' && f.view) stage = '<video src="' + esc(f.view) + '" controls playsinline autoplay preload="auto"></video>'
     else if (k === 'audio' && f.view) stage = '<div class="dv-pv-aud" id="dv-pv-aud"></div>'
     else stage = '<p class="dv-pv-none">' + sv(DV_IC[k] || DV_IC.other) + '<span>' + esc(f.name || '') + '</span><small>' + esc(size(Number(f.size || 0))) + '</small></p>'
     var many = pv.files.length > 1
@@ -1920,7 +1920,7 @@
     if (pv.d === 'wait') stage = '<span class="wait"></span>'
     else if (!f) stage = '<p class="dv-pv-none">' + sv(DV_IC.other) + '<span>' + esc(pv.d && pv.d.error || dv('noPv')) + '</span></p>'
     else if (k === 'image') stage = '<img src="' + esc(f.view) + '" alt="">'
-    else if (k === 'video') stage = '<video src="' + esc(f.view) + '" controls playsinline preload="metadata"></video>'
+    else if (k === 'video') stage = '<video src="' + esc(f.view) + '" controls playsinline autoplay preload="auto"></video>'
     else if (k === 'audio') stage = '<div class="dv-pv-aud" id="dv-pv-aud"></div>'
     else stage = '<p class="dv-pv-none">' + sv(DV_IC.other) + '<span>' + esc(v.file_name || '') + '</span><small>' + esc(size(Number(v.size || 0))) + '</small></p>'
     var rb = function (a, ic, label) { return '<button type="button" class="dv-pv-b" data-sa="' + a + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + sv(ic) + '</button>' }
@@ -2353,7 +2353,7 @@
     } catch (x) { lmMailMsg = { t: x.message, bad: true } }
     lmPaint()
   }
-  function lmClose() { var c = $('lm-card'); if (c.parentNode !== $('lm')) $('lm').appendChild(c); lmInline = false; document.documentElement.classList.remove('lm-in'); lmAct = false; lmMailMsg = null; lmN = -1; det = { token: '', data: null, busy: false, msg: '' }; $('lm').hidden = true; document.documentElement.classList.remove('lm-on') }
+  function lmClose() { var c = $('lm-card'); if (c.parentNode !== $('lm')) $('lm').appendChild(c); lmInline = false; document.documentElement.classList.remove('lm-in'); lmAct = false; lmTab = ''; lmMailMsg = null; lmN = -1; det = { token: '', data: null, busy: false, msg: '' }; $('lm').hidden = true; document.documentElement.classList.remove('lm-on') }
   function lmPaint() {
     var m = lmM(); if (!m) { if (!$('lm').hidden || lmInline) lmClose(); return }
     var on = live(m), left = new Date(m.expires).getTime() - Date.now()
@@ -2381,9 +2381,33 @@
     var right = det.token === proTok(m) ? lmDet(on) : ''
     var del = on && m.source === 'link' ? '<button type="button" class="lm-del" data-lmdel><svg><use href="#i-trash"/></svg><span>' + w('stop') + '</span></button>' : ''
     // under a preview: two columns on a computer (the link and its sending | its settings and activity), one on a phone
-    $('lm-card').innerHTML = lmInline
-      ? head + '<div class="lm-cols' + (right ? '' : ' one') + '"><div class="lm-c1">' + html + '</div>' + (right ? '<div class="lm-c2">' + right + '</div>' : '') + '</div>' 
-      : head + html + right + del
+    if (lmInline) { $('lm-card').innerHTML = lmBar(m, on, stLine, facts); return }
+    $('lm-card').innerHTML = head + html + right + del
+  }
+  // under a preview, one small bar (Alex, 6 Dec: "not two columns, as minimal and tidy as it gets, grouped, the bar as small as it can be";
+  // "take Activity out completely"): the name and its line with every action on the right; under it sending by email and two
+  // pills, Expires and Password, each opening its few controls in a row under them
+  var lmTab = ''
+  function lmBar(m, on, stLine, facts) {
+    var link = on && m.source === 'link'
+    var acts = on && m.token ? '<div class="lmb-acts"><button type="button" class="pill main sm" data-lmcp><svg><use href="#i-link"/></svg><span>' + w('copy') + '</span></button>'
+      + '<a class="pill sm" href="' + esc(PAGE + m.token) + '" target="_blank" rel="noopener"><svg><use href="#i-eye"/></svg><span>' + w('lmOpen') + '</span></a>' + pvTools(true, link) + '</div>' : ''
+    var h = '<div class="lmb-h"><span class="fi"><svg><use href="#' + icon(m.type) + '"/></svg></span><span class="ft"><b id="lm-name">' + esc(m.name) + '</b><small>' + facts + ' · ' + stLine + '</small></span>'
+      + acts + '<button type="button" class="lm-x" data-lmx aria-label="Close"><svg><use href="#i-x"/></svg></button></div>'
+    var d = det.token === proTok(m) ? det.data : null
+    var pills = ''
+    if (on && d) {
+      var exp = det.pick || new Date(d.expires).getTime()
+      pills += '<button type="button" class="lmb-pill' + (lmTab === 'exp' ? ' on' : '') + '" data-lmtab="exp"><svg><use href="#i-timer"/></svg><span>' + esc(pw('expT')) + ' <b>' + esc(dayY(new Date(exp).toISOString())) + '</b></span></button>'
+      if (d.bundle || d.payLock != null) pills += '<button type="button" class="lmb-pill' + (lmTab === 'sec' ? ' on' : '') + '" data-lmtab="sec"><svg><use href="#i-lock"/></svg><span>' + esc(pw('pwT')) + ' <b>' + esc(d.locked ? pw('pwHas') : pw('pwNo')) + '</b></span></button>'
+    } else if (on && det.token === proTok(m) && !d) pills = '<span class="wait" aria-label="Loading"></span>'
+    var mail = link && m.token ? '<div class="lm-mail lmb-mail"><input class="in" type="email" id="lm-mail-to" autocomplete="email" inputmode="email" placeholder="'
+      + esc(lang === 'el' ? 'Στείλε με email: διευθύνσεις, με κόμμα' : 'Send by email: addresses, comma separated') + '"><button type="button" class="pill main sm" data-lmmail><svg><use href="#i-send"/></svg><span>' + (lang === 'el' ? 'Αποστολή' : 'Send') + '</span></button></div>' : ''
+    var row = mail || pills ? '<div class="lmb-r2">' + mail + (pills ? '<div class="lmb-pills">' + pills + '</div>' : '') + '</div>' : ''
+    var msg = lmMailMsg ? '<p class="lm-ok' + (lmMailMsg.bad ? ' bad' : '') + '">' + esc(lmMailMsg.t) + '</p>' : ''
+    var panel = on && d && lmTab ? '<div class="lmb-panel" data-tab="' + lmTab + '">' + lmDet(on) + '</div>' : ''
+    var to = m.sentTo && m.sentTo.length ? '<div class="lm-to lmb-to"><span class="k">' + (lang === 'el' ? 'Στάλθηκε σε' : 'Sent to') + '</span><span class="v">' + m.sentTo.map(function (e) { return '<a class="to-chip" href="mailto:' + esc(e) + '">' + esc(e) + '</a>' }).join('') + '</span></div>' : ''
+    return h + row + msg + panel + to
   }
   // a Pro's settings for the link, in plain rows (Alex, 10 Nov: "too many lines, all mixed up; the opens folded, buttons centred")
   var lmAct = false, lmMailMsg = null
@@ -2428,6 +2452,7 @@
   $('lm').addEventListener('click', lmClick)
   async function lmClick(e) {
     if (e.target.closest('[data-lmact]')) { lmAct = !lmAct; lmPaint(); return }
+    var tb = e.target.closest('[data-lmtab]'); if (tb) { lmTab = lmTab === tb.dataset.lmtab ? '' : tb.dataset.lmtab; lmPaint(); return }
     if (e.target.closest('[data-lmmail]')) { lmMail(); return }
     var ex = e.target.closest('[data-dexp]'); if (ex && !ex.disabled) { var at = +ex.dataset.dexp; det.pick = det.pick && Math.abs(det.pick - at) < 6e4 ? 0 : at; det.msg = ''; var keepPw = $('det-pw') ? $('det-pw').value : ''; lmPaint(); if (keepPw && $('det-pw')) $('det-pw').value = keepPw; if (keepPw) { var sv = $('lm-save'); if (sv) sv.hidden = false } return }
     if (e.target.closest('[data-lmx]')) { if (lmInline) pvClose(); else lmClose(); return }
