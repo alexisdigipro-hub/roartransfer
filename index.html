@@ -39,7 +39,7 @@
 <script src="/nav.js?v=66be3f31bb"></script>
 <script>/* one page (5 Dec): an address of Studio or Settings keeps this page's own content out of sight until Studio's frame shows */try{if(/^#(studio|settings|storage)/.test(location.hash)&&localStorage.getItem('roarme-auth-2'))document.documentElement.classList.add('stu-wait')}catch(e){}</script>
 <script src="/design.js?v=f62b3fd7ca"></script>
-<link rel="stylesheet" href="/home.min.css?v=6f908d69e8">
+<link rel="stylesheet" href="/home.min.css?v=4fe3ac1ada">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -218,7 +218,6 @@
     </div>
     <ul class="files" id="get-list" hidden></ul>
     <div class="gfold" id="get-fold" hidden></div>
-    <span class="until exp" id="get-exp" hidden><svg><use href="#i-timer"/></svg><span></span></span>
     <a class="pill main" id="get-go" hidden><svg><use href="#i-down"/></svg><span data-t="gt.go">Download</span></a>
     <!-- after the download: send files back (Alex, 22 Oct) -->
     <div class="get-back" id="get-back" hidden>
@@ -230,6 +229,8 @@
     <div class="get-foot">
       <a class="pill sm" href="./" id="get-send"><svg><use href="#i-send"/></svg><span data-t="gt.send">Send your own files</span></a>
       <button type="button" class="pill sm rep" id="get-rep"><span data-t="rep">Report abuse</span></button>
+      <!-- the expiry under the two buttons, as wide as both (Alex, 6 Dec) -->
+      <span class="until exp" id="get-exp" hidden><svg><use href="#i-timer"/></svg><span></span></span>
     </div>
   </div>
 

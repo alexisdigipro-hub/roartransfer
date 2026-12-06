@@ -2005,3 +2005,13 @@ body.dv-dragging #dv-nav :is([data-nav="received"], [data-nav="got"], [data-nav=
   .gf-fn { flex: 1 1 100%; text-align: center; }
   #v-get.gf-on .gf-foot #get-go { flex: 1; justify-content: center; min-height: 44px; }
 }
+
+/* One file's link (Alex, 6 Dec): the file's box and Download share the video's corners; Download sits right under the
+   file, and the expiry under Send your own files / Report abuse, exactly as wide as the two together */
+#v-get { --get-r: 18px; }
+#v-get .pv { border-radius: var(--get-r); }
+#v-get #get-list li { border-radius: var(--get-r); }
+#v-get > #get-go { border-radius: var(--get-r); }
+#v-get .get-foot { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 8px; }
+#v-get .get-foot > #get-exp { grid-column: 1 / -1; justify-self: stretch; justify-content: center; margin: 2px 0 0; }
+#v-get .get-foot > #get-exp[hidden] { display: none; }
