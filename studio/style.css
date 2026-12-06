@@ -2555,3 +2555,7 @@ html:not(.rt-greek) .rt-lang, html:not(.rt-greek) .langb { display: none !import
   .s4-tabs.lens-group button { height: 38px }
 }
 @media (min-width: 901px) { .head.phead, .set4 .s4-tw { margin-top: -4px } }
+/* no fade at the top of a page that scrolls (Alex, 6 Dec): the boxes show whole; only the foot still fades */
+@media (min-width: 901px) {
+  .set4 .s4-body, #view > .adm-sbody, .s4-brand .bset-scroll, html.rt-in #view.vfix > .vbody.vscroll { -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent) !important; mask-image: linear-gradient(#000 calc(100% - 24px), transparent) !important; }
+}
