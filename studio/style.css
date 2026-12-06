@@ -508,7 +508,7 @@ html[data-theme="light"] .toast { background: #fff; color: var(--text) }
 /* ===================== RoarStudio 2 (Alex, 7 Nov): glassmorphism + neumorphism, dark purple, 100px wider, high tech ===================== */
 :root { --red: #b80000; --red-hi: #ff8a80; --red-soft: rgba(212,0,0,.16); --acc: #d40000; --acc-hi: #ff8a80; --acc-lo: #6e0b07; --cyan: #e9e2d8;
   --bg: #0d0b14; --panel: #15121f; --neu-hi: rgba(255,138,128,.06); --neu-lo: rgba(0,0,0,.6);
-  --disp: 'Sora', 'Jost', Futura, 'Avenir Next', sans-serif }
+  --disp: 'Jost', Futura, 'Avenir Next', sans-serif }
 .wrap { max-width: 1340px }
 body { background: radial-gradient(1200px 700px at 15% -10%, rgba(212,0,0,.18), transparent 60%), radial-gradient(900px 600px at 100% 0%, rgba(34,211,238,.06), transparent 60%), var(--bg) }
 /* a fine technical grid behind everything, fading out */
@@ -2559,3 +2559,11 @@ html:not(.rt-greek) .rt-lang, html:not(.rt-greek) .langb { display: none !import
 @media (min-width: 901px) {
   .set4 .s4-body, #view > .adm-sbody, .s4-brand .bset-scroll, html.rt-in #view.vfix > .vbody.vscroll { -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent) !important; mask-image: linear-gradient(#000 calc(100% - 24px), transparent) !important; }
 }
+
+/* MyBrand's titles' faces: 21, all with Greek, as tiles of "Aa Αα" in each face (6 Dec) */
+.s4-brand .br-fonts { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.s4-brand .br-font { flex: none; height: auto; min-height: 64px; display: grid; place-content: center; gap: 3px; padding: 10px 6px; text-align: center; }
+.s4-brand .br-font b { font-size: 21px; font-weight: 500; line-height: 1.1; color: var(--text); }
+.s4-brand .br-font small { font-size: 11px; line-height: 1.2; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s4-brand .br-font.on { box-shadow: inset 0 0 0 1.5px rgba(var(--acc-rgb, 212,0,0), .85); background: rgba(var(--acc-rgb, 212,0,0), .14); }
+@media (max-width: 560px) { .s4-brand .br-fonts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .s4-brand .br-font b { font-size: 19px; } }
