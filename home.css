@@ -1881,3 +1881,17 @@ body.dv-dragging #dv-nav :is([data-nav="received"], [data-nav="got"], [data-nav=
 .dv-ghost.dv-float.gone { opacity: 0; transform: translate(-22px, -22px) scale(.85) rotate(0deg); transition-duration: .2s; }
 .dv-ghost.dv-float.many { box-shadow: 0 0 0 4px rgba(255,69,58,.16), 0 20px 50px rgba(0,0,0,.55), 6px 6px 0 -1px rgba(40,42,48,.95), 12px 12px 0 -2px rgba(40,42,48,.75); }
 .dv-tr.dv-lifted, .dv-tile.dv-lifted { opacity: .38; outline: 1.5px dashed rgba(255,255,255,.4); outline-offset: -2px; border-radius: 14px; transition: opacity .2s; }
+/* What to do with the picked files, in the top row (Alex, 6 Dec): "N selected", Move, Download, Delete; it grows out
+   like the folder's link */
+.dv-top > .dv-selbar { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 48px; padding: 0 5px 0 16px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.06); max-width: 320px; overflow: hidden; white-space: nowrap; transition: max-width .55s cubic-bezier(.34,1.56,.64,1), padding .55s cubic-bezier(.34,1.56,.64,1), opacity .3s ease, transform .55s cubic-bezier(.34,1.56,.64,1), border-width .3s; }
+.dv-top > .dv-selbar:not(.show) { max-width: 0; padding: 0; opacity: 0; transform: scale(.4); border-width: 0; pointer-events: none; }
+.dv-selc { font: 600 13px var(--sans); color: var(--text); margin-right: 8px; }
+.dv-selbar button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: transparent; color: var(--text); display: grid; place-items: center; cursor: pointer; transition: background .2s, transform .2s cubic-bezier(.3,1.6,.5,1); }
+.dv-selbar button:hover { background: rgba(255,255,255,.12); transform: scale(1.06); }
+.dv-selbar button:active { transform: scale(.92); }
+.dv-selbar button svg { width: 18px; height: 18px; }
+.dv-selbar button.red { color: #ff6b61; }
+.dv-selbar button.red:hover { background: rgba(255,69,58,.18); }
+.dv-top > .dv-selbar.show { overflow: visible; }
+@media (max-width: 900px) { .dv-top > .dv-selbar { height: 40px; padding-left: 12px; } .dv-selbar button { width: 32px; height: 32px; } }
+.dv-menu-none { margin: 0; padding: 10px 14px; font-size: 13px; color: var(--mute, rgba(255,255,255,.6)); }
