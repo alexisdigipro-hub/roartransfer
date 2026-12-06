@@ -146,6 +146,25 @@
   function nf(n) { return Number(n || 0).toLocaleString(lang === 'el' ? 'el-GR' : 'en-GB') }
   var w = function (k) { return W[lang][k] }
   var $ = function (id) { return document.getElementById(id) }
+  // our own question window in place of the browser's confirm (Alex, 6 Dec: "in our own look and feel"): the menus'
+  // glass, the question, Cancel and the answer as pills (red for what deletes); Enter answers, Escape or a tap outside
+  // cancels. Resolves true or false.
+  function rtAsk(msg, label) {
+    msg = String(msg || '')
+    var red = /^(delete|empty|stop|remove|take|διαγρα|άδεια)/i.test(msg)
+    label = label || (/^delete/i.test(msg) ? 'Delete' : /^empty/i.test(msg) ? 'Empty' : /^stop/i.test(msg) ? 'Stop' : 'OK')
+    return new Promise(function (done) {
+      var bg = document.createElement('div'); bg.className = 'rt-ask'
+      bg.innerHTML = '<div class="rt-ask-card" role="alertdialog" aria-modal="true"><p></p><div class="rt-ask-row"><button type="button" class="pill sm" data-a="0">Cancel</button><button type="button" class="pill sm main' + (red ? ' red' : '') + '" data-a="1"></button></div></div>'
+      bg.querySelector('p').textContent = msg; bg.querySelector('[data-a="1"]').textContent = label
+      var end = function (v) { document.removeEventListener('keydown', key, true); bg.classList.add('out'); setTimeout(function () { bg.remove() }, 200); done(v) }
+      var key = function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false) } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); end(true) } }
+      bg.addEventListener('click', function (e) { var b = e.target.closest('[data-a]'); if (b) end(b.dataset.a === '1'); else if (e.target === bg) end(false) })
+      document.addEventListener('keydown', key, true)
+      document.body.appendChild(bg)
+      setTimeout(function () { var b = bg.querySelector('[data-a="1"]'); if (b) b.focus() }, 30)
+    })
+  }
   // a list written again with the very same content is left alone, so its rows, pictures and entrance do not flash each time an answer comes (Alex, 2 Dec: "the frames and buttons flicker as it loads")
   var H = function (id) { var e = $(id); return { set innerHTML(v) { if (e.__h === v && e.firstChild && e.firstChild === e.__n) return; e.innerHTML = v; e.__h = v; e.__n = e.firstChild } } }
 
@@ -1160,7 +1179,7 @@
       var pl = e.target.closest('[data-dpay]'); if (pl) { savePay(pl.checked); return }
       if (!s) return
       var m = get()[+s.dataset.stop]
-      if (!window.confirm(w('stopAsk')(m.name))) return
+      if (!await rtAsk(w('stopAsk')(m.name))) return
       s.disabled = true
       try { await stopOne(m) } catch (x) { s.disabled = false; window.alert(x.message); return }
       reload()
@@ -1553,7 +1572,7 @@
   function binPaths() { var out = []; dvAll().forEach(function (m) { if (live(m)) return; (m.files && m.files.length ? m.files : [m]).forEach(function (f) { if (f.path && f.path.indexOf('bundle:') !== 0) out.push(f.path) }) }); return out }
   $('dv-v-bin').addEventListener('click', async function () {
     var gone = binPaths()
-    if (!gone.length || !window.confirm(dv('binAsk')(gone.length))) return
+    if (!gone.length || !await rtAsk(dv('binAsk')(gone.length))) return
     var b = $('dv-v-bin'); b.disabled = true
     var r2 = await sb.rpc('roar_transfer_empty_bin', { paths: gone })
     if (r2.error) { b.disabled = false; window.alert(r2.error.message); return }
@@ -1668,7 +1687,7 @@
     if (a.dataset.act === 'det') lmOpen(+a.dataset.n)
     if (a.dataset.act === 'again') { lmOpen(+a.dataset.n); setTimeout(function () { var f = $('lm-mail-to'); if (f) { f.focus(); f.scrollIntoView({ block: 'center', behavior: 'smooth' }) } }, 60) }
     if (a.dataset.act === 'del') {
-      if (!window.confirm(w('stopAsk')(m.name))) return
+      if (!await rtAsk(w('stopAsk')(m.name))) return
       try { await stopOne(m) } catch (x) { window.alert(x.message); return }
       if (pv.m === m) pvClose()
       loadMine()
@@ -1745,7 +1764,7 @@
       return
     }
     if (a === 'del') {
-      if (!window.confirm(dv('delFAsk')(f.name))) return
+      if (!await rtAsk(dv('delFAsk')(f.name))) return
       var r = await sb.from('roar_transfer_folders').delete().eq('id', id)
       if (r.error) { window.alert(r.error.message); return }
       dvF.list = dvF.list.filter(function (x) { return x.id !== id })
@@ -2196,7 +2215,7 @@
   }, true)
   $('mine-seldel').addEventListener('click', async function () {
     var list = Object.keys(picks || {}).map(function (i) { return mine[+i] }).filter(Boolean)
-    if (!list.length || !window.confirm(w('selAsk')(list.length))) return
+    if (!list.length || !await rtAsk(w('selAsk')(list.length))) return
     var b = $('mine-seldel'), bad = []
     b.disabled = true; $('mine-selx').disabled = true; $('mine-selall').disabled = true
     for (var k = 0; k < list.length; k++) {
@@ -2532,7 +2551,7 @@
     if (e.target.closest('[data-dpwoff]')) { saveDet(true); return }
     var pl = e.target.closest('[data-dpay]'); if (pl) { savePay(pl.checked); return }
     var d = e.target.closest('[data-lmdel]'); if (!d) return
-    if (!window.confirm(w('stopAsk')(m.name))) return
+    if (!await rtAsk(w('stopAsk')(m.name))) return
     d.disabled = true
     try { await stopOne(m) } catch (x) { d.disabled = false; window.alert(x.message); return }
     if (lmInline) pvClose(); else lmClose()
@@ -2774,7 +2793,7 @@
     if (e.target.id === 'br-any') paintBrandPage()
     if (e.target.id === 'br-self') { br.style.self = e.target.checked; br.msg = ''; paintBrandPage() }
   })
-  $('v-brand').addEventListener('click', function (e) {
+  $('v-brand').addEventListener('click', async function (e) {
     if (!br) return
     var sb = e.target.closest('[data-brsub]'); if (sb) { if (sb.dataset.brsub === brSub) return; brSub = sb.dataset.brsub; paintBrandPage(); var sc = document.querySelector('#v-brand .bset-scroll'); if (sc) { sc.scrollTop = 0; if (window.rtSlide) rtSlide(sc) } return }
     var c = e.target.closest('[data-col]'); if (c) { br.style.accent = c.dataset.col === '#d40000' ? '' : c.dataset.col; br.msg = ''; paintBrandPage(); return }
@@ -2783,7 +2802,7 @@
     var x = e.target.closest('[data-brx]'); if (x) { var k = x.dataset.brx; if (k === 'logo') br.logo = ''; else if (k === 'banner' || k === 'backdrop') { br.stu = br.stu || {}; br.stu[k] = null } else br.bgs.splice(+k, 1); br.msg = ''; paintBrandPage(); return }
     var lk = e.target.closest('[data-sbg]'); if (lk) { try { localStorage.setItem('rs-bg', lk.dataset.sbg) } catch (er) {} paintBrandPage(); return }
     if (e.target.closest('#br-reset')) {
-      if (!window.confirm(bw('resetQ'))) return
+      if (!await rtAsk(bw('resetQ'))) return
       br.style = { accent: '', glass: null, font: '', self: false }; br.logo = ''; br.bgs = []; br.stu = br.stu || {}; br.stu.banner = null; br.stu.backdrop = null; br.stu.logo = null
       try { localStorage.setItem('rs-bg', 'rt') } catch (er) {}
       brSave(bw('resetDone')); return
@@ -2987,7 +3006,7 @@
     }
     var x = e.target.closest('[data-bgrm]'); if (!x) return
     var b = (siteBgs || []).filter(function (y) { return y.id === x.dataset.bgrm })[0]
-    if (!b || !window.confirm(pw('bgAsk'))) return
+    if (!b || !await rtAsk(pw('bgAsk'))) return
     x.disabled = true
     var r = await sb.from('roar_transfer_backgrounds').delete().eq('id', b.id)
     if (r.error) { x.disabled = false; $('adm-bg-err').textContent = r.error.message; $('adm-bg-err').hidden = false; return }
@@ -3100,7 +3119,7 @@
       $('sa-go').onclick = function () { grant($('sa-em').value) }
       $('sa-em').onkeydown = function (e) { if (e.key === 'Enter') grant(this.value) }
       box.querySelectorAll('[data-saag]').forEach(function (b) { b.onclick = function () { grant(b.dataset.saag) } })
-      box.querySelectorAll('[data-sarv]').forEach(function (b) { b.onclick = function () { if (!window.confirm('Take Pro away now?')) return; stuApi('pro-revoke', { id: b.dataset.sarv }).then(function (r) { if (r.error) window.alert(r.error); else stuPro() }) } })
+      box.querySelectorAll('[data-sarv]').forEach(function (b) { b.onclick = async function () { if (!await rtAsk('Take Pro away now?')) return; stuApi('pro-revoke', { id: b.dataset.sarv }).then(function (r) { if (r.error) window.alert(r.error); else stuPro() }) } })
     })
   }
   function stuWait() {
@@ -3156,7 +3175,7 @@
     })
     box.querySelectorAll('[data-dx]').forEach(function (b) { b.onclick = function () { delete dsNow[b.dataset.dx]; D.preview(dsNow); paintDesign() } })
     $('ds-undo').onclick = function () { dsNow = JSON.parse(JSON.stringify(dsSaved)); D.preview(dsNow); paintDesign() }
-    $('ds-reset').onclick = function () { if (!window.confirm(dw('Put back the site’s own look? Press Save afterwards to put it on for everyone.'))) return; dsNow = {}; D.preview(dsNow); paintDesign() }
+    $('ds-reset').onclick = async function () { if (!await rtAsk(dw('Put back the site’s own look? Press Save afterwards to put it on for everyone.'))) return; dsNow = {}; D.preview(dsNow); paintDesign() }
     $('ds-save').onclick = function () {
       var b = $('ds-save'); b.disabled = true
       D.save(sb, dsNow).then(function (v) { dsSaved = JSON.parse(JSON.stringify(v)); paintDesign(); $('ds-note').textContent = dw('Saved. Everyone sees it now.') })
@@ -3572,9 +3591,9 @@
     var total = list.reduce(function (n, f) { return n + Number(f.size || 0) }, 0) || 1
     var files = list.map(function (f) { return { name: f.name || 'file', url: zipSrc(f), alt: f.url, size: Number(f.size) } })
     var count = function () { list.forEach(function (f) { if (!f.counted) countHit(f.token, true) }) }
-    var fail = function (er) {
+    var fail = async function (er) {
       zipping = false; zipLabel()
-      if (confirm(w('zFail') + (er ? '\n(' + er + ')' : ''))) oneByOne(list)
+      if (await rtAsk(w('zFail') + (er ? '\n(' + er + ')' : ''))) oneByOne(list)
     }
     zipping = true
     var sw = await (zipSw || (zipSw = zipWorker()))
@@ -3859,12 +3878,12 @@
     grantPro({ email: m }, $('adm-pro-go'))
   })
   $('adm-pro-mail').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('adm-pro-go').click() })
-  $('adm-pro').addEventListener('click', function (e) {
+  $('adm-pro').addEventListener('click', async function (e) {
     var mk = e.target.closest('[data-mkpro]'), rm = e.target.closest('[data-rmpro]')
     if (mk) grantPro({ id: mk.dataset.mkpro }, mk)
     if (rm) {
       var p = (admPro.list || []).filter(function (x) { return x.id === rm.dataset.rmpro })[0]
-      if (!p || !confirm(pw('sure')(nameOf(p)))) return
+      if (!p || !await rtAsk(pw('sure')(nameOf(p)))) return
       rm.disabled = true
       proCall({ action: 'revoke', id: p.id }).then(loadAdmPro).catch(function (er) { rm.disabled = false; $('adm-pro-err').textContent = er.message; $('adm-pro-err').hidden = false })
     }
