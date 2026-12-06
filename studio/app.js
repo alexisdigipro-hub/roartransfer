@@ -117,6 +117,8 @@
   function navSet(patch) { try { localStorage.setItem('rt-nav', JSON.stringify(Object.assign(navRead(), patch))) } catch (e) {} }
   var VIEWK = function () { return /^#(settings|admin)/.test(location.hash) ? 'rt-view:' + location.hash : '' }
   if (hope && VIEWK()) { try { var snap0 = sessionStorage.getItem(VIEWK()); if (snap0) { $('#view').innerHTML = snap0; document.documentElement.classList.add('rt-in') } } catch (e) {} }
+  // the Pro's own logo beside the mark from the first frame, as on the other tabs (kept by both pages as rt-own)
+  if (hope) try { var own0 = JSON.parse(localStorage.getItem('rt-own') || 'null'), lg0 = $('#rt-own'); if (lg0 && own0 && own0.logo && own0.style && own0.style.self && /^https:\/\//.test(own0.logo)) { lg0.src = own0.logo; lg0.hidden = false } } catch (e) {}
   if (hope) { var tb0 = $('#rt-tabs'), rw0 = $('#rt-who'); if (tb0) tb0.hidden = false; if (rw0) rw0.hidden = false; navWear(navRead()); document.documentElement.classList.add('rt-in') }
   if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', wearTheme)
 

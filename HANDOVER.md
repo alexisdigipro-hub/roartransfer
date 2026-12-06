@@ -37,6 +37,10 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
 - The Send card had lost its frosted glass since 5 Dec (#199): a view-transition-name kept all the time closes its part
   off, so a backdrop blur inside sees nothing. nav.js now names the parts only while a transition runs
   (:active-view-transition). Measured: the card is pixel for pixel as on 4 Dec.
+- Studio's header with a Pro's own logo: the logo shows from the first frame (rt-own) at the same place as on the other
+  tabs (.rt-own margin). The frame has no title (it showed as a tooltip "RoarTransfer Studio"), only aria-label. The frame
+  loads /studio/?v=<fingerprint of studio/index.html> (index.html <meta name="rt-stu">, written by build.sh), so a
+  browser never shows a ten-minute-old copy of Studio beside a new RoarTransfer.
 - Test bed for Studio's pages with a song, a PDF and a photo folder: not in the repo (it lived in the session's scratch).
 - Open: on an iPhone a PDF inside a page may show only its first page; if Alex sees that, open it in Safari's own viewer.
 

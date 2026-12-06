@@ -994,12 +994,15 @@
   var oneStart = /^#(studio|settings|storage)/.test(location.hash) ? location.hash : ''
   function oneIn(h) { h = h || ''; if (/^#studio/.test(h)) { var r = h.slice(7).replace(/^\//, ''); return r ? '#' + r : '#/' } return h || '#/' }
   function oneOut(h) { return /^#(settings|storage)/.test(h) ? h : '#studio' + (h && h !== '#/' && h !== '#' ? '/' + h.slice(1) : '') }
+  // the frame's page always in its newest copy (Alex, 6 Dec: the browser showed Studio as it was ten minutes before):
+  // build.sh puts the fingerprint of studio/index.html in this page's <meta name="rt-stu">
+  function oneBase() { var m = document.querySelector('meta[name="rt-stu"]'), v = m && m.content; return '/studio/' + (v ? '?v=' + encodeURIComponent(v) : '') }
   function oneFrame(h) {
     if (oneP.f) return oneP.f
     var f = oneP.f = document.createElement('iframe')
-    f.id = 'rt-stu'; f.title = 'RoarTransfer Studio'; f.setAttribute('allow', 'autoplay; fullscreen; clipboard-read; clipboard-write'); f.allowFullscreen = true
+    f.id = 'rt-stu'; f.setAttribute('aria-label', 'RoarTransfer Studio'); f.setAttribute('allow', 'autoplay; fullscreen; clipboard-read; clipboard-write'); f.allowFullscreen = true
     oneP.mute = h || '#/'
-    f.src = '/studio/' + (h || '#/')
+    f.src = oneBase() + (h || '#/')
     var ld = function () { if (f.classList.contains('ld')) return; f.classList.add('ld'); if (oneP.on) { document.documentElement.classList.remove('stu-wait'); try { f.contentWindow.focus() } catch (e) {} } }
     f.addEventListener('load', function () { oneP.ready = true; ld() })
     setTimeout(ld, 3000)
@@ -1010,7 +1013,7 @@
   function oneShow(h, now) {
     h = h || '#/'
     var fresh = !oneP.f, f = oneFrame(h), de = document.documentElement
-    if (!fresh) { try { var cw = f.contentWindow; if (cw.location.hash !== h) { oneP.mute = h; cw.location.replace('/studio/' + h) } } catch (e) {} }
+    if (!fresh) { try { var cw = f.contentWindow; if (cw.location.hash !== h) { oneP.mute = h; cw.location.replace(oneBase() + h) } } catch (e) {} }
     if (!oneP.on) oneP.from = tab
     oneP.on = true; oneP.hash = h; oneUrl(h)
     if (f.classList.contains('ld')) de.classList.remove('stu-wait')

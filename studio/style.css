@@ -2511,3 +2511,6 @@ footer.sfoot.rt-foot { line-height: normal }
   #rt-who #rt-mail { line-height: normal }
   #rt-who #rt-out { background: rgba(255,255,255,.08); line-height: normal }
 }
+/* the Pro's own logo at the very place it has on the other tabs (Alex, 6 Dec) */
+.rt-own { margin-left: 14px }
+@media (max-width: 560px) { .rt-own { margin-left: 10px } }

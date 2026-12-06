@@ -11,4 +11,6 @@ for f in home.css studio/style.css; do $E "$f" --minify --target=safari14 --log-
 v() { md5sum "$1" | cut -c1-10; }
 sed -i -E "s#/home\.min\.css\?v=[a-z0-9]+#/home.min.css?v=$(v home.min.css)#; s#/home\.min\.js\?v=[a-z0-9]+#/home.min.js?v=$(v home.min.js)#; s#/design\.js\?v=[a-z0-9]+#/design.js?v=$(v design.js)#; s#/nav\.js\?v=[a-z0-9]+#/nav.js?v=$(v nav.js)#" index.html
 sed -i -E "s#\"style\.min\.css\?v=[a-z0-9]+#\"style.min.css?v=$(v studio/style.min.css)#; s#\"app\.min\.js\?v=[a-z0-9]+#\"app.min.js?v=$(v studio/app.min.js)#; s#\.\./design\.js\?v=[a-z0-9]+#../design.js?v=$(v design.js)#; s#\.\./nav\.js\?v=[a-z0-9]+#../nav.js?v=$(v nav.js)#" studio/index.html
+# the copy of Studio that RoarTransfer's page holds in its frame: the newest one, by its own fingerprint
+sed -i -E "s#<meta name=\"rt-stu\" content=\"[a-z0-9]+\">#<meta name=\"rt-stu\" content=\"$(v studio/index.html)\">#" index.html
 ls -l home.min.js home.min.css studio/app.min.js studio/style.min.css | awk '{print $5, $9}'
