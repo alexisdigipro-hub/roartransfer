@@ -1718,18 +1718,24 @@
   })
   // every file behind what is in the bin (an upload of many is its files)
   function binPaths() { var out = []; dvAll().forEach(function (m) { if (live(m)) return; (m.files && m.files.length ? m.files : [m]).forEach(function (f) { if (f.path && f.path.indexOf('bundle:') !== 0) out.push(f.path) }) }); return out }
-  $('dv-v-bin').addEventListener('click', async function () {
+  // Empty bin: the button in the bin and the right click on Bin / Expired in the side list (Alex, 6 Dec)
+  $('dv-v-bin').addEventListener('click', function () { emptyBinNow() })
+  async function emptyBinNow() {
     var gone = binPaths()
     if (!gone.length || !await rtAsk(dv('binAsk')(gone.length))) return
     var b = $('dv-v-bin'); b.disabled = true
     var r2 = await sb.rpc('roar_transfer_empty_bin', { paths: gone })
     if (r2.error) { b.disabled = false; window.alert(r2.error.message); return }
     loadMine()
-  })
+  }
   $('dv-new').addEventListener('click', function () { go('send') })
   $('dv-up').addEventListener('click', function () { $('dv-file').click() })
   $('dv-file').addEventListener('change', function (e) { var l = [].slice.call(e.target.files || []); e.target.value = ''; dvUpload(l) })
   $('dv-newf').addEventListener('click', function () { newFolder($('dv-newf')) })
+  $('dv-nav').addEventListener('contextmenu', function (e) {
+    var bn = e.target.closest('[data-nav="expired"]')
+    if (bn) { e.preventDefault(); var none = !binPaths().length; dvPop(bn, '<div class="dv-menu"><button type="button" class="red" data-binempty' + (none ? ' disabled' : '') + '>' + sv('<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>') + '<span>' + esc(dv('binEmpty')) + '</span></button></div>', 'bin-menu', { x: e.clientX, y: e.clientY }); return }
+  })
   $('dv-nav').addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-fold]'); if (!b) return; e.preventDefault(); folderMenu(b, b.dataset.fold, { x: e.clientX, y: e.clientY }) })
   $('dv-body').addEventListener('contextmenu', function (e) {
     var f = e.target.closest('[data-fold]'); if (f) { e.preventDefault(); folderMenu(f, f.dataset.fold, { x: e.clientX, y: e.clientY }); return }
@@ -2116,6 +2122,7 @@
     if (so) { var k2 = so.dataset.srt; if (dvs.sort === k2) dvs.dir = -dvs.dir; else { dvs.sort = k2; dvs.dir = k2 === 'name' ? 1 : -1 } dvKeep(); dvPopClose(); paintMine(); return }
     var o = e.target.closest('[data-opt]')
     if (o) { var k = o.parentNode.dataset.for; dvs[k] = o.dataset.opt; dvPopClose(); paintMine(); return }
+    if (e.target.closest('[data-binempty]')) { dvPopClose(); emptyBinNow(); return }
     var lc = e.target.closest('[data-lcopy]'); if (lc) { var lsp = lc.querySelector('span'); if (await copyNow(lc.dataset.lcopy)) { lsp.textContent = dv('copied') || 'Copied'; lc.classList.add('ok'); setTimeout(function () { lsp.textContent = dv('copy'); lc.classList.remove('ok') }, 1600) } else { var li = $('dv-link-in'); if (li) li.select() } return }
     var ls = e.target.closest('[data-lshare]'); if (ls) { try { await navigator.share({ url: ls.dataset.lshare }) } catch (x) {} return }
     var ask = e.target.closest('[data-ask]'); if (ask) { if (ask.dataset.ask === 'ok') dvAskDone(); else dvPopClose(); return }
