@@ -1670,3 +1670,12 @@ html:active-view-transition main > .card { -webkit-backdrop-filter: blur(0) satu
   .dv-top .dv-kinds { order: 9; flex: 1 0 100%; justify-content: center; gap: 10px; margin: 4px 0 0; }
   .dv-top .dv-kinds button { width: 44px !important; height: 36px; }
 }
+/* a folder's Get link as a round chain between the kinds and the views (Alex, 6 Dec) */
+.dv-top .dv-flink { flex: none; width: 48px; height: 48px; margin-right: 8px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); display: grid; place-items: center; cursor: pointer; padding: 0; transition: background .2s, transform .18s; }
+.dv-top .dv-flink:hover { background: rgba(255,255,255,.14); }
+.dv-top .dv-flink:active { transform: scale(.92); }
+.dv-top .dv-flink[hidden] { display: none; }
+.dv-top .dv-flink svg { width: 19px; height: 19px; }
+.dv-top .dv-flink .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 900px) { .dv-top .dv-flink { width: 40px; height: 40px; margin-right: 4px; } }
+#dv-title[hidden] { display: none !important; }

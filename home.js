@@ -1361,7 +1361,8 @@
     $('dv-q').placeholder = dv('search')
     var inF = dvs.nav.indexOf('f:') === 0 ? dvFolder(dvs.nav.slice(2)) : null
     $('dv-title').textContent = inF ? (inF.kind === 'fav' ? dv('favs') : inF.name) : dvs.nav === 'got' ? dv('got') : dv((DV_NAV.filter(function (n) { return n[0] === dvs.nav })[0] || DV_NAV[0])[2])
-    $('dv-title').hidden = dvs.nav === 'all' // no title over My files: the side already says it (Alex, 6 Dec)
+    // no titles over the places: the side already says where you are (Alex, 6 Dec); only a Studio project keeps its name with its back
+    $('dv-title').hidden = !(dvs.nav === 'studio' && dvs.sp)
     if (dvs.nav === 'got') { H('dv-chips').innerHTML = ''; paintGot(got); return true }
     if (dvs.nav === 'studio') {
       loadStudio()
@@ -1396,7 +1397,7 @@
     var list = dvList()
     var q2 = ($('dv-q').value || '').trim().toLowerCase()
     var folds = dvs.nav === 'all' ? dvF.list.filter(function (f) { return f.kind !== 'fav' && (!q2 || f.name.toLowerCase().indexOf(q2) >= 0) }) : []
-    $('dv-flink').hidden = !inF; $('dv-flink').querySelector('span').textContent = dv('linkT')
+    $('dv-flink').hidden = !inF; $('dv-flink').title = $('dv-flink').ariaLabel = dv('linkT')
     var fcount = function (f) { return all.filter(function (m) { return inNav(m, 'f:' + f.id) }).length }
     if (!list.length && !folds.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(inF ? DV_FOLD : DV_IC.many) + '<span>' + esc(inF ? dv('emptyF') : all.length ? dv('none') : w('noneYet')) + '</span></p>'; return true }
     var icon2 = function (m, k) { return '<span class="dv-ic" style="--kc:' + KC[k] + '">' + sv(m.files && m.files.length > 1 ? DV_IC.many : DV_IC[k]) + thumbOf(m) + '</span>' }
