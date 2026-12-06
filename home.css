@@ -1748,3 +1748,14 @@ html:active-view-transition main > .card { -webkit-backdrop-filter: blur(0) satu
   .dv-top [data-tip]:hover::after { opacity: 1; transform: translate(-50%, 0) scale(1); transition-delay: .25s; }
   .dv-views.is-list .dv-colsbtn { overflow: visible; }
 }
+/* Maybe you mean (Alex, 6 Dec): one quiet line under the search, the names as small glass pills */
+.dv-sugg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 4px; font: 500 12.5px var(--sans); color: var(--muted); }
+.dv-sugg[hidden] { display: none; }
+.dv-sugg > span { margin-right: 2px; }
+.dv-sugg button { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); font: 600 12.5px var(--sans); cursor: pointer; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background .2s; }
+.dv-sugg button:hover { background: rgba(255,255,255,.14); }
+/* the search's clear X as white as the words (Alex, 6 Dec) */
+.dv-search input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-left: 8px; cursor: pointer; background: var(--text, #fff);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6 6 18' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6 6 18' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / 16px no-repeat; opacity: 1; }
+.dv-search input[type="search"]::-webkit-search-cancel-button:hover { opacity: 1; }
