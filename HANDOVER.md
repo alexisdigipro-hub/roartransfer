@@ -53,6 +53,7 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
 - Open: on an iPhone a PDF inside a page may show only its first page; if Alex sees that, open it in Safari's own viewer.
 
 ## 6 December 2026, later
+- Studio darkens to 75% black (was 50%); leaving Studio the picture lights up again slowly (home.css .bg::before, html.stu-undim from oneHide, 2.6 s). Six grid samples for the project tiles, all square: https://claude.ai/artifact/Hf9CbJXkwN3UVSQVYdfa3K (waiting for Alex's pick).
 - Studio Projects, second pass: the photo darkens slowly to 50% black on every opening (@property --rsdk, rs-dim 2.6 s; index.html's oneShow calls rtDim), no accent tint; no Projects title; one row: search, New project, grid | list as My files', the bell; at the foot "N projects · size" and the size slider (rs-pz, --pz on #pgrid).
 - Studio: the background photo 50% darker with a 50% wash of the accent (body::before, blend color); the Projects page has My files' bar: a wide search that filters the projects, New project in the kinds' place, then the views (.projbar, kept still with the head by vbWrap); the bell stays where it was.
 - Links show a change at once: the Worker asks GitHub Pages for a page under a passing extra key (__rtv, every 5 s, never seen in the address), so GitHub's 10-minute CDN copy of each link address is skipped. Deployed 6 Dec.

@@ -1071,6 +1071,7 @@
     if (!oneP.on) return
     oneP.on = false
     var de = document.documentElement; de.classList.remove('stu-on', 'stu-wait')
+    de.classList.remove('stu-undim'); void de.offsetWidth; de.classList.add('stu-undim'); clearTimeout(oneP.ud); oneP.ud = setTimeout(function () { de.classList.remove('stu-undim') }, 2700)
     try { window.focus() } catch (e) {}
   }
   function oneHome(h) {
