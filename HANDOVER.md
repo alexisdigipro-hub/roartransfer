@@ -23,6 +23,16 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
   the keyboard in Settings fields and full-screen video in Studio). Safari's toolbar no longer shrinks while scrolling
   Studio (the page itself does not scroll there). Old My Brand code in home.js (`paintBrandPage`) can still be removed.
 
+## 6 December 2026: Studio's pages still, and Read over the page
+- Every page of Studio with a head (project, folder, song, file, Finals, playlist) now has the still frame on a computer,
+  as Settings and Admin: app.js `vbWrap` (a MutationObserver on #view) puts whatever follows `.head` into `.vbody`, the
+  only thing that scrolls (no scroll bar, faded edges); the notes beside a player stay at its top. A phone scrolls as before.
+- Read on a PDF, Word or text file opens the document over the frame on a computer, over the whole screen on a phone
+  (`docRead`: the pane goes to body, `fit()` sizes it to #view; bar with the name, Download, Close; Escape closes; "Note
+  on this" closes it first). The page under a frame no longer scrolls (home.css `html.stu-on`).
+- Test bed for Studio's pages with a song, a PDF and a photo folder: not in the repo (it lived in the session's scratch).
+- Open: on an iPhone a PDF inside a page may show only its first page; if Alex sees that, open it in Safari's own viewer.
+
 ## What was done on 5 December 2026 (all live, PRs #199 to #202)
 - `nav.js` (loaded in the head of both documents): cross-document View Transitions (header, menu, footer and frame
   stay, content slides from the side it comes from; `rt-dir` in sessionStorage), the painted glass (`--bgb`) and the

@@ -416,15 +416,37 @@
     var card = box.querySelector('.fcardx')
     var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn'; rb.id = 'fread'; rb.innerHTML = ic('full') + ' Read'
     if (card) { var dlb = card.querySelector('#fdl'), acts = document.createElement('span'); acts.className = 'fc-acts'; acts.appendChild(rb); if (dlb) { card.insertBefore(acts, dlb); acts.appendChild(dlb) } else card.appendChild(acts) }
-    var pane = document.createElement('div'); pane.className = 'docv docv-' + dk; pane.innerHTML = '<div class="docv-in"><div class="docv-body"><div class="spin"></div></div></div>'; box.appendChild(pane)
-    var body = pane.querySelector('.docv-body'), loaded = false
-    var fail = function () { if (pane.isConnected) pane.remove(); if (rb.isConnected) rb.remove() }
-    rb.onclick = function () {
-      var open = !pane.classList.contains('open'); pane.classList.toggle('open', open)
-      rb.innerHTML = open ? ic('x') + ' Close' : ic('full') + ' Read'
-      if (open && !loaded) { loaded = true; load() }
-      if (open) setTimeout(function () { pane.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, 120)
+    // Read opens the document over the page's frame (on a phone over the whole screen), with its name, Download and Close
+    // on top, so the document's own scroll is the only one (Alex, 6 Dec: "it opens underneath, the scrolls are double")
+    var pane = document.createElement('div'); pane.className = 'docv docv-' + dk; pane.setAttribute('role', 'dialog'); pane.setAttribute('aria-label', x.file_name || 'Document')
+    pane.innerHTML = '<div class="docv-bar"><span class="docv-ic">' + ic('file') + '</span><span class="docv-nm" data-notr>' + esc(x.file_name || '') + '</span><span class="docv-acts">' + (canDl ? '<button type="button" class="btn sm" data-dvdl>' + ic('down') + ' Download</button>' : '') + '<button type="button" class="ico sm" data-dvx aria-label="Close" title="Close">' + ic('x') + '</button></span></div><div class="docv-in"><div class="docv-body"><div class="spin"></div></div></div>'
+    var body = pane.querySelector('.docv-body'), loaded = false, home = box
+    var fail = function () { shut(); if (pane.isConnected) pane.remove(); if (rb.isConnected) rb.remove() }
+    function fit() {
+      if (!pane.classList.contains('open')) return
+      var v = $('#view'), r = v && VB_FIX.matches ? v.getBoundingClientRect() : null
+      if (r) { pane.style.left = r.left + 'px'; pane.style.top = Math.max(0, r.top) + 'px'; pane.style.width = r.width + 'px'; pane.style.height = Math.min(r.height, innerHeight - Math.max(0, r.top) - 8) + 'px' }
+      else { pane.style.left = pane.style.top = pane.style.width = pane.style.height = '' }
     }
+    function key(e) { if (e.key === 'Escape') { e.preventDefault(); shut() } }
+    function shut() {
+      if (!pane.classList.contains('open')) return
+      pane.classList.remove('open'); document.documentElement.classList.remove('docv-on')
+      removeEventListener('resize', fit); removeEventListener('scroll', fit, true); document.removeEventListener('keydown', key, true)
+      if (pane.isConnected) home.appendChild(pane)
+      try { rb.focus() } catch (e) {}
+    }
+    rb.onclick = function () {
+      if (!pane.isConnected) return
+      document.body.appendChild(pane); pane.classList.add('open'); document.documentElement.classList.add('docv-on'); fit()
+      addEventListener('resize', fit); addEventListener('scroll', fit, true); document.addEventListener('keydown', key, true)
+      if (!loaded) { loaded = true; load() }
+    }
+    pane.querySelector('[data-dvx]').onclick = shut
+    var dvdl = pane.querySelector('[data-dvdl]'); if (dvdl) dvdl.onclick = function () { var d = card && card.querySelector('#fdl'); if (d) d.click() }
+    // the page leaves (another file, another tab): the open document goes with it
+    var gone = setInterval(function () { if (!rb.isConnected) { clearInterval(gone); shut(); if (pane.isConnected) pane.remove() } }, 800)
+    box.appendChild(pane)
     // words picked in the text become the start of a note about them (Alex, 3 Dec: "work on the text, to correct it")
     if (dk !== 'pdf' && canDo('commenter')) {
       var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'btn sm main docv-note'; nb.hidden = true; nb.innerHTML = ic('pin') + ' Note on this'; pane.appendChild(nb)
@@ -443,6 +465,7 @@
       nb.addEventListener('mousedown', function (e) { e.preventDefault() })
       nb.onclick = function () {
         var ta = $('#cmp-t'); nb.hidden = true; if (!ta) return
+        shut()
         ta.value = '\u201C' + picked + '\u201D \u2192 ' + ta.value
         ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length)
         if (window.innerWidth < 900) ta.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -723,6 +746,29 @@
     if (r.kind === 'admin') return renderAdmin()
     return renderProjects()
   }
+
+  // one still frame on a computer for every page of Studio (Alex, 6 Dec: "the project, a folder, a song: one scroll more, it
+  // should be fixed"): as Settings and Admin, the frame and its head stand still and only what is under the head scrolls,
+  // with no scroll bar. Whatever a page puts after its head goes into .vbody (also what it adds later); a phone scrolls as before
+  var VB_FIX = window.matchMedia ? matchMedia('(min-width: 901px)') : { matches: false }
+  function vbWrap() {
+    var v = $('#view'); if (!v) return
+    var hd = null; for (var i = 0; i < v.children.length; i++) if (v.children[i].classList.contains('head')) { hd = v.children[i]; break }
+    var on = !!(VB_FIX.matches && session && !share && hd && !$('.set4, .set2, .adm-tabs-w', v))
+    var vb = $(':scope > .vbody', v)
+    if (!on) {
+      v.classList.remove('vfix')
+      if (vb) { while (vb.firstChild) v.insertBefore(vb.firstChild, vb); vb.remove() }
+      return
+    }
+    if (!vb) { vb = document.createElement('div'); vb.className = 'vbody' }
+    var after = false, move = []
+    for (var k = 0; k < v.children.length; k++) { var c = v.children[k]; if (c === hd) { after = true; continue } if (after && c !== vb) move.push(c) }
+    if (vb.parentNode !== v || vb.previousElementSibling !== hd) v.insertBefore(vb, hd.nextSibling)
+    move.forEach(function (c) { vb.appendChild(c) })
+    v.classList.add('vfix')
+  }
+  ;(function () { var v = $('#view'); if (!v || !window.MutationObserver) return; new MutationObserver(vbWrap).observe(v, { childList: true }); if (VB_FIX.addEventListener) VB_FIX.addEventListener('change', vbWrap) })()
 
   // =====================================================================================================
   // signed out: what it is, and the sign-in (Roar Account first, email below, as RoarTransfer)
