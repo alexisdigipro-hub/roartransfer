@@ -1619,3 +1619,17 @@ html.stu-wait main{visibility:hidden;animation:stu-w 0s 4s forwards}
 .dv-nav-k.dv-nav-kl { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
 .dv-nav-k.dv-nav-kl::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.22), transparent); }
 #dv-title[hidden] { display: none !important; }
+/* MyDrive's tiles: only the picture, the star and the menu on its top corner (Alex, 6 Dec) */
+.dv-tile.dv-tile2 { padding: 0; gap: 0; border: 0; background: none; border-radius: 14px; }
+.dv-tile.dv-tile2:hover { background: none; }
+.dv-tile.dv-tile2 .dv-pic { border-radius: 14px; aspect-ratio: 4 / 3; }
+.dv-tile2 .dv-tacts { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; z-index: 1; }
+.dv-tile2 .dv-tacts .dv-star, .dv-tile2 .dv-tacts .dv-more { width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,.42); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; opacity: 1; }
+.dv-tile2 .dv-tacts .dv-star svg, .dv-tile2 .dv-tacts .dv-more svg { width: 15px; height: 15px; }
+.dv-tile2 .dv-tacts .dv-star.on { color: #f5b942; }
+.dv-tile2 .dv-tacts .dv-star:hover, .dv-tile2 .dv-tacts .dv-more:hover { background: rgba(0,0,0,.6); }
+@media (max-width: 760px) {
+  .dv-tile2 .dv-tacts { top: 5px; right: 5px; gap: 4px; }
+  .dv-tile2 .dv-tacts .dv-star, .dv-tile2 .dv-tacts .dv-more { width: 24px; height: 24px; }
+  .dv-tile2 .dv-tacts .dv-star svg, .dv-tile2 .dv-tacts .dv-more svg { width: 13px; height: 13px; }
+}

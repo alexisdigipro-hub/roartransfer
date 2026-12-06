@@ -1284,6 +1284,16 @@
     var q = ($('dv-q').value || '').trim().toLowerCase()
     var list = got.filter(function (g) { return !q || [g.sender_name, g.sender_email, g.message].some(function (x) { return (x || '').toLowerCase().indexOf(q) >= 0 }) })
     if (!list.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(DV_IC.many) + '<span>' + esc(got.length ? dv('none') : pw('noneGot')) + '</span></p>'; return }
+    // tiles as everywhere else in MyDrive (Alex, 6 Dec): the picture alone, opening it on its corner
+    if (dvs.view !== 'list') {
+      H('dv-body').innerHTML = '<div class="dv-grid">' + list.map(function (g) {
+        var u = PAGE + g.bundle, tip = (g.sender_name || g.sender_email || '') + ' · ' + size(Number(g.bytes || 0)) + ' · ' + dvShort(new Date(g.created_at).getTime())
+        return '<a class="dv-tile dv-tile2" href="' + esc(u) + '" target="_blank" rel="noopener" title="' + esc(tip) + '" aria-label="' + esc(g.sender_name || g.sender_email || '') + '">'
+          + '<span class="dv-pic" style="--kc:#2fd36b">' + sv(DV_IC.many) + '<img src="/og/' + esc(g.bundle) + '.jpg" alt="" loading="lazy" onerror="this.remove()">'
+          + '<span class="dv-tacts"><span class="dv-more">' + sv('<path d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>') + '</span></span></span></a>'
+      }).join('') + '</div>'
+      return
+    }
     H('dv-body').innerHTML = '<div class="dv-table got"><div class="dv-tr dv-thead"><span>' + esc(lang === 'el' ? 'Από' : 'From') + '</span><span class="c-to">Email</span><span class="col-s">' + esc(dv('sent')) + '</span><span>' + esc(dv('size')) + '</span><span></span></div>'
       + list.map(function (g) {
         var u = PAGE + g.bundle
@@ -1399,10 +1409,10 @@
       }).join('') + '</div>' : '') + '<div class="dv-grid">' + list.map(function (m) {
         var n = mine.indexOf(m), k = dvKindOf(m), on2 = live(m), left = new Date(m.expires).getTime() - Date.now()
         var pic = on2 && m.cover ? '<img src="/og/' + esc(m.cover) + '.jpg" alt="" loading="lazy" onerror="this.remove()">' : ''
-        return '<div class="dv-tile' + (on2 ? '' : ' off') + '" data-dn="' + n + '" role="button" tabindex="0" draggable="' + (on2 ? 'true' : 'false') + '">'
-          + '<span class="dv-tn">' + icon2(m, k) + '<b title="' + esc(m.name) + '">' + esc(m.name) + '</b>' + star(n) + more(n) + '</span>'
-          + '<span class="dv-pic" style="--kc:' + KC[k] + '">' + sv(DV_IC[k]) + pic + (m.files && m.files.length > 1 ? '<b class="dv-n">' + esc(dv('nFiles')(m.files.length)) + '</b>' : '') + '</span>'
-          + '<small class="dv-meta">' + esc(sz(m.size)) + ' · ' + esc(m.deleted ? w('deleted') : on2 ? leftText(left) : w('expired')) + '</small></div>'
+        // the picture alone, the star and the menu on it (Alex, 6 Dec); the name and the rest are the tile's tooltip
+        var tip = m.name + ' · ' + sz(m.size) + ' · ' + (m.deleted ? w('deleted') : on2 ? leftText(left) : w('expired'))
+        return '<div class="dv-tile dv-tile2' + (on2 ? '' : ' off') + '" data-dn="' + n + '" role="button" tabindex="0" title="' + esc(tip) + '" aria-label="' + esc(m.name) + '" draggable="' + (on2 ? 'true' : 'false') + '">'
+          + '<span class="dv-pic" style="--kc:' + KC[k] + '">' + sv(DV_IC[k]) + pic + '<span class="dv-tacts">' + star(n) + more(n) + '</span></span></div>'
       }).join('') + '</div>'
     }
     return true
