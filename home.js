@@ -1274,7 +1274,7 @@
     var q = ($('dv-q').value || '').trim().toLowerCase()
     var list = dvAll().filter(function (m) {
       if (!inNav(m, dvs.nav) || !inWhen(m)) return false
-      if (dvs.type && dvKindOf(m) !== dvs.type) return false
+      if (dvs.type && (dvs.type === 'other' ? /^(video|image)$/.test(dvKindOf(m)) : dvKindOf(m) !== dvs.type)) return false
       if (dvs.who === '-' ? m.sentTo && m.sentTo.length : dvs.who && (m.sentTo || []).indexOf(dvs.who) < 0) return false
       if (dvs.src && where(m) !== dvs.src) return false
       return !q || [m.name, m.title].concat((m.files || []).map(function (f) { return f.name })).concat(m.sentTo || []).some(function (x) { return (x || '').toLowerCase().indexOf(q) >= 0 })
@@ -1384,7 +1384,9 @@
     $('dv-v-bin').querySelector('span').textContent = dv('binEmpty')
     if (inBin) { $('dv-title').hidden = true; $('dv-sortbtn').hidden = true }
     var whenL = { today: dv('today'), d7: dv('d7'), d30: dv('d30'), year: dv('year') }
-    $('dv-chips').hidden = inBin
+    // no filter row any more (Alex, 6 Dec): the kinds are three signs beside the views
+    $('dv-chips').hidden = true; dvs.who = dvs.when = dvs.src = ''
+    Array.prototype.forEach.call($('dv-kinds').children, function (b) { b.classList.toggle('on', dvs.type === b.dataset.kind) })
     H('dv-chips').innerHTML = dvChip('type', dv('type'), dvs.type ? KIND_LABEL(dvs.type) : '')
       + dvChip('who', dv('people'), dvs.who === '-' ? dv('linkOnly') : dvs.who)
       + dvChip('when', dv('when'), whenL[dvs.when] || '')
@@ -1496,6 +1498,7 @@
     var opts = [['date', dv('sent')], ['name', dv('name')], ['size', dv('size')], ['exp', dv('exp')], ['dl', dv('dls')]]
     dvPop($('dv-sortbtn'), '<div class="dv-menu">' + opts.map(function (o) { return '<button type="button" data-srt="' + o[0] + '"' + (dvs.sort === o[0] ? ' class="on"' : '') + '><span>' + esc(o[1]) + '</span>' + (dvs.sort === o[0] ? sv(ar, 'dv-tick') : '') + '</button>' }).join('') + '</div>', 'sort')
   })
+  $('dv-kinds').addEventListener('click', function (e) { var b = e.target.closest('[data-kind]'); if (!b) return; dvs.type = dvs.type === b.dataset.kind ? '' : b.dataset.kind; paintMine() })
   $('dv-colsbtn').addEventListener('click', function () {
     var tk = '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
     dvPop($('dv-colsbtn'), '<div class="dv-menu dv-colmenu">' + DV_COLS.map(function (c) { return '<button type="button" data-col="' + c[0] + '"' + (dvs.cols[c[0]] ? ' class="on"' : '') + '><span>' + esc(dv(c[1])) + '</span>' + (dvs.cols[c[0]] ? sv(tk, 'dv-tick') : '') + '</button>' }).join('') + '</div>', 'more-cols')

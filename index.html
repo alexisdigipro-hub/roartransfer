@@ -39,7 +39,7 @@
 <script src="/nav.js?v=a3fdebc158"></script>
 <script>/* one page (5 Dec): an address of Studio or Settings keeps this page's own content out of sight until Studio's frame shows */try{if(/^#(studio|settings|storage)/.test(location.hash)&&localStorage.getItem('roarme-auth-2'))document.documentElement.classList.add('stu-wait')}catch(e){}</script>
 <script src="/design.js?v=f62b3fd7ca"></script>
-<link rel="stylesheet" href="/home.min.css?v=0403b82e20">
+<link rel="stylesheet" href="/home.min.css?v=363c17f2c7">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -410,7 +410,7 @@
       <section class="dv-main">
         <div class="dv-top">
           <button type="button" class="dv-menu-btn" id="dv-menu" aria-label="Places"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button><label class="dv-search"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></svg><input id="dv-q" type="search" autocomplete="off"></label>
-          <div class="dv-views" id="dv-views"><button type="button" data-v="grid"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g></svg></button><button type="button" data-v="list"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button><button type="button" class="dv-colsbtn" id="dv-colsbtn" aria-label="Columns" title="Columns"><svg viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></g></svg></button></div>
+          <div class="dv-views dv-kinds" id="dv-kinds" role="group" aria-label="Kind"><button type="button" data-kind="video" title="Videos" aria-label="Videos"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="m10 9.2 5 2.8-5 2.8z"/></g></svg></button><button type="button" data-kind="image" title="Pictures" aria-label="Pictures"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-5-5-9.5 9"/></g></svg></button><button type="button" data-kind="other" title="Other" aria-label="Other"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7.5A2.5 2.5 0 0 0 5 6v12a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18V8.5z"/><path d="M14 3.5v5h5"/></g></svg></button></div><div class="dv-views" id="dv-views"><button type="button" data-v="grid"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g></svg></button><button type="button" data-v="list"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button><button type="button" class="dv-colsbtn" id="dv-colsbtn" aria-label="Columns" title="Columns"><svg viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></g></svg></button></div>
           <button type="button" class="dv-exit" id="dv-exit"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         </div>
         <div class="dv-trow"><h2 class="dv-title" id="dv-title"></h2><button type="button" class="pill sm dv-flink" id="dv-flink" hidden><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Get link</span></button><button type="button" class="dv-sortbtn" id="dv-sortbtn"></button><button type="button" class="pill sm dv-v-bin" id="dv-v-bin" hidden><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Empty bin</span></button></div>
@@ -534,7 +534,7 @@
 
 <script src="/supabase-2.45.4.js"></script>
 <script src="/zip.js?v=3"></script>
-<script src="/home.min.js?v=fb47d94346"></script>
+<script src="/home.min.js?v=d587742bc1"></script>
 <i id="rt-ready" hidden></i>
 </body>
 </html>
