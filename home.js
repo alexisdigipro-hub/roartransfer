@@ -1194,8 +1194,9 @@
   } catch (e) {}
   // the small menus hang on the page itself (inside the card's glass a fixed menu would be placed by the card)
   document.body.appendChild($('dv-pop'))
-  var DV_COLS = [['date', 'sent', '110px'], ['exp', 'exp', '120px'], ['size', 'size', '100px'], ['dl', 'dls', '96px']]
-  function dvColsTpl() { return 'minmax(0,2.6fr) minmax(0,1.6fr) ' + DV_COLS.filter(function (c) { return dvs.cols[c[0]] }).map(function (c) { return c[2] }).join(' ') + ' 84px' }
+  // the name takes what is left; Access and the other columns keep even, close widths (Alex, 6 Dec)
+  var DV_COLS = [['date', 'sent', 'minmax(64px,100px)'], ['exp', 'exp', 'minmax(80px,110px)'], ['size', 'size', 'minmax(64px,100px)'], ['dl', 'dls', 'minmax(64px,100px)']]
+  function dvColsTpl() { return 'minmax(200px,1fr) minmax(110px,170px) ' + DV_COLS.filter(function (c) { return dvs.cols[c[0]] }).map(function (c) { return c[2] }).join(' ') + ' 84px' }
   function dvColsBlank() { return DV_COLS.filter(function (c) { return dvs.cols[c[0]] }).map(function () { return '<span class="c-d"></span>' }).join('') }
   function dvKeep() { try { localStorage.setItem('rt-drive-v', JSON.stringify({ view: dvs.view, sort: dvs.sort, dir: dvs.dir, cols: dvs.cols })) } catch (e) {} }
   // every Pro (Alex, 27 Nov: "open Drive to the Pros"); the admin too, unless looking as Free
@@ -1371,7 +1372,9 @@
     $('dv-up').querySelector('span').textContent = dv('up')
     $('dv-newf').querySelector('span').textContent = dv('newF')
     $('dv-exit').title = $('dv-exit').ariaLabel = dv('classic')
-    Array.prototype.forEach.call($('dv-views').children, function (b) { b.classList.toggle('on', b.dataset.v === dvs.view); b.title = dv(b.dataset.v) })
+    Array.prototype.forEach.call($('dv-views').querySelectorAll('[data-v]'), function (b) { b.classList.toggle('on', b.dataset.v === dvs.view); b.title = dv(b.dataset.v) })
+    // the ⋮ for the columns only in the list; it folds away in the big tiles (Alex, 6 Dec)
+    $('dv-views').classList.toggle('is-list', dvs.view === 'list'); $('dv-colsbtn').tabIndex = dvs.view === 'list' ? 0 : -1
     var SORT_L = { name: dv('name'), date: dv('sent'), exp: dv('exp'), size: dv('size'), dl: dv('dls') }
     H('dv-sortbtn').innerHTML = '<span>' + esc(SORT_L[dvs.sort]) + '</span>' + sv(dvs.dir > 0 ? '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>' : '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>')
     $('dv-sortbtn').hidden = dvs.nav === 'got'

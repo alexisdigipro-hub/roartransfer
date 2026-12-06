@@ -1653,3 +1653,7 @@ html:not(.rt-greek) .lang { display: none !important; }
   #adm-tab button { height: 40px; padding-top: 0; padding-bottom: 0 }
 }
 @media (min-width: 901px) { #v-admin > .adm-tab { margin-top: -10px } }
+/* the ⋮ shows only in the list and folds away into the capsule in the big tiles (Alex, 6 Dec) */
+.dv-views .dv-colsbtn { overflow: hidden; transition: width .32s var(--ease, ease), opacity .2s, transform .32s var(--ease, ease); }
+.dv-views:not(.is-list) .dv-colsbtn { width: 0 !important; min-width: 0; padding: 0; opacity: 0; transform: scale(.6); pointer-events: none; }
+.dv-table.dv-cols .c-to .dv-to { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
