@@ -2548,7 +2548,7 @@
   function siteBg() { try { return localStorage.getItem('rs-bg') || 'rt' } catch (e) { return 'rt' } }
   function brPreview() {
     var st = br.style, v = lookVars(st), css = Object.keys(v).map(function (k) { return k + ':' + v[k] }).join(';')
-    var bg = br.bgs[0] || (siteBgs && siteBgs[0] && siteBgs[0].url) || ''
+    var bg = br.bgs[0] || (onBgs()[0] && onBgs()[0].url) || ''
     var nm = br.name || (user && user.email ? user.email.split('@')[0] : 'Studio')
     return '<div class="brp" style="' + esc(css) + '">'
       + (bg ? '<img class="brp-bg" src="' + esc(bg) + '" alt="">' : '') + '<i class="brp-veil"></i>'
@@ -2687,6 +2687,8 @@
   // ---- the backgrounds (Alex, 20 Oct: his own pictures; since 25 Oct chosen in Admin > Backgrounds) ----
   // a link's or a Receive-files page waits to know whose it is, so a Pro's own backgrounds show from the start
   var siteBgs = null, bgSet = false, bgWait = getting || dropping
+  // the site's pictures that are on (Alex, 6 Dec: a picture can be turned off in Admin without deleting it)
+  function onBgs() { return (siteBgs || []).filter(function (b) { return !b.off }) }
   // a phone shows only the middle of a picture: it gets a narrow copy of it, about a third of the weight (Alex, 3 Dec: "as light as it gets")
   function mobBg(u) { return u }  // the phone copies were too soft (Alex, 4 Dec): every device takes the full picture again
   function setBg(u) {
@@ -2736,7 +2738,7 @@
     if (fromSite) held = last
   } catch (e) {}
   function siteBg() {
-    var l = siteBgs && siteBgs.length ? siteBgs.map(function (b) { return b.url }) : STILLS.map(function (x) { return 'stills/' + x.f })
+    var l = onBgs().length ? onBgs().map(function (b) { return b.url }) : STILLS.map(function (x) { return 'stills/' + x.f })
     if (held && l.indexOf(held) >= 0) return held
     var other = l.filter(function (u) { return u !== last })
     held = pick(other.length ? other : l)
@@ -2763,7 +2765,7 @@
     if (bgWait) { bgWait = false; setBg(b && b.bgs && b.bgs.length ? pick(b.bgs) : siteBg()) }
   }
   function loadSiteBgs() {
-    return fetch(URL_ + '/rest/v1/roar_transfer_backgrounds?select=id,url,sort&order=sort.asc,created_at.asc', { headers: { apikey: KEY } })
+    return fetch(URL_ + '/rest/v1/roar_transfer_backgrounds?select=id,url,sort,off&order=sort.asc,created_at.asc', { headers: { apikey: KEY } })
       .then(function (r) { return r.ok ? r.json() : [] }).catch(function () { return [] })
       .then(function (l) {
         siteBgs = Array.isArray(l) ? l : []
@@ -2786,7 +2788,7 @@
       }
     }
   } catch (e) {}
-  if (!bgWait && !bgSet && siteBgs && siteBgs.length) setBg(siteBg())
+  if (!bgWait && !bgSet && onBgs().length) setBg(siteBg())
   setTimeout(function () { if (!bgSet) { bgWait = false; setBg(siteBg()) } }, 1500)
 
   // Admin > Backgrounds
@@ -2818,12 +2820,21 @@
     $('adm-bg-sub').textContent = pw('bgSub')
     var l = siteBgs || []
     $('adm-bg-n').textContent = $('tc-bg').textContent = fmtN(l.length)
-    $('adm-bgs').innerHTML = l.map(function (b) { return '<div class="tile"><img src="' + esc(b.url) + '" alt="" loading="lazy"><button type="button" class="x" data-bgrm="' + esc(b.id) + '" aria-label="Remove"><svg><use href="#i-x"/></svg></button></div>' }).join('')
+    $('adm-bgs').innerHTML = l.map(function (b) { return '<div class="tile' + (b.off ? ' off' : '') + '"><img src="' + esc(b.url) + '" alt="" loading="lazy"><button type="button" class="x vis" data-bgoff="' + esc(b.id) + '" aria-pressed="' + (b.off ? 'true' : 'false') + '" aria-label="' + (b.off ? pw('bgOn') : pw('bgOff')) + '" title="' + (b.off ? pw('bgOn') : pw('bgOff')) + '"><svg><use href="#i-' + (b.off ? 'eyeoff' : 'eye') + '"/></svg></button><button type="button" class="x" data-bgrm="' + esc(b.id) + '" aria-label="Remove"><svg><use href="#i-x"/></svg></button></div>' }).join('')
       + '<button type="button" class="add" id="adm-bg-add"' + (bgBusy ? ' disabled' : '') + '><svg><use href="#i-up"/></svg>' + pw('bAdd') + '</button>'
     slimBgs()
   }
   $('adm-bgs').addEventListener('click', async function (e) {
     if (e.target.closest('#adm-bg-add')) { $('adm-bg-file').click(); return }
+    var o = e.target.closest('[data-bgoff]')
+    if (o) {
+      var ob = (siteBgs || []).filter(function (y) { return y.id === o.dataset.bgoff })[0]; if (!ob) return
+      ob.off = !ob.off; paintAdmBg()
+      var ro = await sb.from('roar_transfer_backgrounds').update({ off: ob.off }).eq('id', ob.id)
+      if (ro.error) { ob.off = !ob.off; paintAdmBg(); $('adm-bg-err').textContent = ro.error.message; $('adm-bg-err').hidden = false; return }
+      try { localStorage.setItem('rt-bgs', JSON.stringify(siteBgs)) } catch (x2) {}
+      return
+    }
     var x = e.target.closest('[data-bgrm]'); if (!x) return
     var b = (siteBgs || []).filter(function (y) { return y.id === x.dataset.bgrm })[0]
     if (!b || !window.confirm(pw('bgAsk'))) return
@@ -3460,7 +3471,7 @@
       bBig: 'Pictures can be up to 10 MB.', details: 'Details', expT: 'Expires', pwNew: 'New password (empty keeps it as it is)', pwOff: 'Remove password',
       pwT: 'Password', pwHas: 'On', pwNo: 'None', pwSet: 'Add a password', pwChange: 'Type a new one', payOff: 'Off', actT: 'Activity',
       saveC: 'Save changes', locked: 'Has a password', payT: 'Locked until paid', payOn: 'Awaiting payment', noEv: 'Not opened yet.', evOpen: 'Opened', evDl: 'Downloaded', maxT: function (d) { return 'At most until ' + d },
-      bgSub: 'The pictures behind every page; one shows at random on each visit. Pro accounts can use their own on their links.', bgAsk: 'Remove this background?',
+      bgSub: 'The pictures behind every page; one shows at random on each visit. Pro accounts can use their own on their links.', bgAsk: 'Remove this background?', bgOff: 'Turn off (keep it)', bgOn: 'Turn back on',
       'h.all': 'Every <b>transfer</b>.', 's.all': 'Every file sent, newest first; tap an account under Accounts to see only theirs.',
       'h.acc': 'The <b>accounts</b>.', 's.acc': 'Who signed up or sent from RoarTransfer, and how much each one sent.',
       'h.pro': 'The <b>Pros</b>.', 's.pro': 'Make an account Pro for a month, a year or for life, or take it away.',
@@ -3495,7 +3506,7 @@
       bBig: 'Οι εικόνες μπορούν να είναι ως 10 MB.', details: 'Λεπτομέρειες', expT: 'Λήγει', pwNew: 'Νέος κωδικός (κενό τον αφήνει ως έχει)', pwOff: 'Αφαίρεση κωδικού',
       pwT: 'Κωδικός', pwHas: 'Ναι', pwNo: 'Κανένας', pwSet: 'Βάλε κωδικό', pwChange: 'Γράψε νέο', payOff: 'Όχι', actT: 'Ιστορικό',
       saveC: 'Αποθήκευση', locked: 'Έχει κωδικό', payT: 'Κλειδωμένο ως την πληρωμή', payOn: 'Αναμονή πληρωμής', noEv: 'Δεν έχει ανοιχτεί ακόμα.', evOpen: 'Άνοιξε', evDl: 'Κατέβηκε', maxT: function (d) { return 'Το πολύ ως ' + d },
-      bgSub: 'Οι εικόνες πίσω από κάθε σελίδα· μία εμφανίζεται τυχαία σε κάθε επίσκεψη. Οι Pro βάζουν τις δικές τους στα links τους.', bgAsk: 'Να αφαιρεθεί αυτό το φόντο;',
+      bgSub: 'Οι εικόνες πίσω από κάθε σελίδα· μία εμφανίζεται τυχαία σε κάθε επίσκεψη. Οι Pro βάζουν τις δικές τους στα links τους.', bgAsk: 'Να αφαιρεθεί αυτό το φόντο;', bgOff: 'Απενεργοποίηση (μένει)', bgOn: 'Ενεργοποίηση ξανά',
       'h.all': 'Όλες οι <b>αποστολές</b>.', 's.all': 'Κάθε αρχείο που στάλθηκε, τα νεότερα πρώτα· πάτα έναν λογαριασμό στο Accounts για να δεις μόνο τα δικά του.',
       'h.acc': 'Οι <b>λογαριασμοί</b>.', 's.acc': 'Ποιοι γράφτηκαν ή έστειλαν από το RoarTransfer, και πόσα έστειλε ο καθένας.',
       'h.pro': 'Οι <b>Pro</b>.', 's.pro': 'Κάνε έναν λογαριασμό Pro για έναν μήνα, έναν χρόνο ή για πάντα, ή αφαίρεσέ το.',

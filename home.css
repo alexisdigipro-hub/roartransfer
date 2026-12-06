@@ -1610,3 +1610,8 @@ html.stu-wait main{visibility:hidden;animation:stu-w 0s 4s forwards}
   .dv-top .dv-views button { width: 48px; height: 42px }
   .dv-top .dv-exit { width: 52px; height: 52px }
 }
+/* Admin > Backgrounds: a picture turned off stays, dim, with a crossed eye (Alex, 6 Dec) */
+.bgs .tile .x.vis { right: 40px; }
+.bgs .tile .x.vis svg { width: 15px; height: 15px; }
+.bgs .tile.off img { opacity: .32; filter: grayscale(1); transition: opacity .2s, filter .2s; }
+.bgs .tile.off .x.vis { background: rgba(212,0,0,.85); }

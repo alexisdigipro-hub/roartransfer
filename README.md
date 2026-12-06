@@ -36,7 +36,7 @@ roartransfer.com: send files up to 5 GB free with one short link anyone can down
   "Always". SQL: `supabase/transfer-pro-plus.sql` in roarme.
 - Admin > Backgrounds (25 Oct 2026): the pictures behind every page (`roar_transfer_backgrounds`, files in
   `roartransfer-brand/site/`), one at random per visit; `stills/` only if the list cannot be read. Pictures up to 10 MB, made
-  2560 px WebP 0.86 before upload (`shrink`); older heavy ones are made light once when Admin opens (`slimBgs`).
+  2560 px WebP 0.86 before upload (`shrink`); older heavy ones are made light once when Admin opens (`slimBgs`). Since 6 Dec each has an eye beside its X: off keeps the picture but the site never shows it (column `off`).
 - Admin > Website (25 Oct 2026): roartransfer.com's own visitor numbers, no cookies and no addresses. Every page sends
   one hit (`roar_site_hit`: a random id in localStorage `rt-vid`, the page, the referring site's name, the language;
   country from Cloudflare, device from the user agent; robots and the admins' own browsers left out). Admin shows
