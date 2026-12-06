@@ -2567,3 +2567,9 @@ html:not(.rt-greek) .rt-lang, html:not(.rt-greek) .langb { display: none !import
 .s4-brand .br-font small { font-size: 11px; line-height: 1.2; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s4-brand .br-font.on { box-shadow: inset 0 0 0 1.5px rgba(var(--acc-rgb, 212,0,0), .85); background: rgba(var(--acc-rgb, 212,0,0), .14); }
 @media (max-width: 560px) { .s4-brand .br-fonts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .s4-brand .br-font b { font-size: 19px; } }
+
+/* Sign out as a small pill with its word, as on RoarTransfer's page (Alex, 6 Dec) */
+#rt-who #rt-out { width: auto !important; height: 28px; padding: 0 12px 0 10px !important; gap: 6px; display: inline-flex !important; align-items: center; border-radius: 999px !important; font-size: 12px; font-weight: 600; color: var(--text, #fff); background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); cursor: pointer; }
+#rt-who #rt-out:hover { background: rgba(255,255,255,.2); }
+#rt-who #rt-out span { white-space: nowrap; }
+@media (max-width: 480px) { #rt-who #rt-out { width: 28px !important; padding: 0 !important; justify-content: center; } #rt-who #rt-out span { display: none; } }
