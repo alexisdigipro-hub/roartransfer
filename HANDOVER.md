@@ -30,6 +30,13 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
 - Read on a PDF, Word or text file opens the document over the frame on a computer, over the whole screen on a phone
   (`docRead`: the pane goes to body, `fit()` sizes it to #view; bar with the name, Download, Close; Escape closes; "Note
   on this" closes it first). The page under a frame no longer scrolls (home.css `html.stu-on`).
+- Every frame the height of My Files (Alex, 6 Dec): on a computer every frame (Send aside) starts at 129px and ends at
+  100dvh - 250px, the footer at the same place and size (studio/style.css last blocks; home.css #v-admin 250). The
+  header's account pill (PRO, mail, sign-out) and EN | GR in Studio match the other tabs to the pixel; the frame is
+  100vw wide so its own scroll gutter falls where the page's does (the 15px sideways shift is gone).
+- The Send card had lost its frosted glass since 5 Dec (#199): a view-transition-name kept all the time closes its part
+  off, so a backdrop blur inside sees nothing. nav.js now names the parts only while a transition runs
+  (:active-view-transition). Measured: the card is pixel for pixel as on 4 Dec.
 - Test bed for Studio's pages with a song, a PDF and a photo folder: not in the repo (it lived in the session's scratch).
 - Open: on an iPhone a PDF inside a page may show only its first page; if Alex sees that, open it in Safari's own viewer.
 
