@@ -1618,3 +1618,4 @@ html.stu-wait main{visibility:hidden;animation:stu-w 0s 4s forwards}
 /* MyDrive's places: FOLDERS with a fine line to its right, one's own folders under it (Alex, 6 Dec) */
 .dv-nav-k.dv-nav-kl { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
 .dv-nav-k.dv-nav-kl::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.22), transparent); }
+#dv-title[hidden] { display: none !important; }

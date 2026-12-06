@@ -56,6 +56,7 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
 - Send's card no longer stretches out of the previous tab's card when it appears (nav.js: #v-pick has its own view-transition name, rt-pick, and slides in at its own size).
 - Admin > Backgrounds: each picture has a round eye beside its X (Alex: "turn some off without deleting them, to put them back later"). Off = dim and grey with a crossed eye, never shown on the site (home.js onBgs() is the list the site picks from; Admin shows all). Column roar_transfer_backgrounds.off (boolean, default false), applied on 6 Dec in RoarMe's Supabase.
 - MyDrive's places in Alex's order: My files, Received, Favorites, Shared, Studio Delivery, Expired; then FOLDERS with a fine gradient line to its right (.dv-nav-kl, always shown) and one's own folders under it.
+- No title over My files in MyDrive (#dv-title hidden on 'all'; the other places keep theirs). Studio's start: Projects (28px) and "N projects · size stored" on one line, centred with the buttons (.head.phead).
 
 ## What was done on 5 December 2026 (all live, PRs #199 to #202)
 - `nav.js` (loaded in the head of both documents): cross-document View Transitions (header, menu, footer and frame
