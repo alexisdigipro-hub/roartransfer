@@ -1739,3 +1739,12 @@ html:active-view-transition main > .card { -webkit-backdrop-filter: blur(0) satu
   .dv-side .dv-acts3 { margin-top: 8px; }
   .dv-side #dv-nav { margin-top: 26px; }
 }
+/* the top row's labels (Alex, 6 Dec): a small dark glass pill that rises under the sign */
+@media (hover: hover) {
+  .dv-top [data-tip] { position: relative; }
+  .dv-top [data-tip]::after { content: attr(data-tip); position: absolute; top: calc(100% + 10px); left: 50%; z-index: 30; padding: 6px 11px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+    font: 600 12px var(--sans); letter-spacing: .01em; color: #fff; background: rgba(20,22,26,.86); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.1);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); opacity: 0; transform: translate(-50%, -4px) scale(.96); transition: opacity .16s ease, transform .2s cubic-bezier(.2,.8,.2,1); }
+  .dv-top [data-tip]:hover::after { opacity: 1; transform: translate(-50%, 0) scale(1); transition-delay: .25s; }
+  .dv-views.is-list .dv-colsbtn { overflow: visible; }
+}
