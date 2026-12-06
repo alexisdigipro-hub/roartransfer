@@ -1615,5 +1615,6 @@ html.stu-wait main{visibility:hidden;animation:stu-w 0s 4s forwards}
 .bgs .tile .x.vis svg { width: 15px; height: 15px; }
 .bgs .tile.off img { opacity: .32; filter: grayscale(1); transition: opacity .2s, filter .2s; }
 .bgs .tile.off .x.vis { background: rgba(212,0,0,.85); }
-/* MyDrive's places: a fine gradient line over Studio Delivery, in place of the FOLDERS title (Alex, 6 Dec) */
-.dv-nav-line { display: block; height: 1px; margin: 10px 14px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.22) 30%, rgba(255,255,255,.22) 70%, transparent); }
+/* MyDrive's places: FOLDERS with a fine line to its right, one's own folders under it (Alex, 6 Dec) */
+.dv-nav-k.dv-nav-kl { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.dv-nav-k.dv-nav-kl::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.22), transparent); }
