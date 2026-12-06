@@ -1508,7 +1508,9 @@
     if (dvs.nav === 'studio') {
       loadStudio()
       H('dv-title').innerHTML = (dvs.sp ? '<button type="button" class="dv-up-back" id="dv-stu-up" aria-label="Back">' + sv('<path d="m14.5 6-6 6 6 6"/>') + '</button>' : '') + esc(stuTitle())
-      H('dv-chips').innerHTML = ''; $('dv-sortbtn').hidden = true; $('dv-flink').classList.remove('show'); $('dv-v-bin').classList.remove('show'); $('dv-foot').hidden = true
+      H('dv-chips').innerHTML = ''; $('dv-chips').hidden = true; $('dv-sortbtn').hidden = true; $('dv-flink').classList.remove('show'); $('dv-v-bin').classList.remove('show'); $('dv-foot').hidden = false
+      Array.prototype.forEach.call($('dv-views').querySelectorAll('[data-v]'), function (b) { b.classList.toggle('on', b.dataset.v === dvs.view) }); $('dv-views').classList.toggle('is-list', false)
+      Array.prototype.forEach.call($('dv-kinds').children, function (b) { b.classList.toggle('on', dvs.type === b.dataset.kind) })
       paintStudio(); return true
     }
     $('dv-new').querySelector('span').textContent = dv('newT')
@@ -1699,15 +1701,19 @@
   // file carries all of them. dvSel holds tokens, so a repaint keeps the picks (a MutationObserver marks them again).
   var dvSel = {}, selNav = null
   function selKeys() { return Object.keys(dvSel) }
+  // what a tile stands for in the picks: a transfer's token, or 's:' and a Studio track's id
+  var SELABLE = '[data-dn], [data-st]'
+  function selKey(el) { if (el.dataset.st) return 's:' + el.dataset.st; var m = mine && mine[+el.dataset.dn]; return m && m.token || '' }
   // picks belong to the place they were made in; a new place starts with none
   function selHere() { if (selNav !== dvs.nav) { dvSel = {}; selNav = dvs.nav } }
   function selMark() {
     selHere()
-    Array.prototype.forEach.call($('dv-body').querySelectorAll('[data-dn]'), function (el) { var m = mine[+el.dataset.dn]; el.classList.toggle('dv-sel', !!(m && m.token && dvSel[m.token])) })
+    Array.prototype.forEach.call($('dv-body').querySelectorAll(SELABLE), function (el) { var k = selKey(el); el.classList.toggle('dv-sel', !!(k && dvSel[k])) })
     var n = selKeys().length
     $('dv-body').classList.toggle('has-sel', n > 0)
     $('dv-selbar').classList.toggle('show', n > 0); if (n) $('dv-selc').textContent = n + ' selected'
-    if ($('dv-foot') && !$('dv-foot').hidden) { var fi = $('dv-finfo'); if (n) { fi.dataset.sel = '1'; fi.textContent = n + ' selected' } else if (fi.dataset.sel) { delete fi.dataset.sel; paintMine() } }
+    $('dv-selbar').querySelector('[data-sa="del"]').hidden = dvs.nav === 'studio'
+    if ($('dv-foot') && !$('dv-foot').hidden) { var fi = $('dv-finfo'); if (n) { fi.dataset.sel = '1'; fi.textContent = n + ' selected' } else if (fi.dataset.sel) { delete fi.dataset.sel; if (drive) paintMine() } }
   }
   function selClear() { if (!selKeys().length) return; dvSel = {}; selMark() }
   function selItems() { return mine ? mine.filter(function (m) { return m.token && dvSel[m.token] }) : [] }
@@ -1715,10 +1721,10 @@
   // a click with Cmd / Ctrl / Shift picks or lets go of one file instead of opening it
   $('dv-body').addEventListener('click', function (e) {
     if (!(e.metaKey || e.ctrlKey || e.shiftKey)) return
-    var t = e.target.closest('[data-dn]'); if (!t || e.target.closest('button:not([data-dn]), a')) return
-    var m = mine[+t.dataset.dn]; if (!m || !m.token) return
+    var t = e.target.closest(SELABLE); if (!t || e.target.closest('button:not([data-dn]), a')) return
+    var sk = selKey(t); if (!sk) return
     e.preventDefault(); e.stopImmediatePropagation(); selHere()
-    if (dvSel[m.token]) delete dvSel[m.token]; else dvSel[m.token] = 1
+    if (dvSel[sk]) delete dvSel[sk]; else dvSel[sk] = 1
     selMark()
   }, true)
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.querySelector('.rt-ask')) selClear() })
@@ -1755,8 +1761,37 @@
     if (!h) h = '<p class="dv-menu-none">No folders yet. Make one with New folder.</p>'
     dvPop(anchor, '<div class="dv-menu">' + h + '</div>', 'more-selmv')
   }
+  // ---- the same for Studio's deliveries: picks are 's:<track id>'
+  function stuSelIds() { return selKeys().filter(function (k) { return k.indexOf('s:') === 0 }).map(function (k) { return k.slice(2) }) }
+  function stuFoldName(fid) { if (!fid) { var pr = stu.p.filter(function (x) { return x.id === dvs.sp })[0]; return pr ? pr.title || 'Untitled' : dv('stu') } var f = stu.f.filter(function (x) { return x.id === fid })[0]; return f ? f.name : 'the folder' }
+  async function stuMove(ids, fid) {
+    var go = ids.map(stuTrack).filter(function (t) { return t && (t.folder_id || null) !== fid && (!fid || stu.f.some(function (f) { return f.id === fid && f.project_id === t.project_id })) })
+    if (!go.length) return
+    var r = await sb.from('roarstudio_tracks').update({ folder_id: fid }).in('id', go.map(function (t) { return t.id }))
+    if (r.error) { window.alert(r.error.message); return }
+    go.forEach(function (t) { t.folder_id = fid })
+    selClear(); paintMine()
+    dropNote((go.length === 1 ? 'Moved to ' : go.length + ' files moved to ') + stuFoldName(fid))
+  }
+  function stuMoveMenu(anchor) {
+    var ids = stuSelIds(), t0 = ids.length && stuTrack(ids[0]); if (!t0) return
+    var pr = t0.project_id, cur = dvs.sf || null
+    var depth = function (f) { var d = 0, x = f; while (x && x.parent_id) { d++; x = stu.f.filter(function (y) { return y.id === x.parent_id })[0] } return d }
+    var h = '<button type="button" data-stmv=""' + (cur ? '' : ' disabled') + '>' + sv(DV_STU) + '<span>' + esc(stuFoldName(null)) + '</span></button>'
+      + stu.f.filter(function (f) { return f.project_id === pr }).map(function (f) { return '<button type="button" data-stmv="' + f.id + '"' + (f.id === cur ? ' disabled' : '') + ' style="padding-left:' + (12 + 14 * depth(f)) + 'px">' + sv(DV_FOLD) + '<span>' + esc(f.name) + '</span></button>' }).join('')
+    dvPop(anchor, '<div class="dv-menu">' + h + '</div>', 'more-stmv')
+  }
+  async function stuSelDownload() {
+    var vs = stuSelIds().map(function (id) { return stu.v[id] }).filter(Boolean); if (!vs.length) return
+    dropNote(vs.length === 1 ? 'Downloading…' : 'Downloading ' + vs.length + ' files…')
+    for (var i = 0; i < vs.length; i++) {
+      try { var d = await stuApi('url', { version: vs[i].id, download: true }); var l = document.createElement('a'); l.href = d.url; l.download = vs[i].file_name || ''; document.body.appendChild(l); l.click(); l.remove() } catch (e) {}
+      await new Promise(function (ok) { setTimeout(ok, 700) })
+    }
+  }
   $('dv-selbar').addEventListener('click', function (e) {
     var b = e.target.closest('[data-sa]'); if (!b) return
+    if (dvs.nav === 'studio') { if (b.dataset.sa === 'dl') stuSelDownload(); if (b.dataset.sa === 'move') stuMoveMenu(b); return }
     if (b.dataset.sa === 'del') selDelete()
     if (b.dataset.sa === 'dl') selDownload()
     if (b.dataset.sa === 'move') selMoveMenu(b)
@@ -1766,8 +1801,8 @@
     var box = null, x0 = 0, y0 = 0, base = null, moved = false
     var main = document.querySelector('.dv-main')
     main.addEventListener('mousedown', function (e) {
-      if (e.button !== 0 || dvs.nav === 'studio') return
-      if (e.target.closest('[data-dn], button, a, input, select, textarea, label, .dv-top, .dv-foot, .dv-sugg, .dv-trow, .dv-chips, .dv-thead, [data-fold]')) return
+      if (e.button !== 0) return
+      if (e.target.closest('[data-dn], [data-st], [data-sp], [data-sf], button, a, input, select, textarea, label, .dv-top, .dv-foot, .dv-sugg, .dv-trow, .dv-chips, .dv-thead, [data-fold]')) return
       x0 = e.clientX; y0 = e.clientY; moved = false; selHere()
       base = e.shiftKey || e.metaKey || e.ctrlKey ? Object.assign({}, dvSel) : {}
       e.preventDefault()
@@ -1778,9 +1813,9 @@
         var l = Math.min(x0, ev.clientX), t = Math.min(y0, ev.clientY), r = Math.max(x0, ev.clientX), btm = Math.max(y0, ev.clientY)
         box.style.left = l + 'px'; box.style.top = t + 'px'; box.style.width = (r - l) + 'px'; box.style.height = (btm - t) + 'px'
         var next = Object.assign({}, base)
-        Array.prototype.forEach.call($('dv-body').querySelectorAll('[data-dn]'), function (el) {
-          var q = el.getBoundingClientRect(), m = mine[+el.dataset.dn]
-          if (m && m.token && q.left < r && q.right > l && q.top < btm && q.bottom > t) next[m.token] = 1
+        Array.prototype.forEach.call($('dv-body').querySelectorAll(SELABLE), function (el) {
+          var q = el.getBoundingClientRect(), k = selKey(el)
+          if (k && q.left < r && q.right > l && q.top < btm && q.bottom > t) next[k] = 1
         })
         dvSel = next; selMark()
       }
@@ -1792,7 +1827,29 @@
       document.addEventListener('mousemove', move); document.addEventListener('mouseup', up)
     })
   })()
+  var dragStu = null
   $('dv-body').addEventListener('dragstart', function (e) {
+    var st = e.target.closest('[data-st]')
+    if (st) {
+      var sk = 's:' + st.dataset.st
+      if (!dvSel[sk]) selClear()
+      dragStu = dvSel[sk] ? stuSelIds() : [st.dataset.st]
+      var tr = stuTrack(st.dataset.st) || {}, v0 = stu.v[st.dataset.st], nn = dragStu.length > 1 ? dragStu.length : 0
+      try {
+        e.dataTransfer.setData('text/plain', 'rt'); e.dataTransfer.effectAllowed = 'move'
+        var g2 = document.createElement('div'); g2.className = 'dv-ghost' + (nn ? ' many' : '')
+        g2.innerHTML = (v0 && v0.thumb ? '<img src="' + esc(v0.thumb) + '" alt="">' : '<span class="dv-gic">' + sv('<path d="M7 3.5h6.5L18 8v12.5H7z"/><path d="M13.5 3.5V8H18"/>') + '</span>') + '<b></b>' + (nn ? '<i>' + nn + '</i>' : '')
+        g2.querySelector('b').textContent = nn ? nn + ' files' : tr.title || (v0 && v0.file_name) || 'file'
+        var dot2 = document.createElement('div'); dot2.className = 'dv-dragdot'; document.body.appendChild(dot2)
+        e.dataTransfer.setDragImage(dot2, 0, 0); setTimeout(function () { dot2.remove() }, 50)
+        g2.classList.add('dv-float'); g2.style.left = e.clientX + 'px'; g2.style.top = e.clientY + 'px'
+        document.body.appendChild(g2); dragCard = g2
+        requestAnimationFrame(function () { g2.classList.add('up') })
+      } catch (x) {}
+      Array.prototype.forEach.call($('dv-body').querySelectorAll(nn ? '.dv-sel' : '[data-st="' + st.dataset.st + '"]'), function (el) { el.classList.add('dv-lifted') })
+      document.body.classList.add('dv-dragging')
+      return
+    }
     var t = e.target.closest('[data-dn]'); if (!t) return
     var m = mine[+t.dataset.dn]; if (!m) return
     // a file that is not picked: it alone (the picks let go); a picked one: all the picks
@@ -1819,12 +1876,30 @@
     document.body.classList.add('dv-dragging')
   })
   function dragDone() {
-    dragTok = null; dropLight(null); document.body.classList.remove('dv-dragging')
+    dragTok = null; dragStu = null; dropLight(null); document.body.classList.remove('dv-dragging')
     Array.prototype.forEach.call(document.querySelectorAll('.dv-lifted'), function (el) { el.classList.remove('dv-lifted') })
     if (dragCard) { var c = dragCard; dragCard = null; c.classList.add('gone'); setTimeout(function () { c.remove() }, 220) }
   }
   $('dv-body').addEventListener('dragend', dragDone)
   document.addEventListener('dragover', function (e) { if (dragCard && (e.clientX || e.clientY)) { dragCard.style.left = e.clientX + 'px'; dragCard.style.top = e.clientY + 'px' } })
+  // Studio: a track onto a folder of its project, or onto the back sign beside the title (one level up)
+  var STU_DROP = '[data-sf], #dv-stu-up'
+  ;['dv-body', 'dv-title'].forEach(function (id) {
+    $(id).addEventListener('dragover', function (e) {
+      if (!dragStu) return
+      var b = e.target.closest(STU_DROP); dropLight(b); if (!b) return
+      e.preventDefault(); e.stopImmediatePropagation(); try { e.dataTransfer.dropEffect = 'move' } catch (x) {}
+    }, true)
+    $(id).addEventListener('drop', function (e) {
+      if (!dragStu) return
+      var b = e.target.closest(STU_DROP), ids = dragStu; e.stopImmediatePropagation(); dragDone(); if (!b) return
+      e.preventDefault()
+      b.classList.remove('dv-dropped'); void b.offsetWidth; b.classList.add('dv-dropped'); setTimeout(function () { b.classList.remove('dv-dropped') }, 600)
+      var to = b.dataset.sf || null
+      if (!b.dataset.sf) { var cf = stu.f.filter(function (f) { return f.id === dvs.sf })[0]; to = cf ? cf.parent_id || null : null }
+      stuMove(ids, to)
+    }, true)
+  })
   ;['dv-nav', 'dv-body'].forEach(function (id) {
     $(id).addEventListener('dragover', function (e) {
       if (dragTok == null) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); e.stopPropagation() } return }
@@ -1911,6 +1986,8 @@
     folderLink(b, id)
   })
   $('dv-pop').addEventListener('click', async function (e) {
+    var stm = e.target.closest('[data-stmv]')
+    if (stm) { dvPopClose(); stuMove(stuSelIds(), stm.dataset.stmv || null); return }
     var smv = e.target.closest('[data-smv]')
     if (smv) {
       var to = smv.dataset.smv || null, list = selItems(), n = 0; dvPopClose()
@@ -2196,7 +2273,7 @@
       stu.p = rs[0].data || []; stu.f = rs[1].data || []; stu.t = rs[2].data || []
       var ids = stu.t.map(function (t) { return t.id })
       if (!ids.length) return { data: [] }
-      return sb.from('roarstudio_versions').select('id, track_id, project_id, n, label, file_name, size, mime, created_at').in('track_id', ids.slice(0, 1000)).order('n', { ascending: false })
+      return sb.from('roarstudio_versions').select('id, track_id, project_id, n, label, file_name, size, mime, created_at, thumb').in('track_id', ids.slice(0, 1000)).order('n', { ascending: false })
     }).then(function (r) {
       stu.v = {}
       ;((r && r.data) || []).forEach(function (v) { if (!stu.v[v.track_id]) stu.v[v.track_id] = v })
@@ -2212,34 +2289,57 @@
     return d
   }
   function stuKind(v) { return v ? kindOfName({ type: v.mime, name: v.file_name }) : 'other' }
+  // Studio Delivery as the other places (Alex, 6 Dec): tiles or rows with the slider, the count at the foot, picking with
+  // the box or Cmd / Shift, dragging into a folder of the same project, Move and Download for the picks (no Delete here:
+  // these are deliveries the client sees; delete inside Studio, Alex, 6 Dec "2")
+  function stuTrack(tid) { return stu.t ? stu.t.filter(function (t) { return t.id === tid })[0] : null }
+  function stuFolderTracks(fid) { var ids = [fid]; for (var i = 0; i < ids.length; i++) stu.f.forEach(function (f) { if (f.parent_id === ids[i]) ids.push(f.id) }); return stu.t.filter(function (t) { return ids.indexOf(t.folder_id) >= 0 }) }
   function paintStudio() {
+    delete $('dv-finfo').dataset.sel
     var q = ($('dv-q').value || '').trim().toLowerCase()
-    var row = function (attrs, ic, kc, name, sub, cls) { return '<div class="dv-tr dv-stu' + (cls ? ' ' + cls : '') + '" ' + attrs + ' role="button" tabindex="0"><span class="c-name"><span class="dv-ic" style="--kc:' + kc + '">' + sv(ic) + '</span><span class="dv-nm"><b>' + esc(name) + '</b><small class="keep">' + esc(sub) + '</small></span></span></div>' }
-    if (!stu.p) { H('dv-body').innerHTML = '<p class="dv-empty"><span class="wait"></span></p>'; return }
+    if (!stu.p) { H('dv-body').innerHTML = '<p class="dv-empty"><span class="wait"></span></p>'; $('dv-finfo').textContent = ''; return }
     var pr = dvs.sp ? stu.p.filter(function (x) { return x.id === dvs.sp })[0] : null
     if (dvs.sp && !pr) { dvs.sp = ''; dvs.sf = '' }
-    var h = ''
+    var fsz = function (ts) { return ts.reduce(function (n, t) { var v = stu.v[t.id]; return n + Number(v && v.size || 0) }, 0) }
+    var nF = function (n) { return n + (n === 1 ? ' folder' : ' folders') }, nT = function (n) { return n + (n === 1 ? ' file' : ' files') }
+    var ftile = function (attr, name, n) { return '<div class="dv-ftile" ' + attr + ' role="button" tabindex="0">' + sv(DV_FOLD) + '<b>' + esc(name) + '</b><em>' + n + '</em></div>' }
+    var frow = function (attr, name, n) { return '<div class="dv-tr dv-ftr" ' + attr + ' role="button" tabindex="0"><span class="c-name"><span class="dv-ic dv-fic">' + sv(DV_FOLD) + '</span><span class="dv-nm"><b>' + esc(name) + '</b><small class="keep">' + esc(dv('nFiles')(n)) + '</small></span></span><span class="c-d"></span><span class="c-d"></span></div>' }
+    var folds, tracks, h = ''
     if (!pr) {
-      var ps = stu.p.filter(function (x) { return !q || [x.title, x.artist].some(function (s) { return (s || '').toLowerCase().indexOf(q) >= 0 }) })
-      h = ps.map(function (x) {
-        var n = stu.t.filter(function (t) { return t.project_id === x.id }).length
-        return row('data-sp="' + x.id + '"', DV_FOLD, '#a78bfa', x.title || 'Untitled', [x.artist, dv('nFiles')(n)].filter(Boolean).join(' · '))
-      }).join('')
-      H('dv-body').innerHTML = h ? '<div class="dv-table dv-stu-t">' + h + '</div>' : '<p class="dv-empty">' + sv(DV_STU) + '<span>' + esc(stu.p.length ? dv('none') : dv('stuNone')) + '</span></p>'
-      return
+      folds = stu.p.filter(function (x) { return !q || [x.title, x.artist].some(function (s) { return (s || '').toLowerCase().indexOf(q) >= 0 }) })
+        .map(function (x) { return { attr: 'data-sp="' + x.id + '"', name: x.title || 'Untitled', ts: stu.t.filter(function (t) { return t.project_id === x.id }) } })
+      tracks = []
+      $('dv-finfo').textContent = folds.length ? (folds.length + (folds.length === 1 ? ' project' : ' projects')) + ' · ' + nT(stu.t.length) + ' · ' + sz(fsz(stu.t)) : 'No projects'
+    } else {
+      var fid = dvs.sf || null
+      folds = stu.f.filter(function (f) { return f.project_id === pr.id && (f.parent_id || null) === fid && (!q || f.name.toLowerCase().indexOf(q) >= 0) })
+        .map(function (f) { return { attr: 'data-sf="' + f.id + '"', name: f.name, ts: stuFolderTracks(f.id) } })
+      tracks = stu.t.filter(function (t) { return t.project_id === pr.id && (t.folder_id || null) === fid && (!q || (t.title || '').toLowerCase().indexOf(q) >= 0)  && (!dvs.type || stuKind(stu.v[t.id]) === dvs.type) })
+      $('dv-finfo').textContent = folds.length || tracks.length ? [folds.length ? nF(folds.length) : '', tracks.length ? nT(tracks.length) + ' · ' + sz(fsz(tracks)) : ''].filter(Boolean).join(' · ') : 'No files'
     }
-    var fid = dvs.sf || null
-    var folds = stu.f.filter(function (f) { return f.project_id === pr.id && (f.parent_id || null) === fid })
-    var tracks = stu.t.filter(function (t) { return t.project_id === pr.id && (t.folder_id || null) === fid })
-    if (q) { folds = folds.filter(function (f) { return f.name.toLowerCase().indexOf(q) >= 0 }); tracks = tracks.filter(function (t) { return (t.title || '').toLowerCase().indexOf(q) >= 0 }) }
-    h = folds.map(function (f) {
-      var n = stu.t.filter(function (t) { return t.folder_id === f.id }).length
-      return row('data-sf="' + f.id + '"', DV_FOLD, '#a78bfa', f.name, dv('nFiles')(n))
-    }).join('') + tracks.map(function (t) {
-      var v = stu.v[t.id], k = stuKind(v)
-      return row(v ? 'data-sv="' + v.id + '"' : '', DV_IC[k], KC[k], t.title || (v && v.file_name) || 'Untitled', v ? (hideNum(v)) + sz(v.size) : dv('noPv'), v ? '' : 'off')
-    }).join('')
-    H('dv-body').innerHTML = h ? '<div class="dv-table dv-stu-t">' + h + '</div>' : '<p class="dv-empty">' + sv(DV_FOLD) + '<span>' + esc(dv('none')) + '</span></p>'
+    if (!folds.length && !tracks.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(pr ? DV_FOLD : DV_STU) + '<span>' + esc(stu.p.length || pr ? dv('none') : dv('stuNone')) + '</span></p>'; return }
+    var tname = function (t, v) { return t.title || (v && v.file_name) || 'Untitled' }
+    var when = function (v) { return v ? dvShort(new Date(v.created_at).getTime()) : '' }
+    if (dvs.view === 'list') {
+      h = '<div class="dv-table dv-cols dv-stu-l" style="--dvcols:minmax(200px,1fr) 110px 120px">'
+        + '<div class="dv-tr dv-thead"><span>' + esc(dv('name')) + '</span><span class="c-d">' + esc(dv('size')) + '</span><span class="c-d">' + esc(dv('sent')) + '</span></div>'
+        + folds.map(function (f) { return frow(f.attr, f.name, f.ts.length) }).join('')
+        + tracks.map(function (t) {
+          var v = stu.v[t.id], k = stuKind(v)
+          return '<div class="dv-tr dv-stu' + (v ? '' : ' off') + '" data-st="' + t.id + '"' + (v ? ' data-sv="' + v.id + '"' : '') + ' role="button" tabindex="0" draggable="true">'
+            + '<span class="c-name"><span class="dv-ic" style="--kc:' + KC[k] + '">' + sv(DV_IC[k]) + (v && v.thumb ? '<img src="' + esc(v.thumb) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span><span class="dv-nm"><b title="' + esc(tname(t, v)) + '">' + esc(tname(t, v)) + '</b><small>' + esc(v ? 'v' + v.n + (v.label ? ' · ' + v.label : '') : dv('noPv')) + '</small></span></span>'
+            + '<span class="c-d">' + esc(v ? sz(v.size) : '') + '</span><span class="c-d">' + esc(when(v)) + '</span></div>'
+        }).join('') + '</div>'
+    } else {
+      h = (folds.length ? '<div class="dv-fgrid">' + folds.map(function (f) { return ftile(f.attr, f.name, f.ts.length) }).join('') + '</div>' : '')
+        + (tracks.length ? '<div class="dv-grid">' + tracks.map(function (t) {
+          var v = stu.v[t.id], k = stuKind(v)
+          var tip = tname(t, v) + (v ? ' · v' + v.n + ' · ' + sz(v.size) : '')
+          return '<div class="dv-tile dv-tile2' + (v ? '' : ' off') + '" data-st="' + t.id + '"' + (v ? ' data-sv="' + v.id + '"' : '') + ' role="button" tabindex="0" title="' + esc(tip) + '" aria-label="' + esc(tname(t, v)) + '" draggable="true">'
+            + '<span class="dv-pic" style="--kc:' + KC[k] + '">' + sv(DV_IC[k]) + (v && v.thumb ? '<img src="' + esc(v.thumb) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<span class="dv-stn">' + esc(tname(t, v)) + '</span></span></div>'
+        }).join('') + '</div>' : '')
+    }
+    H('dv-body').innerHTML = h
   }
   function hideNum(v) { return 'v' + v.n + (v.label ? ' · ' + v.label : '') + ' · ' }
   function stuTitle() {
