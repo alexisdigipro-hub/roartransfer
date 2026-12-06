@@ -2041,3 +2041,7 @@ html.is-get .top .end > :not(#signup-get) { display: none !important; }
   .gf-head { flex: 1 1 100%; max-width: none; text-align: center; padding: 0; margin-bottom: 4px; }
   .gf-head b { white-space: normal; font-size: 24px; }
 }
+
+/* A right click (or a long press) never picks up the words of a button anywhere (Alex, 6 Dec); fields keep theirs */
+button, .pill, [role="button"], .dv-nav, .dv-menu, .dv-tile, .dv-tr, .tabs, .gf-t, .gf-row, .get-foot, .top { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable="true"], .linkbox, #dv-link-in { -webkit-user-select: text; user-select: text; }

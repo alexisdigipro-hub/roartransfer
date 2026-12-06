@@ -2205,12 +2205,12 @@
   function folderMenu(anchor, id, at) {
     if (id.indexOf('gd:') === 0) {
       var gr = function (a, ic, label, red) { return '<button type="button" data-fact="' + a + '" data-fid="' + id + '"' + (red ? ' class="red"' : '') + '>' + sv(ic) + '<span>' + esc(label) + '</span></button>' }
-      dvPop(anchor, '<div class="dv-menu">' + gr('open', DV_FOLD, dv('openF')) + gr('gdl', '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/>', 'Download all') + '<hr>' + gr('gdel', '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', 'Delete folder', true) + '</div>', 'fold-' + id, at)
+      dvPop(anchor, '<div class="dv-menu">' + gr('gdl', '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/>', 'Download all') + '<hr>' + gr('gdel', '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', 'Delete folder', true) + '</div>', 'fold-' + id, at)
       return
     }
     var f = dvFolder(id); if (!f) return
     var row = function (a, ic, label, red) { return '<button type="button" data-fact="' + a + '" data-fid="' + id + '"' + (red ? ' class="red"' : '') + '>' + sv(ic) + '<span>' + esc(label) + '</span></button>' }
-    dvPop(anchor, '<div class="dv-menu">' + row('open', f.kind === 'fav' ? DV_STAR : DV_FOLD, dv('openF')) + row('link', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', dv('linkT'))
+    dvPop(anchor, '<div class="dv-menu">' + row('link', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', dv('linkT'))
       + (f.kind === 'fav' ? '' : row('ren', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', dv('ren')) + '<hr>' + row('del', '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', dv('delF'), true)) + '</div>', 'fold-' + id, at)
   }
   async function folderAct(a, id, anchor) {

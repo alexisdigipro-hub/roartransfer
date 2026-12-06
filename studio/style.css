@@ -2573,3 +2573,7 @@ html:not(.rt-greek) .rt-lang, html:not(.rt-greek) .langb { display: none !import
 #rt-who #rt-out:hover { background: rgba(255,255,255,.2); }
 #rt-who #rt-out span { white-space: nowrap; }
 @media (max-width: 480px) { #rt-who #rt-out { width: 28px !important; padding: 0 !important; justify-content: center; } #rt-who #rt-out span { display: none; } }
+
+/* A right click never picks up the words of a button (Alex, 6 Dec); fields keep theirs */
+button, .pill, [role="button"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
