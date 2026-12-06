@@ -1727,3 +1727,6 @@ html:active-view-transition main > .card { -webkit-backdrop-filter: blur(0) satu
   .lmb-r2 { flex-direction: column; align-items: stretch; }
   .lmb-pills { justify-content: center; }
 }
+/* no New transfer in MyDrive (Alex, 6 Dec): Upload and New folder share the row */
+#dv-new { display: none !important; }
+.dv-acts3 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }

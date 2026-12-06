@@ -1489,7 +1489,7 @@
   dvFab.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
   dvFab.addEventListener('click', function () {
     var r3 = function (k, ic, label) { return '<button type="button" data-uact="' + k + '">' + sv(ic) + '<span>' + esc(label) + '</span></button>' }
-    dvPop(dvFab, '<div class="dv-menu">' + r3('up', '<path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14.5V17a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-2.5"/>', dv('up')) + r3('new', '<path d="m4 12 16-8-6 16-2.5-6.5z"/>', dv('newT')) + r3('fold', '<path d="M12 10v6M9 13h6"/>' + DV_FOLD, dv('newF')) + '</div>', 'fab')
+    dvPop(dvFab, '<div class="dv-menu">' + r3('up', '<path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14.5V17a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-2.5"/>', dv('up')) + r3('fold', '<path d="M12 10v6M9 13h6"/>' + DV_FOLD, dv('newF')) + '</div>', 'fab')
   })
   document.body.appendChild(dvFab)
   function dvDrawer(on) { document.documentElement.classList.toggle('dv-drawer', !!on) }
