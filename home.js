@@ -1396,7 +1396,8 @@
       + (dvs.type || dvs.who || dvs.when || dvs.src ? '<button type="button" class="dv-chip clr" data-chip="clear">' + esc(dv('clear')) + '</button>' : '')
     var list = dvList()
     var q2 = ($('dv-q').value || '').trim().toLowerCase()
-    var folds = dvs.nav === 'all' ? dvF.list.filter(function (f) { return f.kind !== 'fav' && (!q2 || f.name.toLowerCase().indexOf(q2) >= 0) }) : []
+    // folders live only in the side, never among the files (Alex, 6 Dec)
+    var folds = []
     $('dv-flink').hidden = !inF; $('dv-flink').title = $('dv-flink').ariaLabel = dv('linkT')
     var fcount = function (f) { return all.filter(function (m) { return inNav(m, 'f:' + f.id) }).length }
     if (!list.length && !folds.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(inF ? DV_FOLD : DV_IC.many) + '<span>' + esc(inF ? dv('emptyF') : all.length ? dv('none') : w('noneYet')) + '</span></p>'; return true }
