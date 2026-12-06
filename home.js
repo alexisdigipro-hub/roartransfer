@@ -1401,11 +1401,11 @@
     $('dv-title').textContent = inF ? (inF.kind === 'fav' ? dv('favs') : inF.name) : dvs.nav === 'got' ? dv('got') : dv((DV_NAV.filter(function (n) { return n[0] === dvs.nav })[0] || DV_NAV[0])[2])
     // no titles over the places: the side already says where you are (Alex, 6 Dec); only a Studio project keeps its name with its back
     $('dv-title').hidden = !(dvs.nav === 'studio' && dvs.sp)
-    if (dvs.nav === 'got') { H('dv-chips').innerHTML = ''; $('dv-flink').classList.remove('show'); $('dv-flink').tabIndex = -1; $('dv-sugg').hidden = true; paintGot(got); return true }
+    if (dvs.nav === 'got') { H('dv-chips').innerHTML = ''; flinkSet(pro && pro.slug ? 'page' : ''); $('dv-sugg').hidden = true; paintGot(got); return true }
     if (dvs.nav === 'studio') {
       loadStudio()
       H('dv-title').innerHTML = (dvs.sp ? '<button type="button" class="dv-up-back" id="dv-stu-up" aria-label="Back">' + sv('<path d="m14.5 6-6 6 6 6"/>') + '</button>' : '') + esc(stuTitle())
-      H('dv-chips').innerHTML = ''; $('dv-sortbtn').hidden = true; $('dv-flink').classList.remove('show')
+      H('dv-chips').innerHTML = ''; $('dv-sortbtn').hidden = true; $('dv-flink').classList.remove('show'); $('dv-v-bin').classList.remove('show')
       paintStudio(); return true
     }
     $('dv-new').querySelector('span').textContent = dv('newT')
@@ -1420,7 +1420,7 @@
     $('dv-sortbtn').hidden = dvs.nav === 'got'
     // Bin / Expired (Alex, 6 Dec): no title and no filters there, an Empty bin button at the right
     var inBin = dvs.nav === 'expired'
-    $('dv-v-bin').hidden = !inBin; $('dv-v-bin').disabled = !binPaths().length
+    $('dv-v-bin').classList.toggle('show', inBin); $('dv-v-bin').tabIndex = inBin ? 0 : -1; $('dv-v-bin').disabled = !binPaths().length
     $('dv-v-bin').querySelector('span').textContent = dv('binEmpty')
     if (inBin) { $('dv-title').hidden = true; $('dv-sortbtn').hidden = true }
     var whenL = { today: dv('today'), d7: dv('d7'), d30: dv('d30'), year: dv('year') }
@@ -1439,7 +1439,7 @@
     $('dv-sugg').hidden = !dvSugg.length
     // folders live only in the side, never among the files (Alex, 6 Dec)
     var folds = []
-    $('dv-flink').hidden = false; $('dv-flink').classList.toggle('show', !!inF); $('dv-flink').tabIndex = inF ? 0 : -1; $('dv-flink').title = $('dv-flink').ariaLabel = dv('linkT')
+    flinkSet(inF ? 'folder' : '')
     var fcount = function (f) { return all.filter(function (m) { return inNav(m, 'f:' + f.id) }).length }
     if (!list.length && !folds.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(inF ? DV_FOLD : DV_IC.many) + '<span>' + esc(inF ? dv('emptyF') : all.length ? dv('none') : w('noneYet')) + '</span></p>'; return true }
     var icon2 = function (m, k) { return '<span class="dv-ic" style="--kc:' + KC[k] + '">' + sv(m.files && m.files.length > 1 ? DV_IC.many : DV_IC[k]) + thumbOf(m) + '</span>' }
@@ -1606,7 +1606,33 @@
     var t = e.target.closest('[data-dn]'); if (t) dvPreview(+t.dataset.dn)
   })
   $('dv-body').addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var t = e.target.closest('[data-dn]'); if (t && e.target === t) { e.preventDefault(); dvPreview(+t.dataset.dn) } })
-  $('dv-flink').addEventListener('click', function () { if (dvs.nav.indexOf('f:') === 0) folderLink($('dv-flink'), dvs.nav.slice(2)) })
+  // the round chain grows into a pill that copies at once (Alex, 6 Dec): a folder's URL in a folder, your receive page's in Received
+  function flinkSet(kind) {
+    var b = $('dv-flink'); b.hidden = false
+    if (kind !== b.dataset.kind) { b.dataset.kind = kind; b.classList.remove('done') }
+    b.classList.toggle('show', !!kind); b.tabIndex = kind ? 0 : -1
+    var t = kind === 'page' ? 'Copy page URL' : 'Copy folder URL'
+    if (!b.classList.contains('done')) b.querySelector('.fl-t').textContent = t
+    b.ariaLabel = t; b.removeAttribute('title'); delete b.dataset.tip
+  }
+  async function flinkCopy(u) {
+    var b = $('dv-flink')
+    try { await navigator.clipboard.writeText(u) } catch (e) { return false }
+    b.classList.add('done'); b.querySelector('.fl-t').textContent = 'Copied'
+    clearTimeout(flinkCopy.t); flinkCopy.t = setTimeout(function () { b.classList.remove('done'); flinkSet(b.dataset.kind) }, 1600)
+    return true
+  }
+  $('dv-flink').addEventListener('click', async function () {
+    var b = $('dv-flink')
+    if (b.dataset.kind === 'page' && pro && pro.slug) { flinkCopy('https://roartransfer.com/u/' + pro.slug); return }
+    if (dvs.nav.indexOf('f:') !== 0) return
+    var id = dvs.nav.slice(2), f = dvFolder(id); if (!f) return
+    if (f.share_token && await flinkCopy(PAGE + f.share_token)) return
+    var r = await sb.rpc('roar_transfer_folder_share', { f: id })
+    if (r.error) { window.alert(r.error.message); return }
+    f.share_token = r.data
+    if (!(await flinkCopy(PAGE + r.data))) folderLink(b, id)
+  })
   $('dv-pop').addEventListener('click', async function (e) {
     var co = e.target.closest('[data-col]')
     if (co) { var ck = co.dataset.col; dvs.cols[ck] = ck === 'access' ? !dvAcc() : !dvs.cols[ck]; if (dvs.view !== 'list') dvs.view = 'list'; dvKeep(); dvPopClose(); paintMine(); $('dv-colsbtn').click(); return }
@@ -3323,6 +3349,9 @@
       $('get-vid').hidden = true; $('get-img').hidden = true; audStop()
       return
     }
+    // a folder's link (Alex, 6 Dec: "a folder like mine in My Files, only that one folder"): its own page
+    $('v-get').classList.toggle('gf-on', !!got.folder); $('get-fold').hidden = !got.folder
+    if (got.folder) { paintFolder(); return }
     // one file (an older link) or the whole upload (one link for many)
     gotFiles = got.files || [{ token: getToken, name: got.name, size: got.size, type: got.type, url: got.url, view: got.view, counted: got.counted, used: got.used, left: got.left }]
     // every file downloaded as many times as it may be (Alex, 23 Oct): shown like an ended link
@@ -3352,6 +3381,51 @@
     $('get-go').href = one ? one.url : '#'
     if (one) $('get-go').setAttribute('download', one.name || ''); else $('get-go').removeAttribute('download')
     if (zipping) zipLabel(w('zGo')); else zipSoon()
+  }
+  // ---- a folder's link (Alex, 6 Dec): the folder's name, how many and how big, then its files as tiles like My Files
+  // (the picture, the name and size under it, a round download on the picture); ended files stay, greyed. A tap on a
+  // picture or a video opens it big; Download all makes one .zip of what is alive. ----
+  var gfEnded = []
+  function gfPic(f) {
+    var vid = /^video\//.test(f.type || ''), img = /^image\//.test(f.type || '')
+    if (f.view && img) return '<img src="' + esc(f.view) + '" alt="" loading="lazy">'
+    if (f.view && vid) return '<video src="' + esc(f.view) + '#t=0.5" muted playsinline preload="metadata"></video><span class="gf-play"><svg><use href="#i-play"/></svg></span>'
+    return '<span class="gf-ic"><svg><use href="#' + icon(f.type || '') + '"/></svg></span>'
+  }
+  function paintFolder() {
+    var all = got.files || []
+    gotFiles = all.filter(function (f) { return !f.ended && !f.used })
+    gfEnded = all.filter(function (f) { return f.ended || f.used })
+    ;['get-list', 'get-vid', 'get-img', 'get-exp', 'get-last'].forEach(function (id) { $(id).hidden = true })
+    audStop()
+    $('get-sub').hidden = !got.from; subSet(got.from ? w('gFrom')(got.from) : '')
+    $('get-title').hidden = false; $('get-title').textContent = got.title || 'Folder'
+    var bytes = gotFiles.reduce(function (n, f) { return n + Number(f.size || 0) }, 0)
+    var n = gotFiles.length
+    var tile = function (f, i, off) {
+      var media = f.view && /^(video|image)\//.test(f.type || '')
+      return '<div class="gf-t' + (off ? ' off' : '') + '"><div class="gf-pic' + (media && !off ? ' open' : '') + '"' + (off ? '' : ' data-n="' + i + '"') + '>' + gfPic(f)
+        + (off ? '<i class="gf-x">' + esc(f.used ? w('gUsed') : w('expired')) + '</i>' : '<a class="gf-dl" href="' + esc(dlUrl(f)) + '" download="' + esc(f.name || '') + '" data-n="' + i + '" title="' + esc(w('gOne')) + '" aria-label="' + esc(w('gOne')) + '"><svg><use href="#i-down"/></svg></a>')
+        + '</div><b>' + esc(f.name || 'file') + '</b><small>' + size(f.size) + '</small></div>'
+    }
+    $('get-fold').innerHTML = '<p class="gf-n">' + (n ? n + ' ' + (n === 1 ? 'file' : 'files') + ' · ' + size(bytes) : 'This folder is empty.') + '</p>'
+      + (all.length ? '<div class="gf-grid">' + gotFiles.map(function (f, i) { return tile(f, i, false) }).join('') + gfEnded.map(function (f) { return tile(f, -1, true) }).join('') + '</div>' : '')
+    $('get-go').hidden = !n
+    $('get-go').querySelector('span').textContent = n > 1 ? w('gAll') : w('gGo')
+    var one = n === 1 ? gotFiles[0] : null
+    $('get-go').href = one ? one.url : '#'
+    if (one) $('get-go').setAttribute('download', one.name || ''); else $('get-go').removeAttribute('download')
+    if (zipping) zipLabel(w('zGo')); else zipSoon()
+  }
+  function gfOpen(f) {
+    var lb = document.createElement('div'); lb.className = 'gf-lb'
+    lb.innerHTML = (/^video\//.test(f.type || '') ? '<video src="' + esc(f.view) + '" controls autoplay playsinline></video>' : '<img src="' + esc(f.view) + '" alt="">')
+      + '<button type="button" class="gf-lbx" aria-label="Close"><svg><use href="#i-x"/></svg></button>'
+    var close = function () { lb.classList.add('out'); setTimeout(function () { lb.remove() }, 220); document.removeEventListener('keydown', key) }
+    var key = function (e) { if (e.key === 'Escape') close() }
+    lb.addEventListener('click', function (e) { if (e.target === lb || e.target.closest('.gf-lbx')) close() })
+    document.addEventListener('keydown', key)
+    document.body.appendChild(lb)
   }
   // ---- a sound's player (Alex, 27 Nov), RoarStudio's way: the waveform drawn as bars from the sound itself (decoded in
   // the browser, up to a size a phone can hold; past that a thin line), the played part in red, a white line where it
@@ -3558,6 +3632,11 @@
       zipAll()
     })
     $('get-list').addEventListener('click', function (e) { var p = e.target.closest('.getpl'); if (p) { var f = gotFiles[+p.dataset.n]; if (isCur(f)) audToggle(); else audLoad(f, true); return } var a = e.target.closest('.getdl'); if (a) { countHit(gotFiles[+a.dataset.n].token, true); sendBack() } })
+    $('get-fold').addEventListener('click', function (e) {
+      var a = e.target.closest('.gf-dl')
+      if (a) { var f0 = gotFiles[+a.dataset.n]; if (f0 && !f0.counted) countHit(f0.token, true); sendBack(); return }
+      var p = e.target.closest('.gf-pic.open'); if (p) gfOpen(gotFiles[+p.dataset.n])
+    })
     $('get-pwf').addEventListener('submit', function (e) { e.preventDefault(); getPw = $('get-pw').value; if (getPw) { $('get-pwf').hidden = true; load() } })
     // Report abuse (Alex, 21 Oct): anyone can flag a transfer; the admins get an email (roartransfer-r2 'report')
     $('get-rep').addEventListener('click', function () {
