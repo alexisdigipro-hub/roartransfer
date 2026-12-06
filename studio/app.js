@@ -1125,7 +1125,7 @@
       // the size slider, as My files' (0.7 to 1.5, kept in rs-pz; a double click puts it back)
       var pz = $('#pzoom')
       if (pz) {
-        var zput = function () { var v = +pz.value, g = $('#pgrid'); if (g) g.style.setProperty('--pz', v); pz.style.setProperty('--p', ((v - 0.7) / 0.8 * 100) + '%') }
+        var zput = function () { var v = +pz.value; ['#pgrid', '#plist'].forEach(function (k) { var el = $(k); if (el) el.style.setProperty('--pz', v) }); pz.style.setProperty('--p', ((v - 0.7) / 0.8 * 100) + '%') }
         pz.value = Math.min(1.5, Math.max(0.7, parseFloat(store.get('rs-pz')) || 1)); zput()
         pz.oninput = zput
         pz.onchange = function () { store.set('rs-pz', pz.value) }
