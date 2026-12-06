@@ -54,6 +54,8 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
 
 ## 6 December 2026, later
 
+- Phone top row set straight (Alex, 6 Dec): line one the places sign, the search pill and the views; a ::after break; line two the kinds, then the link, the bin and the picks' bar (end of home.css). A picked tile's ring is drawn inside its edge (.dv-pic::after inset shadow), since the outer ring was cut at the panel's left and right edges.
+
 - Dragging is our own now, not the browser's (Alex, 6 Dec, Safari still drew its see-through copy of the tile beside our card): a press on a file, a Studio delivery or a Received folder that moves 6 px starts dragBegin (our card follows the pointer), the place under the pointer is found with elementFromPoint and lit, letting go calls dropMineOn / dropStuOn; the click that ends a drag is swallowed; native dragstart on those tiles is cancelled. Native drop is kept only for files from the computer. Folder tiles are drawn in the accent of the moment (FOLD_ART: back, a white sheet, front in var(--red), glow from --acc-rgb), so a green accent gives green folders.
 
 - Folders among the files are tiles the size of a photo (16:9, foldTile) in Received and Studio Delivery, the name under a shade, ⋯ on them (Alex, 6 Dec). A Received drop folder: ⋯ / right click = Open, Download all, Delete folder (asked, stopOne on each file); a star that puts all its files into Favorites (gdFavToggle); pickable (selection key 'gd:<drop>', selItems takes its files) and draggable onto Bin, a folder or Favorites. A Studio project or folder: ⋯ / right click = Open, Download all (stuFoldMenu); no star there (Studio items are not transfers, so Favorites cannot hold them without a database change).

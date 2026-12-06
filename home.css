@@ -1918,3 +1918,24 @@ body.dv-dragging #dv-nav :is([data-nav="received"], [data-nav="got"], [data-nav=
 .dv-foldtile .dv-stn b { font: 600 13.5px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dv-foldtile .dv-stn small { font: 500 11px var(--sans); opacity: .6; }
 .dv-foldtile.dv-drop .dv-pic { box-shadow: 0 0 0 2.5px rgba(var(--acc-rgb, 255,59,47), .9), 0 0 24px rgba(var(--acc-rgb, 255,59,47), .35); }
+/* the top row on a phone, set straight (Alex, 6 Dec: the view and kind signs floated over the page): line one is the
+   places sign, the search and the two views; line two the kinds, the link, the bin and the picks' bar, each in its place */
+@media (max-width: 560px) {
+  .dv-main .dv-top { height: auto !important; flex-wrap: wrap !important; row-gap: 8px; column-gap: 6px; padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; }
+  .dv-main .dv-top > .dv-menu-btn { order: 1; flex: none; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.08); border: 1px solid var(--line); }
+  .dv-main .dv-top > .dv-search { order: 2; flex: 1 1 0 !important; min-width: 0; width: auto !important; height: 44px !important; padding: 0 14px !important; border-radius: 999px; background: rgba(255,255,255,.08) !important; border: 1px solid var(--line) !important; }
+  .dv-main .dv-top > #dv-views { order: 3; flex: none; height: 44px !important; padding: 3px !important; }
+  .dv-main .dv-top > #dv-views button { width: 38px !important; height: 36px !important; }
+  .dv-main .dv-top > #dv-views #dv-colsbtn { display: none; }
+  .dv-main .dv-top::after { content: ''; order: 4; flex: 0 0 100%; height: 0; }
+  .dv-main .dv-top > .dv-kinds { order: 5; flex: 0 0 auto !important; margin-right: auto !important; justify-content: flex-start; margin: 0 !important; height: 40px; padding: 2px !important; gap: 2px !important; }
+  .dv-main .dv-top > .dv-kinds button { width: 42px !important; height: 34px !important; }
+  .dv-main .dv-top > .dv-flink, .dv-main .dv-top > .dv-binbtn, .dv-main .dv-top > .dv-selbar { order: 6; }
+  .dv-main .dv-top > .dv-flink.show, .dv-main .dv-top > .dv-binbtn.show { height: 40px; }
+  .dv-main .dv-top > .dv-selbar.show { flex: 0 1 auto; justify-content: space-between; height: 44px; }
+}
+/* a picked tile's ring is drawn inside its edge, so the first tile's left side is never cut (Alex, 6 Dec) */
+.dv-tile.dv-sel .dv-pic { box-shadow: none !important; }
+.dv-tile .dv-pic::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; box-shadow: inset 0 0 0 2.5px transparent; transition: box-shadow .18s; }
+.dv-tile.dv-sel .dv-pic::after { box-shadow: inset 0 0 0 2.5px rgba(var(--acc-rgb, 255,59,47), .95), inset 0 0 0 5px rgba(var(--acc-rgb, 255,59,47), .22); }
+.dv-tile.dv-sel .dv-pic > img { filter: brightness(.88); }
