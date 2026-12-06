@@ -37,10 +37,11 @@
 <!-- the first frame waits for the page's script, so it is drawn whole (a slide into it never shows an empty page) -->
 <link rel="expect" href="#rt-ready" blocking="render">
 <script src="/nav.js?v=66be3f31bb"></script>
+<script>/* never RoarTransfer's page inside Studio's frame (Alex, 6 Dec: back from Studio, the right click gave the browser's frame menu): if this page opens inside the frame, it hands the tab to the page around it and leaves the frame empty */try{if(window.top!==window&&parent.location.origin===location.origin){if(parent.rtStudio){parent.rtStudio.home(/^#(mine|drive|admin|brand)$/.test(location.hash)?location.hash:'');location.replace('about:blank')}else parent.location.replace(location.href)}}catch(e){}</script>
 <script>/* a link's page (Alex, 6 Dec: "nothing at the top right"): no Studio pill, sign-in or language there */try{if(new URLSearchParams(location.search).get('t')||/^\/[A-Za-z0-9]{6,32}\/?$/.test(location.pathname))document.documentElement.classList.add('is-get')}catch(e){}</script>
 <script>/* one page (5 Dec): an address of Studio or Settings keeps this page's own content out of sight until Studio's frame shows */try{if(/^#(studio|settings|storage)/.test(location.hash)&&localStorage.getItem('roarme-auth-2'))document.documentElement.classList.add('stu-wait')}catch(e){}</script>
 <script src="/design.js?v=f62b3fd7ca"></script>
-<link rel="stylesheet" href="/home.min.css?v=d6e36b13e1">
+<link rel="stylesheet" href="/home.min.css?v=00857311a1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -219,6 +220,8 @@
     <ul class="files" id="get-list" hidden></ul>
     <div class="gfold" id="get-fold" hidden></div>
     <a class="pill main" id="get-go" hidden><svg><use href="#i-down"/></svg><span data-t="gt.go">Download</span></a>
+    <!-- how long is left, as a bar that empties (Alex, 6 Dec, version I of the sample) -->
+    <div class="gclock" id="get-clock" hidden><div class="gc-lr"><b id="gc-left"></b><span id="gc-at"></span></div><div class="gc-bar"><i id="gc-fill"></i></div></div>
     <!-- after the download: send files back (Alex, 22 Oct) -->
     <div class="get-back" id="get-back" hidden>
       <b data-t="gb.t">Got it? Your turn.</b>
@@ -537,7 +540,7 @@
 
 <script src="/supabase-2.45.4.js"></script>
 <script src="/zip.js?v=3"></script>
-<script src="/home.min.js?v=9bce2a9cb8"></script>
+<script src="/home.min.js?v=7e09595c9d"></script>
 <i id="rt-ready" hidden></i>
 </body>
 </html>

@@ -3899,7 +3899,7 @@
     var locked = got.error === 'password'
     $('get-pwf').hidden = !locked
     if (locked) {
-      ;['get-ic', 'get-h', 'get-n', 'get-list', 'get-exp', 'get-go', 'get-vid', 'get-img', 'get-aud'].forEach(function (id) { $(id).hidden = true })
+      ;['get-ic', 'get-h', 'get-n', 'get-list', 'get-exp', 'get-clock', 'get-go', 'get-vid', 'get-img', 'get-aud'].forEach(function (id) { $(id).hidden = true })
       $('get-sub').hidden = !got.from; subSet(got.from ? w('gFrom')(got.from) : '')
       $('get-pwh').textContent = w('gLocked'); $('get-pw').placeholder = w('gPw'); $('get-pwgo').querySelector('span').textContent = w('gOpen')
       $('get-pwe').hidden = !got.wrong && !got.slow; $('get-pwe').textContent = got.slow ? w('gSlow') : w('gWrong')
@@ -3912,7 +3912,7 @@
     $('get-list').classList.toggle('paylock', pay)
     clearTimeout(payTimer)
     if (pay) {
-      ;['get-ic', 'get-h', 'get-n', 'get-grace', 'get-last', 'get-exp', 'get-go', 'get-vid', 'get-img', 'get-aud'].forEach(function (id) { $(id).hidden = true })
+      ;['get-ic', 'get-h', 'get-n', 'get-grace', 'get-last', 'get-exp', 'get-clock', 'get-go', 'get-vid', 'get-img', 'get-aud'].forEach(function (id) { $(id).hidden = true })
       var pf = got.files || []
       $('get-sub').hidden = !got.from
       subSet(got.from ? w('gFrom')(got.from) + (pf.length > 1 ? ' ' + pf.length + ' ' + w('files') + ' · ' + size(pf.reduce(function (n, f) { return n + Number(f.size || 0) }, 0)) : '') : '')
@@ -3929,7 +3929,7 @@
     $('get-grace').hidden = !offer
     $('get-last').hidden = bad || !got.last
     $('get-sub').hidden = bad
-    ;['get-list', 'get-exp', 'get-go'].forEach(function (id) { $(id).hidden = bad })
+    ;['get-list', 'get-go'].forEach(function (id) { $(id).hidden = bad }); $('get-exp').hidden = true; $('get-clock').hidden = bad
     if (bad) {
       var k = got.error === 'expired' ? 'gGone' : got.error === 'used' ? 'gUsed' : got.error === 'offline' ? 'gOff' : 'gBad'
       $('get-ic').innerHTML = '<svg><use href="#' + (k === 'gGone' ? 'i-timer' : 'i-x') + '"/></svg>'
@@ -3964,9 +3964,21 @@
         + (gotFiles.length > 1 && !f.used ? '<a class="getdl" href="' + esc(dlUrl(f)) + '" download="' + esc(f.name || '') + '" data-n="' + n + '" title="' + esc(w('gOne')) + '" aria-label="' + esc(w('gOne')) + '"><svg><use href="#i-down"/></svg></a>' : '') + '</li>'
     }).join('')
     // the last download says nothing about how long it stays (Alex, 26 Oct: kept 5 days, not shown)
-    $('get-exp').hidden = !!got.last
+    // how long is left (Alex, 6 Dec, version I): "3 days left", the day and hour, a bar that empties toward the end;
+    // the whole is the plan's days that hold what is left (1, 3, 7, 30), since the link does not say when it began
     var ms = new Date(got.expires).getTime()
+    $('get-exp').hidden = true
     $('get-exp').querySelector('span').textContent = w('gExpires') + ' ' + day(ms) + ' ' + hour(ms)
+    $('get-clock').hidden = !!got.last || !isFinite(ms)
+    if (isFinite(ms)) {
+      var leftMs = Math.max(0, ms - Date.now()), H = 3600e3, D = 24 * H, el2 = lang === 'el'
+      var dd = Math.floor(leftMs / D), hh = Math.floor(leftMs / H)
+      $('gc-left').textContent = leftMs <= 0 ? (el2 ? 'Έληξε' : 'Ended') : dd >= 1 ? (el2 ? (dd === 1 ? '1 μέρα ακόμα' : dd + ' μέρες ακόμα') : (dd === 1 ? '1 day left' : dd + ' days left')) : hh >= 1 ? (el2 ? hh + (hh === 1 ? ' ώρα ακόμα' : ' ώρες ακόμα') : hh + (hh === 1 ? ' hour left' : ' hours left')) : (el2 ? 'Λίγα λεπτά ακόμα' : 'Minutes left')
+      $('gc-at').textContent = day(ms) + ' · ' + hour(ms)
+      var whole = [1, 3, 7, 30, 365].map(function (d) { return d * D }).filter(function (t) { return t >= leftMs })[0] || leftMs || 1
+      $('gc-fill').style.width = Math.max(2, Math.min(100, leftMs / whole * 100)).toFixed(1) + '%'
+      $('get-clock').classList.toggle('soon', leftMs < D)
+    }
     $('get-go').querySelector('span').textContent = gotFiles.length > 1 ? w('gAll') : w('gGo')
     $('get-go').href = one ? one.url : '#'
     if (one) $('get-go').setAttribute('download', one.name || ''); else $('get-go').removeAttribute('download')
@@ -4026,7 +4038,7 @@
     var all = got.files || []
     gotFiles = all.filter(function (f) { return !f.ended && !f.used })
     gfEnded = all.filter(function (f) { return f.ended || f.used })
-    ;['get-list', 'get-vid', 'get-img', 'get-exp', 'get-last'].forEach(function (id) { $(id).hidden = true })
+    ;['get-list', 'get-vid', 'get-img', 'get-exp', 'get-clock', 'get-last'].forEach(function (id) { $(id).hidden = true })
     audStop()
     // "sent you a folder" (Alex, 6 Dec)
     $('get-sub').hidden = !got.from; subSet(got.from ? w('gFrom')(got.from) + (lang === 'el' ? ' έναν φάκελο' : ' a folder') : '')
