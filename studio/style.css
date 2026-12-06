@@ -2634,3 +2634,15 @@ html #view .pfoot { margin-top: auto }
   html #view .head.projhead > .projbar { display: contents }
   html #view .head.projhead > .tools { order: 5 }
 }
+/* the project tiles as the Glass label sample (Alex, 6 Dec, version 3 of six): a square picture filling the tile, a frosted
+   glass card inside its foot with the name; edit and delete at the top right on hover (always on a touch screen) */
+html #view #pgrid.g-big .proj { position: relative; display: block; aspect-ratio: 1; padding: 0; border-radius: 22px; overflow: hidden; background: #111; border: 1px solid rgba(255,255,255,.12) }
+html #view #pgrid.g-big .proj .cover { position: absolute; inset: 0; aspect-ratio: auto; height: 100%; border-radius: 0; box-shadow: none }
+html #view #pgrid.g-big .proj:hover .cover { transform: scale(1.03) }
+html #view #pgrid.g-big .pinfo { position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 10px 14px; gap: 1px; border-radius: 14px; background: rgba(20,20,24,.5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.16) }
+html #view #pgrid.g-big .pinfo b { font-size: calc(15px * (.85 + .15 * var(--pz, 1))) }
+html #view #pgrid.g-big .pinfo > span:not(.pact) { color: rgba(243,241,238,.7) }
+html #view #pgrid.g-big .proj > .pact { position: absolute; top: 10px; right: 10px; bottom: auto; transform: none; z-index: 2; display: flex; gap: 6px; opacity: 0; transition: opacity .2s }
+html #view #pgrid.g-big .proj:hover > .pact, html #view #pgrid.g-big .proj:focus-within > .pact { opacity: 1 }
+@media (hover: none) { html #view #pgrid.g-big .proj > .pact { opacity: 1 } }
+html #view #pgrid.g-big .pact .ico { background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px) }
