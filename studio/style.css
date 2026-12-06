@@ -2493,3 +2493,21 @@ html.docv-on, html.docv-on body { overflow: hidden }
   body > .docv.open { inset: 0; border-radius: 0; border: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom) }
 }
 @media (prefers-reduced-motion: reduce) { body > .docv.open { animation: none } }
+/* every frame of the site the height of My Files (Alex, 6 Dec: "the frame and Powered by exactly where My Files has them,
+   on every window"): on a computer the frame starts and ends where My Files' does (100dvh - 250px) and the footer stands
+   at the same place and size */
+@media (min-width: 901px) {
+  html.rt-in #view:not(:has(> .set2)) { margin-top: 0 }
+  html.rt-in #view { min-height: max(460px, calc(100dvh - 250px)) }
+  html.rt-in #view.vfix, html.rt-in #view:has(> .set4), html.rt-in #view:has(> .adm-tabs-w) { height: max(460px, calc(100dvh - 250px)); min-height: 0 }
+  html.rt-in #view.vfix .player > .rcol .notes { max-height: calc(max(460px, calc(100dvh - 250px)) - 150px) }
+  html.rt-in main { padding-bottom: 38px }
+}
+footer.sfoot.rt-foot { line-height: normal }
+/* the header's account pill exactly as on the other tabs (Alex, 6 Dec: "PRO, EN and GR are in different places") */
+@media (min-width: 901px) {
+  #rt-who { padding: 4px 4px 4px 12px; line-height: normal }
+  #rt-who #rt-pro { font: 700 10.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 1.26px; padding: 3px 9px; margin: 0 }
+  #rt-who #rt-mail { line-height: normal }
+  #rt-who #rt-out { background: rgba(255,255,255,.08); line-height: normal }
+}
