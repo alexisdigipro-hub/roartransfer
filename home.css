@@ -2046,3 +2046,16 @@ html.is-get .top .end > :not(#signup-get) { display: none !important; }
 button, .pill, [role="button"], .dv-nav, .dv-menu, .dv-tile, .dv-tr, .tabs, .gf-t, .gf-row, .get-foot, .top { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable="true"], .linkbox, #dv-link-in { -webkit-user-select: text; user-select: text; }
 .dv-menu button:disabled { opacity: .4; cursor: default; }
+
+/* One file's link, version I (Alex, 6 Dec): the card 10% wider, and under Download how long is left as a box with a bar
+   that empties toward the end (red; brighter in the last day) */
+.card#v-get:not(.gf-on) { width: min(572px, 100%); }
+.gclock { display: grid; gap: 9px; padding: 14px 16px; border-radius: var(--get-r, 18px); background: rgba(255,255,255,.05); border: 1px solid var(--line, rgba(255,255,255,.14)); }
+.gclock[hidden] { display: none; }
+.gc-lr { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.gc-lr b { font: 600 21px/1.1 var(--disp); }
+.gc-lr span { font-family: var(--mono, ui-monospace, monospace); font-size: 12.5px; color: var(--muted, rgba(255,255,255,.6)); white-space: nowrap; }
+.gc-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; }
+.gc-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgba(var(--acc-rgb, 212,0,0), .55), var(--red, #d40000)); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.gclock.soon .gc-bar i { background: linear-gradient(90deg, #ff8a3d, #ff3b2f); }
+@media (max-width: 560px) { .gc-lr b { font-size: 18px; } }
