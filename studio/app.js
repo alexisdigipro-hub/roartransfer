@@ -721,7 +721,8 @@
     toolBtns()
     var b = $('#srch-b'), bl = $('#bell'), r = $('#right'); if (!b || !bl || !r) return
     var t = $('#view > .head .tools') || $('#view .head .tools')
-    if (t) { if (b.parentNode !== t) { t.insertBefore(bl, t.firstChild); t.insertBefore(b, t.firstChild) } }
+    // the search first, the bell at the very end, right of the ⋯ (Alex, 6 Dec)
+    if (t) { if (b.parentNode !== t) t.insertBefore(b, t.firstChild); if (t.lastElementChild !== bl) t.appendChild(bl) }
     else if (b.parentNode !== r) { r.appendChild(b); r.appendChild(bl) }
   }
   try { new MutationObserver(function () { dockTools() }).observe($('#view'), { childList: true, subtree: true }) } catch (e) {}
@@ -769,7 +770,12 @@
     if (vb.parentNode !== v || vb.previousElementSibling !== hd) v.insertBefore(vb, hd.nextSibling)
     move.forEach(function (c) { vb.appendChild(c) })
     v.classList.add('vfix')
+    // it scrolls only when what is in it does not fit: then the edges fade; when it fits it stands still, no bounce, no fade (Alex, 6 Dec)
+    if (!vb.__ro && window.ResizeObserver) { vb.__ro = new ResizeObserver(function () { vbFits(vb) }); vb.__ro.observe(vb) }
+    if (vb.__ro) Array.prototype.forEach.call(vb.children, function (c) { if (!c.__vo) { c.__vo = 1; vb.__ro.observe(c) } })
+    vbFits(vb)
   }
+  function vbFits(vb) { var over = vb.scrollHeight - vb.clientHeight; vb.classList.toggle('vscroll', over > 2) }
   ;(function () { var v = $('#view'); if (!v || !window.MutationObserver) return; new MutationObserver(vbWrap).observe(v, { childList: true }); if (VB_FIX.addEventListener) VB_FIX.addEventListener('change', vbWrap) })()
 
   // =====================================================================================================
@@ -3728,11 +3734,14 @@
   function brPreview() {
     var st = BR.style, v = lookVars(st), css = Object.keys(v).map(function (k) { return k + ':' + v[k] }).join(';')
     var site = null; try { site = JSON.parse(localStorage.getItem('rt-bgs') || 'null') } catch (e) {}
-    var bg = BR.bgs[0] || (site && site[0] && site[0].url) || '../stills/salon.webp'
+    var bg = BR.bgs[0] || (site && site[0] && site[0].url) || '/stills/salon.webp'
+    // the site's own pictures are kept as 'stills/…' (from the site's root): here, in /studio/, they need the root in front,
+    // or the preview showed black with a broken picture in the middle (Alex, 6 Dec)
+    if (!/^(https?:|data:|blob:|\/)/.test(bg)) bg = '/' + bg.replace(/^(\.\.\/)+/, '')
     var el = window.RSLang && RSLang.lang === 'el'
     var nm = BR.name || (session.user.email ? session.user.email.split('@')[0] : 'Studio')
     return '<div class="brp" style="' + esc(css) + '">'
-      + '<img class="brp-bg" src="' + esc(bg) + '" alt=""><i class="brp-veil"></i>'
+      + '<img class="brp-bg" src="' + esc(bg) + '" alt="" onerror="this.onerror=null;this.src=\'/stills/salon.webp\'"><i class="brp-veil"></i>'
       + '<div class="brp-card">'
       + '<div class="brp-top">' + (BR.logo ? '<img src="' + esc(BR.logo) + '" alt="">' : '<b>' + esc(nm) + '</b>') + '</div>'
       + '<small class="brp-from' + (BR.logo ? ' near' : '') + '">' + brSubHtml(nm + (el ? '\nσου έστειλε' : '\nsent you')) + '</small>'

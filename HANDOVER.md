@@ -41,6 +41,11 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
   tabs (.rt-own margin). The frame has no title (it showed as a tooltip "RoarTransfer Studio"), only aria-label. The frame
   loads /studio/?v=<fingerprint of studio/index.html> (index.html <meta name="rt-stu">, written by build.sh), so a
   browser never shows a ten-minute-old copy of Studio beside a new RoarTransfer.
+- The account pill's round sign-out is centred on every tab (home.css #who #out2: a pill rule had pushed its sign aside).
+- My Brand's preview in Settings: the site's own pictures are kept as 'stills/…', which inside /studio/ pointed nowhere
+  (black preview, a broken picture in the middle); brPreview puts the root in front, and a picture that fails falls back.
+- The still frame scrolls only when what is in it does not fit (vbFits: .vscroll), with no fade or bounce while it fits.
+- Studio pages' head: the search first, the bell last, right of the ⋯ (dockTools).
 - Test bed for Studio's pages with a song, a PDF and a photo folder: not in the repo (it lived in the session's scratch).
 - Open: on an iPhone a PDF inside a page may show only its first page; if Alex sees that, open it in Safari's own viewer.
 
