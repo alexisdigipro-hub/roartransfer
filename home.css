@@ -2022,3 +2022,9 @@ html.is-get .top .end > :not(#signup-get) { display: none !important; }
 #signup-get { height: 34px; padding: 0 16px; border-radius: 999px; color: #fff; font-weight: 650; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: background .2s; }
 #signup-get:hover { background: rgba(255,255,255,.18); }
 @media (max-width: 700px) { html.is-get .top #signup-get:not([hidden]) { display: inline-flex !important; } }
+
+/* Sign out as a small pill with its word (Alex, 6 Dec: "you have to look for it") */
+#who #out2.acc-out { width: auto; height: 28px; padding: 0 12px 0 10px; gap: 6px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--text, #fff); background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); }
+#who #out2.acc-out:hover { background: rgba(255,255,255,.2); }
+#who #out2.acc-out span { white-space: nowrap; }
+@media (max-width: 480px) { #who #out2.acc-out { width: 28px; padding: 0; justify-content: center; } #who #out2.acc-out span { display: none; } }
