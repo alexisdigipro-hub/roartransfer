@@ -1904,9 +1904,17 @@ body.dv-dragging #dv-nav :is([data-nav="received"], [data-nav="got"], [data-nav=
 .dv-tr.dv-stu .dv-ic { position: relative; overflow: hidden; }
 .dv-tr.dv-stu .dv-ic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .dv-tile.off { cursor: default; }
-/* folders among the files as tiles the size of a photo (16:9), Alex, 6 Dec */
-.dv-foldtile .dv-pic > svg { width: 44px; height: 44px; margin-top: -18px; fill: none; stroke: currentColor; stroke-width: 1.5; }
-.dv-foldtile .dv-stn { display: flex; flex-direction: column; gap: 1px; }
-.dv-foldtile .dv-stn b { font: 600 13px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dv-foldtile .dv-stn small { font: 500 11px var(--sans); opacity: .7; }
+/* folders among the files as tiles the size of a photo (16:9), drawn in the accent of the moment (Alex, 6 Dec) */
+.dv-foldtile .dv-pic.dv-fpic { background: radial-gradient(90% 120% at 50% 115%, rgba(var(--acc-rgb, 255,59,47), .30), transparent 62%), linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.08); transition: box-shadow .18s, border-color .18s; }
+.dv-foldtile:hover .dv-pic.dv-fpic { border-color: rgba(var(--acc-rgb, 255,59,47), .45); }
+.dv-fart { width: 30%; max-width: 92px; margin-top: -14%; filter: drop-shadow(0 8px 18px rgba(var(--acc-rgb, 255,59,47), .35)); transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
+.dv-foldtile:hover .dv-fart { transform: translateY(-3px) scale(1.04); }
+.dv-fart .fa-back { fill: var(--red, #ff3b2f); opacity: .55; }
+.dv-fart .fa-sheet { fill: #fff; opacity: .92; transition: transform .25s; }
+.dv-foldtile:hover .dv-fart .fa-sheet { transform: translateY(-3px); }
+.dv-fart .fa-front { fill: var(--red, #ff3b2f); }
+.dv-fart .fa-shine { stroke: rgba(255,255,255,.35); stroke-width: 1.2; stroke-linecap: round; fill: none; }
+.dv-foldtile .dv-stn { display: flex; flex-direction: column; gap: 2px; background: none; padding: 0 14px 12px; }
+.dv-foldtile .dv-stn b { font: 600 13.5px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-foldtile .dv-stn small { font: 500 11px var(--sans); opacity: .6; }
 .dv-foldtile.dv-drop .dv-pic { box-shadow: 0 0 0 2.5px rgba(var(--acc-rgb, 255,59,47), .9), 0 0 24px rgba(var(--acc-rgb, 255,59,47), .35); }
