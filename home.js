@@ -1401,7 +1401,7 @@
     $('dv-title').textContent = inF ? (inF.kind === 'fav' ? dv('favs') : inF.name) : dvs.nav === 'got' ? dv('got') : dv((DV_NAV.filter(function (n) { return n[0] === dvs.nav })[0] || DV_NAV[0])[2])
     // no titles over the places: the side already says where you are (Alex, 6 Dec); only a Studio project keeps its name with its back
     $('dv-title').hidden = !(dvs.nav === 'studio' && dvs.sp)
-    if (dvs.nav === 'got') { H('dv-chips').innerHTML = ''; paintGot(got); return true }
+    if (dvs.nav === 'got') { H('dv-chips').innerHTML = ''; $('dv-flink').classList.remove('show'); $('dv-flink').tabIndex = -1; $('dv-sugg').hidden = true; paintGot(got); return true }
     if (dvs.nav === 'studio') {
       loadStudio()
       H('dv-title').innerHTML = (dvs.sp ? '<button type="button" class="dv-up-back" id="dv-stu-up" aria-label="Back">' + sv('<path d="m14.5 6-6 6 6 6"/>') + '</button>' : '') + esc(stuTitle())
