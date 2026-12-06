@@ -4028,7 +4028,8 @@
     gfEnded = all.filter(function (f) { return f.ended || f.used })
     ;['get-list', 'get-vid', 'get-img', 'get-exp', 'get-last'].forEach(function (id) { $(id).hidden = true })
     audStop()
-    $('get-sub').hidden = !got.from; subSet(got.from ? w('gFrom')(got.from) : '')
+    // "sent you a folder" (Alex, 6 Dec)
+    $('get-sub').hidden = !got.from; subSet(got.from ? w('gFrom')(got.from) + (lang === 'el' ? ' έναν φάκελο' : ' a folder') : '')
     $('get-title').hidden = false; $('get-title').textContent = got.title || 'Folder'
     var bytes = gotFiles.reduce(function (n, f) { return n + Number(f.size || 0) }, 0)
     var n = gotFiles.length, el = lang === 'el'
