@@ -897,11 +897,23 @@
       return '<li class="sent"><span class="fi"><svg><use href="#' + icon(m.type) + '"/></svg></span><span class="ft"><b>' + esc(m.name) + '</b><small>' + size(m.size) + '</small></span></li>'
     }).join('')
   }
+  // copying a link (Alex, 6 Dec: Copy link did nothing in Safari): the old copy command first, inside the tap itself,
+  // which every browser takes; the clipboard API only if that fails
+  function copyNow(text) {
+    var ok = false, ta = document.createElement('textarea')
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'
+    document.body.appendChild(ta); var keep = document.activeElement
+    ta.focus(); ta.select(); try { ta.setSelectionRange(0, text.length) } catch (e) {}
+    try { ok = document.execCommand('copy') } catch (e) { ok = false }
+    ta.remove(); try { if (keep && keep.focus) keep.focus({ preventScroll: true }) } catch (e) {}
+    if (ok) return Promise.resolve(true)
+    if (!navigator.clipboard) return Promise.resolve(false)
+    return navigator.clipboard.writeText(text).then(function () { return true }, function () { return false })
+  }
   function copy(text, btn, word) {
     var label = btn.querySelector('span'), was = label.textContent
     var done = function (good) { label.textContent = good ? word : w('cant'); btn.classList.toggle('ok', good); setTimeout(function () { label.textContent = was; btn.classList.remove('ok') }, 1800) }
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { done(true) }, function () { done(false) })
-    else done(false)
+    copyNow(text).then(done)
   }
   $('copy-all').addEventListener('click', function () { if (link) copy(link, $('copy-all'), w('copied')) })
   $('again').addEventListener('click', function () { pcNote(''); files = []; sent = []; errs = []; $('op-to').value = ''; $('op-title').value = ''; $('op-msg').value = ''; $('op-pw').value = ''; show('v-pick'); paint() })
@@ -2060,7 +2072,7 @@
   }
   async function flinkCopy(u) {
     var b = $('dv-flink')
-    try { await navigator.clipboard.writeText(u) } catch (e) { return false }
+    if (!(await copyNow(u))) return false
     b.classList.add('done'); b.querySelector('.fl-t').textContent = 'Copied'
     clearTimeout(flinkCopy.t); flinkCopy.t = setTimeout(function () { b.classList.remove('done'); flinkSet(b.dataset.kind) }, 1600)
     return true
@@ -2091,7 +2103,7 @@
     if (so) { var k2 = so.dataset.srt; if (dvs.sort === k2) dvs.dir = -dvs.dir; else { dvs.sort = k2; dvs.dir = k2 === 'name' ? 1 : -1 } dvKeep(); dvPopClose(); paintMine(); return }
     var o = e.target.closest('[data-opt]')
     if (o) { var k = o.parentNode.dataset.for; dvs[k] = o.dataset.opt; dvPopClose(); paintMine(); return }
-    var lc = e.target.closest('[data-lcopy]'); if (lc) { try { await navigator.clipboard.writeText(lc.dataset.lcopy); lc.querySelector('span').textContent = w('copied') } catch (x) { var li = $('dv-link-in'); if (li) li.select() } return }
+    var lc = e.target.closest('[data-lcopy]'); if (lc) { var lsp = lc.querySelector('span'); if (await copyNow(lc.dataset.lcopy)) { lsp.textContent = dv('copied') || 'Copied'; lc.classList.add('ok'); setTimeout(function () { lsp.textContent = dv('copy'); lc.classList.remove('ok') }, 1600) } else { var li = $('dv-link-in'); if (li) li.select() } return }
     var ls = e.target.closest('[data-lshare]'); if (ls) { try { await navigator.share({ url: ls.dataset.lshare }) } catch (x) {} return }
     var ask = e.target.closest('[data-ask]'); if (ask) { if (ask.dataset.ask === 'ok') dvAskDone(); else dvPopClose(); return }
     if (e.target.closest('.dv-ask')) return
@@ -2115,7 +2127,7 @@
     if (a.dataset.act === 'ren') { renameFile($('dv-title'), m); return }
     if (a.dataset.act === 'fav') { favToggle(m); return }
     if (a.dataset.act === 'open') window.open(PAGE + m.token, '_blank', 'noopener')
-    if (a.dataset.act === 'copy') { try { await navigator.clipboard.writeText(PAGE + m.token) } catch (x) {} }
+    if (a.dataset.act === 'copy') { try { await copyNow(PAGE + m.token) } catch (x) {} }
     if (a.dataset.act === 'det') lmOpen(+a.dataset.n)
     if (a.dataset.act === 'again') { lmOpen(+a.dataset.n); setTimeout(function () { var f = $('lm-mail-to'); if (f) { f.focus(); f.scrollIntoView({ block: 'center', behavior: 'smooth' }) } }, 60) }
     if (a.dataset.act === 'restore') { if (await restoreMany([m])) { dropNote('Restored'); loadMine() } return }
@@ -2353,7 +2365,7 @@
     if (a === 'close') { pvClose(); return }
     if (a === 'prev' || a === 'next') { pv.i = (pv.i + (a === 'next' ? 1 : pv.files.length - 1)) % pv.files.length; pvPaint(); return }
     if (!m) return
-    if (a === 'copy') { try { await navigator.clipboard.writeText(PAGE + m.token); b.classList.add('ok'); setTimeout(function () { b.classList.remove('ok') }, 1400) } catch (x) {} return }
+    if (a === 'copy') { try { await copyNow(PAGE + m.token); b.classList.add('ok'); setTimeout(function () { b.classList.remove('ok') }, 1400) } catch (x) {} return }
     if (a === 'dl' && f) { var l = document.createElement('a'); l.href = dlUrl(f); l.download = f.name || ''; document.body.appendChild(l); l.click(); l.remove(); return }
     if (a === 'fav') { favToggle(m); return }
     var n = pv.n
@@ -2528,7 +2540,7 @@
       if (a === 'open') { window.open(STU + '#t/' + v.track_id, '_blank', 'noopener'); return }
       if (a === 'dl') { var d = await stuApi('url', { version: v.id, download: true }); var l = document.createElement('a'); l.href = d.url; l.download = v.file_name || ''; document.body.appendChild(l); l.click(); l.remove(); return }
       var u = await stuLink(v)
-      if (a === 'link') { await navigator.clipboard.writeText(u); b.classList.add('ok'); setTimeout(function () { b.classList.remove('ok') }, 1400) }
+      if (a === 'link') { await copyNow(u); b.classList.add('ok'); setTimeout(function () { b.classList.remove('ok') }, 1400) }
       if (a === 'mail') { var t = stu.t.filter(function (x) { return x.id === v.track_id })[0] || {}; location.href = 'mailto:?subject=' + encodeURIComponent(t.title || v.file_name || '') + '&body=' + encodeURIComponent(u) }
     } catch (x) { window.alert(x.message) }
   })
@@ -3663,7 +3675,7 @@
       var rows = d.rows || [], name = { 'studio-pro': 'Studio Pro', 'transfer-pro': 'RoarTransfer Pro' }
       box.innerHTML = '<h2>Waiting list <span class="cnt">' + rows.length + '</span>' + (rows.length ? ' <button type="button" class="pill sm" id="sa-cp">Copy emails</button>' : '') + '</h2>'
         + '<ul class="files top-list">' + (rows.map(function (q) { return '<li><span class="ft"><b>' + esc(q.email) + '</b><small>' + (name[q.plan] || q.plan) + (q.billing ? ' · ' + (q.billing === 'year' ? 'yearly' : 'monthly') : '') + (q.lang === 'el' ? ' · Greek' : '') + ' · ' + agoS(q.created_at) + '</small></span></li>' }).join('') || note('Nobody yet.')) + '</ul>'
-      var cp = $('sa-cp'); if (cp) cp.onclick = function () { var t = rows.map(function (q) { return q.email }).filter(function (x, i, a) { return a.indexOf(x) === i }).join(', '); if (navigator.clipboard) navigator.clipboard.writeText(t); cp.textContent = 'Copied' }
+      var cp = $('sa-cp'); if (cp) cp.onclick = function () { var t = rows.map(function (q) { return q.email }).filter(function (x, i, a) { return a.indexOf(x) === i }).join(', '); if (navigator.clipboard) copyNow(t); cp.textContent = 'Copied' }
     })
   }
   // Admin > Design (Alex, 3 Dec): sliders for the frames and the letters, the menu's words, a sample; live on this page, Save for everyone
@@ -4390,7 +4402,7 @@
   }
   $('pro-copy').addEventListener('click', function () {
     var b = $('pro-copy').querySelector('span')
-    try { navigator.clipboard.writeText('https://roartransfer.com/u/' + pro.slug).then(function () { b.textContent = pw('copied'); setTimeout(paintPro, 1600) }) } catch (e) {}
+    try { copyNow('https://roartransfer.com/u/' + pro.slug).then(function () { b.textContent = pw('copied'); setTimeout(paintPro, 1600) }) } catch (e) {}
   })
   $('pro-edit').addEventListener('click', function () { proEd = !proEd; $('pro-slug').value = pro.slug || ''; $('pro-name').value = pro.name || ''; paintPro() })
   $('pro-slug').addEventListener('input', function () { var v = $('pro-slug').value.toLowerCase().replace(/[^a-z0-9-]/g, ''); if (v !== $('pro-slug').value) $('pro-slug').value = v })
