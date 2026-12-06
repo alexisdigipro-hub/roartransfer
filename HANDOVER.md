@@ -57,6 +57,7 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
 - Admin > Backgrounds: each picture has a round eye beside its X (Alex: "turn some off without deleting them, to put them back later"). Off = dim and grey with a crossed eye, never shown on the site (home.js onBgs() is the list the site picks from; Admin shows all). Column roar_transfer_backgrounds.off (boolean, default false), applied on 6 Dec in RoarMe's Supabase.
 - MyDrive's places in Alex's order: My files, Received, Favorites, Shared, Studio Delivery, Expired; then FOLDERS with a fine gradient line to its right (.dv-nav-kl, always shown) and one's own folders under it.
 - No title over My files in MyDrive (#dv-title hidden on 'all'; the other places keep theirs). Studio's start: Projects (28px) and "N projects · size stored" on one line, centred with the buttons (.head.phead).
+- MyDrive's tiles (grid view, every place: My files, Received, Favorites, Shared, Expired, folders): only the picture, the star and the ⋯ as round dark glass on its top right corner (.dv-tile2 .dv-tacts); name, size and days left are the tooltip. Received got tiles too (open sign on the corner, the picture from /og/<bundle>.jpg when there is one).
 
 ## What was done on 5 December 2026 (all live, PRs #199 to #202)
 - `nav.js` (loaded in the head of both documents): cross-document View Transitions (header, menu, footer and frame
