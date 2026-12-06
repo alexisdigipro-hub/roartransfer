@@ -766,8 +766,10 @@
     }
     if (!vb) { vb = document.createElement('div'); vb.className = 'vbody' }
     var after = false, move = []
-    for (var k = 0; k < v.children.length; k++) { var c = v.children[k]; if (c === hd) { after = true; continue } if (after && c !== vb) move.push(c) }
-    if (vb.parentNode !== v || vb.previousElementSibling !== hd) v.insertBefore(vb, hd.nextSibling)
+    for (var k = 0; k < v.children.length; k++) { var c = v.children[k]; if (c === hd) { after = true; continue } if (after && c !== vb && !c.classList.contains('projbar')) move.push(c) }
+    // the projects' bar stands still under the head with it (Alex, 6 Dec)
+    var top = hd.nextElementSibling && hd.nextElementSibling.classList.contains('projbar') ? hd.nextElementSibling : hd
+    if (vb.parentNode !== v || vb.previousElementSibling !== top) v.insertBefore(vb, top.nextSibling)
     move.forEach(function (c) { vb.appendChild(c) })
     v.classList.add('vfix')
     // it scrolls only when what is in it does not fit: then the edges fade; when it fits it stands still, no bounce, no fade (Alex, 6 Dec)
@@ -1030,7 +1032,11 @@
       if (!ps.length && r[3] === false) { view.innerHTML = '<div class="empty glass pro-need pro-page"><span class="pn-ic">' + ic('star') + '</span><h2>Studio is part of <b>Pro</b></h2><p>Make projects, upload every version, collect notes on the exact second and deliver the finals in one link. Projects people share with you open here without Pro.</p><div class="row"><a class="btn" href="../">Back to RoarTransfer</a><a class="btn main" href="../pricing/">See Pro</a></div></div>'; return }
       ;(r[1].data || []).forEach(function (t) { counts[t.project_id] = (counts[t.project_id] || 0) + 1 })
       // said once (Alex, 2 Dec: "it is as if you have the same thing twice"): with no project yet the card below does the talking and holds the one New project; with projects the head has it, and the grid has no second one
-      view.innerHTML = (!ps.length ? '' : '<div class="head phead"><div><h1>Projects</h1><div class="sub">' + ps.length + ' project' + (ps.length === 1 ? '' : 's') + (r[2] && r[2].bytes ? ' · ' + size(r[2].bytes) + ' stored' : '') + '</div></div><div class="tools">' + (ps.length ? '<div class="lens-group vmode" id="vmode"><span class="lens"></span><button data-m="big" aria-label="Big tiles" title="Big tiles">' + ic('big') + '</button><button data-m="small" aria-label="Small tiles" title="Small tiles">' + ic('small') + '</button><button data-m="list" aria-label="List" title="List">' + ic('rows') + '</button></div>' : '') + '<button class="btn main" id="np">' + ic('plus') + ' New project</button></div></div>') +
+      view.innerHTML = (!ps.length ? '' : '<div class="head phead"><div><h1>Projects</h1><div class="sub">' + ps.length + ' project' + (ps.length === 1 ? '' : 's') + (r[2] && r[2].bytes ? ' · ' + size(r[2].bytes) + ' stored' : '') + '</div></div><div class="tools"></div></div>' +
+        // the bar of My files (Alex, 6 Dec): the search across, New project where My files has its kinds, then the views
+        '<div class="projbar"><label class="pq"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></svg><input id="pq" type="search" autocomplete="off" placeholder="Search in your projects" aria-label="Search in your projects"></label>' +
+        '<button class="btn main" id="np">' + ic('plus') + ' New project</button>' +
+        '<div class="lens-group vmode" id="vmode"><span class="lens"></span><button data-m="big" aria-label="Big tiles" title="Big tiles">' + ic('big') + '</button><button data-m="small" aria-label="Small tiles" title="Small tiles">' + ic('small') + '</button><button data-m="list" aria-label="List" title="List">' + ic('rows') + '</button></div></div>') +
         (ps.length ? '<div class="grid g-' + (store.get('rs-view') || 'big') + '" id="pgrid">' + ps.map(function (p) {
           return '<div class="proj glass" role="button" tabindex="0" data-p="' + p.id + '"><div class="cover" style="' + (p.cover ? "background:#000 url('" + cssu(p.cover) + "') center/cover" : coverStyle(p.id)) + '">' + '</div><div class="pinfo"><span class="pact"><button class="ico sm" data-pedit="' + p.id + '" aria-label="Edit ' + esc(p.title) + '" title="Edit">' + ic('pen') + '</button>' + (p.owner === session.user.id ? '<button class="ico sm danger" data-pdel="' + p.id + '" aria-label="Delete ' + esc(p.title) + '" title="Delete">' + ic('trash') + '</button>' : '') + '</span><b>' + esc(p.title) + '</b><span>' + esc(p.artist || (p.owner === session.user.id ? 'Yours' : 'Shared with you')) + ' · ' + (counts[p.id] || 0) + ' file' + (counts[p.id] === 1 ? '' : 's') + '</span><span class="when">' + ago(p.updated_at) + '</span></div></div>'
         }).join('') + '</div>'
@@ -1055,6 +1061,11 @@
         confirmBox('Delete “' + pj.title + '”?', 'Every file, version and note in it is deleted, and the files leave the cloud. This cannot be undone.', 'Delete', function () { return api('delete-project', { project: pj.id }).then(function (d) { if (d.ok) { toast('Project deleted'); renderProjects() } else toast(d.error) }) })
       } })
       ;['#np', '#np2'].forEach(function (s) { var b = $(s); if (b) b.onclick = newProject })
+      var pq = $('#pq')
+      if (pq) pq.oninput = function () {
+        var q = pq.value.trim().toLowerCase()
+        ps.forEach(function (p) { var el = $('[data-p="' + p.id + '"]'); if (el) el.hidden = !!q && ((p.title || '') + ' ' + (p.artist || '')).toLowerCase().indexOf(q) < 0 })
+      }
       var vm = $('#vmode')
       if (vm) {
         var mode = store.get('rs-view') || 'big'
