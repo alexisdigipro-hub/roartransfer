@@ -1733,6 +1733,10 @@
   $('dv-file').addEventListener('change', function (e) { var l = [].slice.call(e.target.files || []); e.target.value = ''; dvUpload(l) })
   $('dv-newf').addEventListener('click', function () { newFolder($('dv-newf')) })
   $('dv-nav').addEventListener('contextmenu', function (e) {
+    // the side list's right click (Alex, 6 Dec): My files and Shared nothing at all, Received Copy Folder URL (your receive page)
+    if (e.target.closest('[data-nav="all"], [data-nav="mailed"]')) { e.preventDefault(); return }
+    var gb = e.target.closest('[data-nav="got"]')
+    if (gb) { e.preventDefault(); var su = pro && pro.slug ? 'https://roartransfer.com/u/' + pro.slug : ''; dvPop(gb, '<div class="dv-menu"><button type="button" data-pcopy="' + esc(su) + '"' + (su ? '' : ' disabled') + '>' + sv('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>') + '<span>' + esc(lang === 'el' ? 'Αντιγραφή URL φακέλου' : 'Copy Folder URL') + '</span></button></div>', 'got-menu', { x: e.clientX, y: e.clientY }); return }
     var bn = e.target.closest('[data-nav="expired"]')
     if (bn) { e.preventDefault(); var none = !binPaths().length; dvPop(bn, '<div class="dv-menu"><button type="button" class="red" data-binempty' + (none ? ' disabled' : '') + '>' + sv('<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>') + '<span>' + esc(dv('binEmpty')) + '</span></button></div>', 'bin-menu', { x: e.clientX, y: e.clientY }); return }
   })
@@ -2123,6 +2127,7 @@
     var o = e.target.closest('[data-opt]')
     if (o) { var k = o.parentNode.dataset.for; dvs[k] = o.dataset.opt; dvPopClose(); paintMine(); return }
     if (e.target.closest('[data-binempty]')) { dvPopClose(); emptyBinNow(); return }
+    var pc = e.target.closest('[data-pcopy]'); if (pc) { if (pc.dataset.pcopy && await copyNow(pc.dataset.pcopy)) { pc.querySelector('span').textContent = lang === 'el' ? 'Αντιγράφηκε' : 'Copied'; setTimeout(dvPopClose, 900) } return }
     var lc = e.target.closest('[data-lcopy]'); if (lc) { var lsp = lc.querySelector('span'); if (await copyNow(lc.dataset.lcopy)) { lsp.textContent = dv('copied') || 'Copied'; lc.classList.add('ok'); setTimeout(function () { lsp.textContent = dv('copy'); lc.classList.remove('ok') }, 1600) } else { var li = $('dv-link-in'); if (li) li.select() } return }
     var ls = e.target.closest('[data-lshare]'); if (ls) { try { await navigator.share({ url: ls.dataset.lshare }) } catch (x) {} return }
     var ask = e.target.closest('[data-ask]'); if (ask) { if (ask.dataset.ask === 'ok') dvAskDone(); else dvPopClose(); return }

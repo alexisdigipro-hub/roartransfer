@@ -53,6 +53,7 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
 - Open: on an iPhone a PDF inside a page may show only its first page; if Alex sees that, open it in Safari's own viewer.
 
 ## 6 December 2026, later
+- The side list's right click (Alex, 6 Dec): My files and Shared show nothing (not even the browser's menu); Received shows Copy Folder URL, which copies the Pro's receive page (roartransfer.com/u/<slug>; greyed without one); Favorites keeps its folder menu (Get link); Bin / Expired has Empty bin.
 - A folder's link has no name or count at the top any more (Alex, 6 Dec: "take the title out completely"; the count is at the foot): the sender, the fading line, then the search row. Test screenshots that had slipped into the repository (gf-*.png, fl-*.png) were removed; scratch tests write only to the scratchpad.
 - A right click on Bin / Expired in MyDrive's side list opens a small menu with Empty bin (greyed while the bin is empty); it asks first and empties, as the button in the bin does (emptyBinNow).
 - Folder menus have no Open (Alex, 6 Dec; a tap opens a folder anyway). A right click or long press never picks up a button's words anywhere (user-select none on buttons, pills, MyDrive's side list, tiles and rows; fields keep theirs), on RoarTransfer and in Studio.
