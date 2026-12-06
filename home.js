@@ -1065,7 +1065,7 @@
     if (now || matchMedia('(prefers-reduced-motion: reduce)').matches) de.classList.add('stu-now')
     de.classList.add('stu-on')
     if (now) setTimeout(function () { de.classList.remove('stu-now') }, 60)
-    try { var fd = f.contentWindow.document; fd.documentElement.setAttribute('data-dir', de.getAttribute('data-dir') || 'fwd'); if (!fresh && !now && f.contentWindow.rtSlide) f.contentWindow.rtSlide(fd.getElementById('view')); f.contentWindow.focus() } catch (e) {}
+    try { var fd = f.contentWindow.document; fd.documentElement.setAttribute('data-dir', de.getAttribute('data-dir') || 'fwd'); if (!fresh && !now && f.contentWindow.rtSlide) f.contentWindow.rtSlide(fd.getElementById('view')); if (!fresh && f.contentWindow.rtDim) f.contentWindow.rtDim(); f.contentWindow.focus() } catch (e) {}
   }
   function oneHide() {
     if (!oneP.on) return

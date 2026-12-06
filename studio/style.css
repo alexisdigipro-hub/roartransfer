@@ -2577,13 +2577,14 @@ html:not(.rt-greek) .rt-lang, html:not(.rt-greek) .langb { display: none !import
 /* A right click never picks up the words of a button (Alex, 6 Dec); fields keep theirs */
 button, .pill, [role="button"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
-/* Studio's background photo darker and tinted (Alex, 6 Dec: "50% darker, and 50% the accent's colour, dark with it") */
-html[data-look="rt"] body::before {
-  background-image: linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.5)), linear-gradient(color-mix(in srgb, var(--acc) 50%, transparent), color-mix(in srgb, var(--acc) 50%, transparent)), var(--bgimg);
-  background-blend-mode: normal, color, normal;
-  background-size: cover; background-position: center }
+/* Studio's background photo slowly 50% darker, black only (Alex, 6 Dec: "not red, dark black, a slow fade as Studio opens") */
+@property --rsdk { syntax: '<number>'; inherits: false; initial-value: .5 }
+html[data-look="rt"] body::before { background-image: linear-gradient(rgba(0,0,0,var(--rsdk)), rgba(0,0,0,var(--rsdk))), var(--bgimg); background-size: cover; background-position: center }
+html[data-look="rt"].dim-in body::before { animation: rs-dim 2.6s cubic-bezier(.4, 0, .2, 1) both }
+@keyframes rs-dim { from { --rsdk: 0 } to { --rsdk: .5 } }
+@media (prefers-reduced-motion: reduce) { html[data-look="rt"].dim-in body::before { animation: none } }
 /* the projects' bar, as My files' (Alex, 6 Dec) */
-.projbar { display: flex; align-items: center; gap: 10px; margin: 0 0 18px }
+.projbar { display: flex; align-items: center; gap: 10px; margin: 0; flex: 1; min-width: 0 }
 .projbar .pq { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 18px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); transition: background .2s, border-color .2s; cursor: text }
 .projbar .pq:focus-within { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18) }
 .projbar .pq svg { width: 19px; height: 19px; color: var(--muted, rgba(255,255,255,.55)); flex: none }
@@ -2598,3 +2599,38 @@ html[data-look="rt"] body::before {
 .projbar .ptools .srch { display: none }
 .projbar .ptools .bell { width: 48px; height: 48px }
 @media (max-width: 640px) { .projbar .vmode, .projbar .ptools { flex: none } }
+
+/* one row (Alex, 6 Dec): bar + bell; grid / list as My files'; the foot with how many and the size slider */
+#view .head.projhead { display: flex; flex-direction: row; align-items: center; gap: 10px; text-align: left }
+.projhead .tools { flex: none }
+.projhead .tools .bell { width: 48px; height: 48px }
+.pviews { flex: none; display: flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1) }
+.pviews button { width: 42px; height: 40px; border-radius: 999px; border: 0; background: none; color: var(--muted, rgba(255,255,255,.55)); display: grid; place-items: center; cursor: pointer; transition: background .2s, color .2s }
+.pviews button.on { background: rgba(255,255,255,.16); color: #fff }
+.pviews svg { width: 18px; height: 18px }
+#pgrid.g-big { grid-template-columns: repeat(auto-fill, minmax(calc(230px * var(--pz, 1)), 1fr)) }
+#pgrid.g-list .proj { min-height: calc(64px * var(--pz, 1)) }
+.pfoot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 4px 0; position: sticky; bottom: 0 }
+.pinfo { font-size: 12px; color: var(--muted, rgba(255,255,255,.55)); letter-spacing: .01em }
+.pzoom { -webkit-appearance: none; appearance: none; width: 150px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--red-hi, #ff3b2f) var(--p, 37.5%), rgba(255,255,255,.16) var(--p, 37.5%)); outline: none; cursor: pointer; margin: 0 }
+.pzoom::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #f4f4f6; border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4); transition: transform .2s cubic-bezier(.3,1.6,.5,1) }
+.pzoom::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #f4f4f6; border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4) }
+.pzoom:active::-webkit-slider-thumb { transform: scale(1.15) }
+@media (max-width: 640px) {
+  #view .head.projhead { flex-wrap: wrap }
+  .projhead .projbar { display: contents }
+  .projhead .pq { flex: 1 1 100%; height: 46px }
+  .projhead #np { flex: 1; height: 48px }
+  .pzoom { display: none }
+  #pgrid.g-big { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+html #view .head.projhead > .projbar { flex: 1 1 auto; width: auto; min-width: 0 }
+html #view .head.projhead > .tools { flex: none; width: auto; margin: 0; justify-content: flex-end }
+html.rt-in #view.vfix > .vbody:has(> .pfoot) { display: flex; flex-direction: column }
+html.rt-in #view.vfix > .vbody:has(> .pfoot) > * { flex: none }
+html #view .pfoot { margin-top: auto }
+@media (max-width: 640px) {
+  html #view .head.projhead { flex-direction: row; align-items: center }
+  html #view .head.projhead > .projbar { display: contents }
+  html #view .head.projhead > .tools { order: 5 }
+}
