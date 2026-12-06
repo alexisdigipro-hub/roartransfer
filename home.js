@@ -1357,34 +1357,97 @@
     var put = function () { var v = +r.value; $('dv').style.setProperty('--dvz', v); r.style.setProperty('--p', ((v - 0.7) / 0.8 * 100) + '%') }
     put()
     r.addEventListener('input', put)
+    // a double click puts the size back to where it starts, for the tiles and the rows (Alex, 6 Dec)
+    r.addEventListener('dblclick', function () { r.value = 1; put(); try { localStorage.removeItem('rt-drive-z') } catch (e) {} })
     r.addEventListener('change', function () { try { localStorage.setItem('rt-drive-z', r.value) } catch (e) {} })
   })()
-  function paintGot(got) {
-    var q = ($('dv-q').value || '').trim().toLowerCase()
-    var gm = sMatcher(q), list = got.filter(function (g) { return !q || gm.test([g.sender_name, g.sender_email, g.message]) })
-    footSet(list.reduce(function (n, g) { return n + (Number(g.files) || 0) }, 0), list.reduce(function (n, g) { return n + Number(g.bytes || 0) }, 0))
-    if (!list.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(DV_IC.many) + '<span>' + esc(got.length ? dv('none') : pw('noneGot')) + '</span></p>'; return }
-    // tiles as everywhere else in MyDrive (Alex, 6 Dec): the picture alone, opening it on its corner
-    if (dvs.view !== 'list') {
-      H('dv-body').innerHTML = '<div class="dv-grid">' + list.map(function (g) {
-        var u = PAGE + g.bundle, tip = (g.sender_name || g.sender_email || '') + ' · ' + size(Number(g.bytes || 0)) + ' · ' + dvShort(new Date(g.created_at).getTime())
-        return '<a class="dv-tile dv-tile2" href="' + esc(u) + '" target="_blank" rel="noopener" title="' + esc(tip) + '" aria-label="' + esc(g.sender_name || g.sender_email || '') + '">'
-          + '<span class="dv-pic" style="--kc:#2fd36b">' + sv(DV_IC.many) + '<img src="/og/' + esc(g.bundle) + '.jpg" alt="" loading="lazy" onerror="this.remove()">'
-          + '<span class="dv-tacts"><span class="dv-more">' + sv('<path d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>') + '</span></span></span></a>'
-      }).join('') + '</div>'
-      return
-    }
-    H('dv-body').innerHTML = '<div class="dv-table got"><div class="dv-tr dv-thead"><span>' + esc(lang === 'el' ? 'Από' : 'From') + '</span><span class="c-to">Email</span><span class="col-s">' + esc(dv('sent')) + '</span><span>' + esc(dv('size')) + '</span><span></span></div>'
-      + list.map(function (g) {
-        var u = PAGE + g.bundle
-        return '<a class="dv-tr" href="' + esc(u) + '" target="_blank" rel="noopener">'
-          + '<span class="c-name"><span class="dv-ic" style="--kc:#2fd36b">' + sv('<path d="M12 4v10M8 10.5l4 4 4-4"/><path d="M4 13.5V17a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-3.5"/>') + '</span><span class="dv-nm"><b>' + esc(g.sender_name || g.sender_email || '?') + '</b><small>' + esc(dv('gotN')(Number(g.files) || 0)) + (g.message ? ' · ' + esc(g.message) : '') + '</small><small class="dv-mob">' + esc(size(Number(g.bytes || 0))) + ' · ' + esc(dvShort(new Date(g.created_at).getTime())) + '</small></span></span>'
-          + '<span class="c-to"><span class="dv-to' + (g.sender_email ? '' : ' dim') + '"><b>' + esc(g.sender_email || '') + '</b></span></span>'
-          + '<span class="c-d col-s">' + esc(dvShort(new Date(g.created_at).getTime())) + '</span>'
-          + '<span class="c-d">' + esc(size(Number(g.bytes || 0))) + '</span>'
-          + '<span class="c-m"><span class="dv-more">' + sv('<path d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>') + '</span></span></a>'
-      }).join('') + '</div>'
+  // ---- Received as files (Alex, 6 Dec: "My Files is a drive: what people send me shows as files, one by one, like my
+  // own"): every file of every drop on my page (roar_transfer_inbox_files, last 30 days), each a tile or a row with who
+  // sent it; its picture (a photo itself, a video's frame) comes from the file, asked only for what is shown; a tap
+  // opens a photo or a video big, anything else downloads; the round arrow on its corner downloads. ----
+  var gotF = null, gotAt = 0, gotView = {}, gotAsk = {}
+  function loadGotFiles() {
+    gotAt = Date.now()
+    sb.rpc('roar_transfer_inbox_files').then(function (r) { gotF = r.error ? [] : (r.data || []); if (!$('dv').hidden) paintMine() })
   }
+  async function gotLook(f) {
+    if (gotView[f.token] || gotAsk[f.token]) return gotView[f.token]
+    gotAsk[f.token] = 1
+    var hd = {}
+    try { var s0 = (await sb.auth.getSession()).data.session; if (s0) hd.Authorization = 'Bearer ' + s0.access_token } catch (e) {}
+    try {
+      var d = await fetch(URL_ + '/functions/v1/roar-transfer-get?t=' + encodeURIComponent(f.token), { headers: hd }).then(function (r) { return r.json() })
+      if (d && !d.error) gotView[f.token] = { url: d.url || '', view: d.view || '' }
+    } catch (e) {}
+    delete gotAsk[f.token]
+    return gotView[f.token]
+  }
+  function gotPicIn(el, f) {
+    var v = gotView[f.token]; if (!v || !v.view || el.querySelector('img, video')) return
+    var k = kindOfName(f)
+    if (k === 'image') el.insertAdjacentHTML('beforeend', '<img class="row-pic" src="' + esc(v.view) + '" alt="" loading="lazy" decoding="async">')
+    else if (k === 'video') el.insertAdjacentHTML('beforeend', '<video class="row-pic" src="' + esc(v.view) + '#t=0.5" muted playsinline preload="metadata"></video>')
+  }
+  function gotPictures(list) {
+    var q = list.filter(function (f) { var k = kindOfName(f); return (k === 'image' || k === 'video') }).slice(0, 80), i = 0
+    var next = function () {
+      if (i >= q.length) return
+      var f = q[i++]
+      Promise.resolve(gotLook(f)).then(function () {
+        Array.prototype.forEach.call($('dv-body').querySelectorAll('[data-gpic="' + f.token + '"]'), function (el) { gotPicIn(el, f) })
+        next()
+      })
+    }
+    next(); next(); next(); next()
+  }
+  async function gotDownload(f) {
+    var v = await gotLook(f); if (!v || !v.url) { window.alert('This file can not be downloaded any more.'); return }
+    var l = document.createElement('a'); l.href = dlUrl({ url: v.url }); l.download = f.name || ''; document.body.appendChild(l); l.click(); l.remove()
+  }
+  async function gotOpen(f) {
+    var k = kindOfName(f)
+    if (k !== 'image' && k !== 'video') { gotDownload(f); return }
+    var v = await gotLook(f); if (!v || !v.view) { gotDownload(f); return }
+    gfOpen({ type: f.type, view: v.view })
+  }
+  var gotShown = []
+  function paintGot(got) {
+    if (gotF === null || Date.now() - gotAt > 60000) { if (gotF === null) { H('dv-body').innerHTML = '<span class="wait" aria-label="Loading"></span>'; footSet(0, 0) } loadGotFiles(); if (gotF === null) return }
+    var q = ($('dv-q').value || '').trim().toLowerCase()
+    var gm = sMatcher(q), list = gotF.filter(function (f) { return !q || gm.test([f.name, f.sender_name, f.sender_email, f.message]) })
+    if (dvs.type) list = list.filter(function (f) { var k = kindOfName(f); return dvs.type === 'other' ? !/^(video|image)$/.test(k) : k === dvs.type })
+    gotShown = list
+    footSet(list.length, list.reduce(function (n, f) { return n + Number(f.size || 0) }, 0))
+    if (!list.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(DV_IC.many) + '<span>' + esc(gotF.length ? dv('none') : pw('noneGot')) + '</span></p>'; return }
+    var DL = sv('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>')
+    var from = function (f) { return f.sender_name || f.sender_email || '' }
+    if (dvs.view !== 'list') {
+      H('dv-body').innerHTML = '<div class="dv-grid">' + list.map(function (f, i) {
+        var k = kindOfName(f), tip = f.name + ' · ' + size(Number(f.size || 0)) + (from(f) ? ' · from ' + from(f) : '')
+        return '<div class="dv-tile dv-tile2" data-gi="' + i + '" role="button" tabindex="0" title="' + esc(tip) + '" aria-label="' + esc(f.name) + '">'
+          + '<span class="dv-pic" style="--kc:' + KC[k] + '" data-gpic="' + esc(f.token) + '">' + sv(DV_IC[k])
+          + '<span class="dv-tacts"><button type="button" class="dv-more" data-gdl="' + i + '" aria-label="Download" title="Download">' + DL + '</button></span></span></div>'
+      }).join('') + '</div>'
+    } else {
+      H('dv-body').innerHTML = '<div class="dv-table got"><div class="dv-tr dv-thead"><span>' + esc(dv('name')) + '</span><span class="c-to">' + esc(lang === 'el' ? 'Από' : 'From') + '</span><span class="col-s">' + esc(dv('sent')) + '</span><span>' + esc(dv('size')) + '</span><span></span></div>'
+        + list.map(function (f, i) {
+          var k = kindOfName(f)
+          return '<div class="dv-tr" data-gi="' + i + '" role="button" tabindex="0">'
+            + '<span class="c-name"><span class="dv-ic" style="--kc:' + KC[k] + '" data-gpic="' + esc(f.token) + '">' + sv(DV_IC[k]) + '</span><span class="dv-nm"><b title="' + esc(f.name) + '">' + esc(f.name) + '</b><small class="dv-mob">' + esc(from(f)) + ' · ' + esc(size(Number(f.size || 0))) + '</small></span></span>'
+            + '<span class="c-to"><span class="dv-to' + (from(f) ? '' : ' dim') + '"><b>' + esc(from(f)) + '</b>' + (f.sender_name && f.sender_email ? '<small>' + esc(f.sender_email) + '</small>' : '') + '</span></span>'
+            + '<span class="c-d col-s">' + esc(dvShort(new Date(f.received_at).getTime())) + '</span>'
+            + '<span class="c-d">' + esc(size(Number(f.size || 0))) + '</span>'
+            + '<span class="c-m"><button type="button" class="dv-more" data-gdl="' + i + '" aria-label="Download" title="Download">' + DL + '</button></span></div>'
+        }).join('') + '</div>'
+    }
+    Array.prototype.forEach.call($('dv-body').querySelectorAll('[data-gpic]'), function (el) { var f = list.filter(function (x) { return x.token === el.dataset.gpic })[0]; if (f) gotPicIn(el, f) })
+    gotPictures(list)
+  }
+  $('dv-body').addEventListener('click', function (e) {
+    if (dvs.nav !== 'got') return
+    var d = e.target.closest('[data-gdl]'); if (d) { e.stopPropagation(); gotDownload(gotShown[+d.dataset.gdl]); return }
+    var t = e.target.closest('[data-gi]'); if (t) gotOpen(gotShown[+t.dataset.gi])
+  }, true)
   var KIND_LABEL = function (k) { return w('k_' + k) }
   // My Files: Transfers | Drive at the top of the one tab (Alex, 3 Dec)
   function filesMode() {
@@ -1410,6 +1473,7 @@
     // Received (Alex, 27 Nov: "a folder with what they send me"): what came in through the Pro page roartransfer.com/u/<name>
     var got = pro && pro.received ? pro.received : null
     if (dvs.nav === 'got' && !got) dvs.nav = 'all'
+    if (got && gotF === null && !gotAt) loadGotFiles()
     if (dvs.nav.indexOf('f:') === 0 ? !dvFolder(dvs.nav.slice(2)) : dvs.nav !== 'got' && dvs.nav !== 'studio' && !DV_NAV.some(function (n) { return n[0] === dvs.nav })) dvs.nav = 'all'
     var navBtn = function (key, ic, label, c) { return '<button type="button" data-nav="' + key + '"' + (dvs.nav === key ? ' class="on"' : '') + '>' + sv(ic) + '<span>' + esc(label) + '</span><em>' + c + '</em></button>' }
     // the order (Alex, 6 Dec): My files, Received, Favorites, Shared, Studio Delivery, Expired, then FOLDERS with a fine line beside it and one's own folders
@@ -1420,7 +1484,7 @@
     }
     var favF = dvF.list.filter(function (f) { return f.kind === 'fav' })
     H('dv-nav').innerHTML = navOf('all')
-      + (got ? navBtn('got', '<path d="M4 13.5V17a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-3.5"/><path d="M12 4v10M8 10.5l4 4 4-4"/>', dv('got'), got.length) : '')
+      + (got ? navBtn('got', '<path d="M4 13.5V17a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-3.5"/><path d="M12 4v10M8 10.5l4 4 4-4"/>', dv('got'), gotF ? gotF.length : got.reduce(function (n, g) { return n + (Number(g.files) || 0) }, 0)) : '')
       + favF.map(foldBtn).join('')
       + navOf('mailed') + navBtn('studio', DV_STU, dv('stu'), stu.p ? stu.p.length : '') + navOf('expired')
       + '<span class="dv-nav-k dv-nav-kl">' + esc(dv('folders')) + '</span>'
