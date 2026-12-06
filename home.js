@@ -1608,6 +1608,7 @@
   // gets its star (and keeps its folder), onto one of my folders it goes in, onto My files it comes out of its folder,
   // onto Bin / Expired its link stops (asked first). A small card of the file follows the pointer; the place under it
   // lights; on the drop it pops and a note says what happened. Files from the computer upload.
+  var dragCard = null, EMPTY_IMG = new Image(); EMPTY_IMG.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
   var dragTok = null, dropOn = null, DROP = '[data-fold], [data-nav="all"], [data-nav="expired"]'
   function dropLight(b) { if (dropOn === b) return; if (dropOn) dropOn.classList.remove('dv-drop'); dropOn = b; if (b) b.classList.add('dv-drop') }
   function dropNote(t) {
@@ -1683,11 +1684,24 @@
       var g = document.createElement('div'); g.className = 'dv-ghost' + (many ? ' many' : '')
       g.innerHTML = (thumbOf(m) || '<span class="dv-gic">' + sv('<path d="M7 3.5h6.5L18 8v12.5H7z"/><path d="M13.5 3.5V8H18"/>') + '</span>') + '<b></b>' + (many ? '<i>' + many + '</i>' : '')
       g.querySelector('b').textContent = many ? many + ' files' : m.name || 'file'
-      document.body.appendChild(g); e.dataTransfer.setDragImage(g, 22, 22); setTimeout(function () { g.remove() }, 0)
+      // the browser's own picture is see-through and looks like a copy from another site (Alex, 6 Dec): it gets an empty
+      // picture, and our card (solid, a red rim and glow, a slight tilt) follows the pointer instead
+      e.dataTransfer.setDragImage(EMPTY_IMG, 0, 0)
+      g.classList.add('dv-float'); g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'
+      document.body.appendChild(g); dragCard = g
+      requestAnimationFrame(function () { g.classList.add('up') })
     } catch (x) {}
+    // where they were, the files show they are lifted
+    Array.prototype.forEach.call($('dv-body').querySelectorAll(many ? '.dv-sel' : '[data-dn="' + t.dataset.dn + '"]'), function (el) { el.classList.add('dv-lifted') })
     document.body.classList.add('dv-dragging')
   })
-  $('dv-body').addEventListener('dragend', function () { dragTok = null; dropLight(null); document.body.classList.remove('dv-dragging') })
+  function dragDone() {
+    dragTok = null; dropLight(null); document.body.classList.remove('dv-dragging')
+    Array.prototype.forEach.call(document.querySelectorAll('.dv-lifted'), function (el) { el.classList.remove('dv-lifted') })
+    if (dragCard) { var c = dragCard; dragCard = null; c.classList.add('gone'); setTimeout(function () { c.remove() }, 220) }
+  }
+  $('dv-body').addEventListener('dragend', dragDone)
+  document.addEventListener('dragover', function (e) { if (dragCard && (e.clientX || e.clientY)) { dragCard.style.left = e.clientX + 'px'; dragCard.style.top = e.clientY + 'px' } })
   ;['dv-nav', 'dv-body'].forEach(function (id) {
     $(id).addEventListener('dragover', function (e) {
       if (dragTok == null) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); e.stopPropagation() } return }
@@ -1699,8 +1713,8 @@
     $(id).addEventListener('drop', async function (e) {
       if (dragTok == null) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); dvUpload(e.dataTransfer.files) } return }
       var b = e.target.closest(DROP); if (!b) return
-      e.preventDefault(); dropLight(null); document.body.classList.remove('dv-dragging')
-      var m0 = mine[dragTok]; dragTok = null; if (!m0) return
+      e.preventDefault()
+      var m0 = mine[dragTok]; dragDone(); if (!m0) return
       var list = m0.token && dvSel[m0.token] ? selItems() : [m0]
       b.classList.remove('dv-dropped'); void b.offsetWidth; b.classList.add('dv-dropped'); setTimeout(function () { b.classList.remove('dv-dropped') }, 600)
       var fv = dvFav(), fid = b.dataset.fold || '', n = 0, one = list.length === 1
