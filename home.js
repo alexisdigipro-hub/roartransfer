@@ -4032,13 +4032,12 @@
     if (gfs.k && kinds.indexOf(gfs.k) < 0) gfs.k = ''
     var kw = { v: el ? 'Βίντεο' : 'Videos', i: el ? 'Φωτογραφίες' : 'Photos', d: el ? 'Αρχεία' : 'Files' }
     var keepQ = document.activeElement && document.activeElement.id === 'gf-q'
-    // the folder's name and its count sit at the left of the search; a soft line under the sender (Alex, 6 Dec)
+    // no folder name or count at the top (Alex, 6 Dec: the count is at the foot); a soft line under the sender
     $('get-title').hidden = true
-    var head = '<div class="gf-head"><b>' + esc(got.title || 'Folder') + '</b><small>' + esc(line) + '</small></div>'
     $('get-fold').innerHTML = '<i class="gf-sep" aria-hidden="true"></i>'
-      + (all.length > 1 ? '<div class="gf-bar" id="gf-bar">' + head + '<label class="gf-q">' + GF_I.search + '<input type="search" id="gf-q" placeholder="' + esc(el ? 'Αναζήτηση στα αρχεία' : 'Search in these files') + '" value="' + esc(gfs.q) + '" autocomplete="off"></label>'
+      + (all.length > 1 ? '<div class="gf-bar" id="gf-bar"><label class="gf-q">' + GF_I.search + '<input type="search" id="gf-q" placeholder="' + esc(el ? 'Αναζήτηση στα αρχεία' : 'Search in these files') + '" value="' + esc(gfs.q) + '" autocomplete="off"></label>'
         + (kinds.length > 1 ? '<div class="gf-seg">' + kinds.map(function (k) { return '<button type="button" data-gk="' + k + '" title="' + esc(kw[k]) + '" aria-label="' + esc(kw[k]) + '">' + GF_I[k] + '</button>' }).join('') + '</div>' : '')
-        + '<div class="gf-seg"><button type="button" data-gm="grid" title="Grid" aria-label="Grid">' + GF_I.grid + '</button><button type="button" data-gm="list" title="List" aria-label="List">' + GF_I.list + '</button></div></div>' : '<div class="gf-bar">' + head + '</div>')
+        + '<div class="gf-seg"><button type="button" data-gm="grid" title="Grid" aria-label="Grid">' + GF_I.grid + '</button><button type="button" data-gm="list" title="List" aria-label="List">' + GF_I.list + '</button></div></div>' : '')
       + '<div id="gf-body"></div>'
       + '<div class="gf-foot" id="gf-foot"' + (n ? '' : ' hidden') + '><span class="gf-fn">' + esc(line) + '</span><input type="range" class="gf-rng" id="gf-rng" min="150" max="340" step="2" value="' + gfs.tw + '" aria-label="Size"></div>'
     gfBody(); gfBar()
