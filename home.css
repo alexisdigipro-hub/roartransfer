@@ -2017,4 +2017,8 @@ body.dv-dragging #dv-nav :is([data-nav="received"], [data-nav="got"], [data-nav=
 #v-get .get-foot > #get-exp[hidden] { display: none; }
 
 /* A link's page shows nothing at the top right (Alex, 6 Dec) */
-html.is-get .top .end { display: none !important; }
+html.is-get .top .end > :not(#signup-get) { display: none !important; }
+#signup-get[hidden] { display: none !important; }
+#signup-get { height: 34px; padding: 0 16px; border-radius: 999px; color: #fff; font-weight: 650; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: background .2s; }
+#signup-get:hover { background: rgba(255,255,255,.18); }
+@media (max-width: 700px) { html.is-get .top #signup-get:not([hidden]) { display: inline-flex !important; } }

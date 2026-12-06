@@ -39,7 +39,7 @@
     'ios.tip': 'Για το πρωτότυπο βίντεο, διάλεξε «Επιλογή αρχείου» και όχι «Βιβλιοθήκη φωτογραφιών»: το iPhone μικραίνει τα βίντεο της βιβλιοθήκης.', 'pay.h': 'Σχεδόν έτοιμα', 'pay.p': 'Τα αρχεία σας είναι έτοιμα. Θα ανοίξουν μόλις ολοκληρωθεί η εξόφληση. Σας ευχαριστούμε για την εμπιστοσύνη.', 'pay.o': 'Your files are ready. They will open as soon as the final payment is settled. Thank you for trusting us.',
     'up.keep': 'Κράτα τη σελίδα ανοιχτή ώσπου να τελειώσει. Αν πέσει η σύνδεση, συνεχίζει από εκεί που σταμάτησε.', 'up.stop': 'Διακοπή',
     'dn.all': 'Αντιγραφή link', 'dn.share': 'Κοινοποίηση', 'dn.mail': 'Email', 'dn.again': 'Στείλε κι άλλα αρχεία',
-    'cr': 'Ένα καρέ από', 'in.name': 'Το όνομά σου', 'in.forgot': 'Ξέχασα κωδικό', 'in.or': 'ή', 'pw.title': 'Νέος <b>κωδικός</b>.', 'pw.label': 'Νέος κωδικός', 'pw.go': 'Αποθήκευση και σύνδεση', 'lg.price': 'Τιμές', 'lg.priv': 'Πολιτική Απορρήτου', 'lg.terms': 'Όροι Χρήσης', 'agree': 'Συνεχίζοντας αποδέχεσαι τους <a href="terms/">Όρους</a> και την <a href="privacy/">Πολιτική Απορρήτου</a>.', 'sgn': 'Σύνδεση', 'rc.go': 'Roar Account', 'set.h': 'Ρυθμίσεις', 'set.acc': 'Λογαριασμός', 'set.plan': 'Πακέτο', 'rc.or': 'ή με email', 'rc.wait': 'Επίτρεψε το RoarTransfer στην άλλη καρτέλα', 'rc.waitP': 'Συνδέσου εκεί με τον Roar Account σου και πάτα Allow. Αυτή η σελίδα συνδέεται μόνη της.', 'rc.again': 'Άνοιξε ξανά τη σελίδα', 'rc.x': 'Άκυρο', 'mf.t': 'Επαλήθευση δύο βημάτων', 'mf.p': 'Γράψε τον 6ψήφιο κωδικό από την εφαρμογή επαλήθευσης.', 'mf.go': 'Επαλήθευση', 'rep': 'Αναφορά κατάχρησης', 'of.line': 'Χωρίς λογαριασμό · ως 1 GB', 'of.go': 'Αποστολή', 'more': 'Σχετικά με εμάς',
+    'cr': 'Ένα καρέ από', 'in.name': 'Το όνομά σου', 'in.forgot': 'Ξέχασα κωδικό', 'in.or': 'ή', 'pw.title': 'Νέος <b>κωδικός</b>.', 'pw.label': 'Νέος κωδικός', 'pw.go': 'Αποθήκευση και σύνδεση', 'lg.price': 'Τιμές', 'lg.priv': 'Πολιτική Απορρήτου', 'lg.terms': 'Όροι Χρήσης', 'agree': 'Συνεχίζοντας αποδέχεσαι τους <a href="terms/">Όρους</a> και την <a href="privacy/">Πολιτική Απορρήτου</a>.', 'sgn': 'Σύνδεση', 'sgu': 'Εγγραφή', 'rc.go': 'Roar Account', 'set.h': 'Ρυθμίσεις', 'set.acc': 'Λογαριασμός', 'set.plan': 'Πακέτο', 'rc.or': 'ή με email', 'rc.wait': 'Επίτρεψε το RoarTransfer στην άλλη καρτέλα', 'rc.waitP': 'Συνδέσου εκεί με τον Roar Account σου και πάτα Allow. Αυτή η σελίδα συνδέεται μόνη της.', 'rc.again': 'Άνοιξε ξανά τη σελίδα', 'rc.x': 'Άκυρο', 'mf.t': 'Επαλήθευση δύο βημάτων', 'mf.p': 'Γράψε τον 6ψήφιο κωδικό από την εφαρμογή επαλήθευσης.', 'mf.go': 'Επαλήθευση', 'rep': 'Αναφορά κατάχρησης', 'of.line': 'Χωρίς λογαριασμό · ως 1 GB', 'of.go': 'Αποστολή', 'more': 'Σχετικά με εμάς',
     'tb.send': 'Αποστολή', 'tb.mine': 'Τα αρχεία μου', 'fm.tr': 'Αποστολές', 'tb.admin': 'Διαχείριση', 'tb.set': 'Ρυθμίσεις',
     'gr.exp': 'Αυτή η αποστολή έληξε', 'gr.t': 'Μία τελευταία<br><em>λήψη</em>', 'gr.p': 'Κάνε δωρεάν εγγραφή και μπορείς να το κατεβάσεις ακόμα, μία τελευταία φορά.', 'gr.up': 'Δωρεάν εγγραφή', 'gr.in': 'Σύνδεση', 'gr.last': 'Το link έληξε: αυτή είναι η τελευταία σου λήψη για κάθε αρχείο.',
     'mn.title': 'Οι <b>αποστολές</b> μου.', 'mn.sub': 'Ό,τι έστειλες, από εδώ, το RoarMail και τις συνομιλίες σου. Τα links ισχύουν 1 με 7 μέρες, ως 30 με Pro.',
@@ -230,6 +230,7 @@
     $('who').hidden = !u || v === 'v-in' || v === 'v-pw' || dropping
     $('signin').hidden = !!user || v === 'v-in' || v === 'v-wait' || v === 'v-get' || dropping // a download page: only the logo, Studio and the language (Alex, 10 Nov)
     $('v-fast').hidden = v !== 'v-in'
+    upSee()
     $('tabs').hidden = !u || v === 'v-in' || (v === 'v-wait' && !hope) || v === 'v-pw' || dropping
     document.querySelectorAll('#tabs [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab || (tab === 'drive' && b.dataset.go === 'mine')) }); $('tab-set').classList.toggle('on', tab === 'brand')
     tabSee(); tabLens()
@@ -472,6 +473,7 @@
     else if (resetting) { $('who').hidden = true }
     else if (view === 'v-wait' || view === 'v-in' || was !== user.id) { $('pw').value = ''; signedIn() }
     else $('who').hidden = false
+    upSee()
   }
   sb.auth.getSession().then(function (r) { if (!r.data.session && !getting && !dropping) { show('v-in'); loadGuest() } })
   // without an account: how many of today's transfers are left
@@ -492,6 +494,17 @@
     } catch (x) {}
     return false
   }
+  // a link's page (Alex, 6 Dec, A): top right only a Sign up for whoever has no account, to the sign-up form and back to the link after
+  function upSee() {
+    var onGet = !!getting && (view === 'v-get' || view === 'v-wait')
+    document.documentElement.classList.toggle('is-get', onGet)
+    var b = $('signup-get'); if (b) b.hidden = !onGet || !!user || hope
+  }
+  $('signup-get').addEventListener('click', function () {
+    if (busy) return
+    try { localStorage.setItem('rt-grace', JSON.stringify({ t: getToken, at: Date.now() })) } catch (x) {}
+    toIn(true)
+  })
   function toIn(up) { signUp = !!up; $('in-err').hidden = true; $('in-ok').hidden = true; paintIn(); show('v-in') }
   $('signin').addEventListener('click', function () { if (!busy) toIn(false) })
   $('in-guest').addEventListener('click', function (e) { e.preventDefault(); show('v-pick'); paint() })
