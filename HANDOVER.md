@@ -53,6 +53,7 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
 - Open: on an iPhone a PDF inside a page may show only its first page; if Alex sees that, open it in Safari's own viewer.
 
 ## 6 December 2026, later
+- Drop targets keep their lines whole (Alex: the lines were cut left and right while dragging onto Favorites, Bin, own folders): no scale on #dv-nav .dv-drop, a folder tile lit as a drop target draws its ring inside (.dv-pic::after). Share / Copy link in the folder link window: two pills of the same width, each word centred in its own (block span, no gap), for Safari too.
 
 - The Bin (Alex, 6 Dec: "whatever I delete goes to the Bin first"): Delete anywhere in MyDrive (⋯, the picks' bar, a Received folder, dropping on Bin, Details, the classic list) calls stopOne, which for a live file is roar_transfer_bin (link stopped, file kept 30 days) and for something already in the Bin is roar_transfer_empty_bin (for good). loadMine reads roar_transfer_binned (binSet, m.binned; a binned file from my receive page comes back with its sender); dvAll keeps a stopped link only when binned. In the Bin: ⋯ Restore / Delete for good, the picks' bar has Restore (roar_transfer_restore). SQL: roarme supabase/transfer-bin.sql (applied 6 Dec; R2 files kept by a hidden 'bin-keep' live row, so roartransfer-r2's sweep was not changed). Studio Delivery is gone from My Files (Alex: send from Studio itself); its code (paintStudio and the rest) stays, unreachable.
 
