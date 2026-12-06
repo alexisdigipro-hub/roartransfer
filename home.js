@@ -1345,9 +1345,24 @@
   function dvChip(k, label, val) {
     return '<button type="button" class="dv-chip' + (val ? ' on' : '') + '" data-chip="' + k + '"><span>' + esc(val || label) + '</span>' + sv('<path d="m7 10 5 5 5-5"/>', 'dv-car') + '</button>'
   }
+  // the foot of the files (Alex, 6 Dec): at the left how many files are shown and how big, at the right a slider that
+  // makes the tiles and the rows bigger or smaller (--dvz on #dv, 0.7 to 1.5, kept in rt-drive-z)
+  function footSet(n, bytes) {
+    $('dv-foot').hidden = false
+    $('dv-finfo').textContent = n ? n + (n === 1 ? ' file' : ' files') + ' · ' + sz(bytes) : 'No files'
+  }
+  ;(function () {
+    var z = 1; try { z = Math.min(1.5, Math.max(0.7, parseFloat(localStorage.getItem('rt-drive-z')) || 1)) } catch (e) {}
+    var r = $('dv-zoom'); r.value = z
+    var put = function () { var v = +r.value; $('dv').style.setProperty('--dvz', v); r.style.setProperty('--p', ((v - 0.7) / 0.8 * 100) + '%') }
+    put()
+    r.addEventListener('input', put)
+    r.addEventListener('change', function () { try { localStorage.setItem('rt-drive-z', r.value) } catch (e) {} })
+  })()
   function paintGot(got) {
     var q = ($('dv-q').value || '').trim().toLowerCase()
     var gm = sMatcher(q), list = got.filter(function (g) { return !q || gm.test([g.sender_name, g.sender_email, g.message]) })
+    footSet(list.reduce(function (n, g) { return n + (Number(g.files) || 0) }, 0), list.reduce(function (n, g) { return n + Number(g.bytes || 0) }, 0))
     if (!list.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(DV_IC.many) + '<span>' + esc(got.length ? dv('none') : pw('noneGot')) + '</span></p>'; return }
     // tiles as everywhere else in MyDrive (Alex, 6 Dec): the picture alone, opening it on its corner
     if (dvs.view !== 'list') {
@@ -1424,7 +1439,7 @@
     if (dvs.nav === 'studio') {
       loadStudio()
       H('dv-title').innerHTML = (dvs.sp ? '<button type="button" class="dv-up-back" id="dv-stu-up" aria-label="Back">' + sv('<path d="m14.5 6-6 6 6 6"/>') + '</button>' : '') + esc(stuTitle())
-      H('dv-chips').innerHTML = ''; $('dv-sortbtn').hidden = true; $('dv-flink').classList.remove('show'); $('dv-v-bin').classList.remove('show')
+      H('dv-chips').innerHTML = ''; $('dv-sortbtn').hidden = true; $('dv-flink').classList.remove('show'); $('dv-v-bin').classList.remove('show'); $('dv-foot').hidden = true
       paintStudio(); return true
     }
     $('dv-new').querySelector('span').textContent = dv('newT')
@@ -1452,6 +1467,7 @@
       + dvChip('src', dv('src'), dvs.src)
       + (dvs.type || dvs.who || dvs.when || dvs.src ? '<button type="button" class="dv-chip clr" data-chip="clear">' + esc(dv('clear')) + '</button>' : '')
     var list = dvList()
+    footSet(list.reduce(function (n, m) { return n + (m.files && m.files.length ? m.files.length : 1) }, 0), list.reduce(function (n, m) { return n + Number(m.size || 0) }, 0))
     var q2 = ($('dv-q').value || '').trim().toLowerCase()
     // Maybe you mean: the names the search found by sound (ι for η, Greeklish), a tap puts one in the search
     H('dv-sugg').innerHTML = dvSugg.length ? '<span>' + esc(lang === 'el' ? 'Μήπως εννοείς' : 'Maybe you mean') + '</span>' + dvSugg.map(function (x) { return '<button type="button" data-sugg="' + esc(x) + '">' + esc(x) + '</button>' }).join('') : ''
