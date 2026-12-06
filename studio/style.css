@@ -2542,3 +2542,16 @@ footer.sfoot.rt-foot { line-height: normal }
 .head.phead > div:first-child { display: flex; align-items: baseline; gap: 14px; min-width: 0; flex-wrap: wrap; }
 .head.phead h1 { font-size: 28px; line-height: 40px; margin: 0; }
 .head.phead .sub { margin: 0; white-space: nowrap; }
+/* Greek off for now (Alex, 6 Dec): no EN | GR anywhere */
+html:not(.rt-greek) .rt-lang, html:not(.rt-greek) .langb { display: none !important; }
+/* the top of every window one height, 48px (Alex, 6 Dec), as MyDrive's search row and Admin's tabs */
+@media (min-width: 901px) {
+  .head.phead .tools > * { height: 48px; box-sizing: border-box }
+  .head.phead .tools > .lens-group { padding: 4px; align-items: center }
+  .head.phead .tools > .lens-group button { height: 38px }
+  .head.phead .tools > button:not(.btn), .head.phead .tools > .round, .head.phead .tools > .bell { width: 48px; min-width: 48px }
+  .head.phead .tools > .btn { padding: 0 22px }
+  .s4-tabs.lens-group { height: 48px; box-sizing: border-box; align-items: center }
+  .s4-tabs.lens-group button { height: 38px }
+}
+@media (min-width: 901px) { .head.phead, .set4 .s4-tw { margin-top: -4px } }

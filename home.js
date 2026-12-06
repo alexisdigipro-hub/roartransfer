@@ -154,6 +154,7 @@
   var EN = {}
   nodes.forEach(function (n) { EN[n.dataset.t] = n.hasAttribute('data-html') ? n.innerHTML : n.textContent })
   function setLang(l) {
+    if (!window.RT_GREEK) l = 'en' // Greek is off for now (Alex, 6 Dec: "we do the Greek later"); nothing of it is deleted
     lang = l === 'el' ? 'el' : 'en'
     var d = lang === 'el' ? EL : EN
     nodes.forEach(function (n) { var v = d[n.dataset.t]; if (v == null) v = EN[n.dataset.t]; if (n.hasAttribute('data-html')) n.innerHTML = v; else n.textContent = v })
@@ -1183,19 +1184,24 @@
   // each upload's picture (og/<upload>.jpg). Each file has ⋯ (Open, Copy link, Send again, Details, Delete); a tap
   // opens the link's window as the list does. ----
   var drive = false // on while the Drive tab is chosen
-  var dvs = { nav: 'all', type: '', who: '', when: '', src: '', view: 'list', sort: 'date', dir: -1 }
+  var dvs = { nav: 'all', type: '', who: '', when: '', src: '', view: 'list', sort: 'date', dir: -1, cols: {} }
   try {
     var kept = JSON.parse(localStorage.getItem('rt-drive-v') || '{}')
     if (kept.view === 'grid' || kept.view === 'list') dvs.view = kept.view
+    // which extra columns the list shows (Alex, 6 Dec): Access always; Sent, Expires, Size, Downloads from the ⋮ beside the views, off to start
+    if (kept.cols && typeof kept.cols === 'object') dvs.cols = kept.cols
     if (/^(name|date|exp|size|dl)$/.test(kept.sort || '')) { dvs.sort = kept.sort; dvs.dir = kept.dir === 1 ? 1 : -1 }
   } catch (e) {}
   // the small menus hang on the page itself (inside the card's glass a fixed menu would be placed by the card)
   document.body.appendChild($('dv-pop'))
-  function dvKeep() { try { localStorage.setItem('rt-drive-v', JSON.stringify({ view: dvs.view, sort: dvs.sort, dir: dvs.dir })) } catch (e) {} }
+  var DV_COLS = [['date', 'sent', '110px'], ['exp', 'exp', '120px'], ['size', 'size', '100px'], ['dl', 'dls', '96px']]
+  function dvColsTpl() { return 'minmax(0,2.6fr) minmax(0,1.6fr) ' + DV_COLS.filter(function (c) { return dvs.cols[c[0]] }).map(function (c) { return c[2] }).join(' ') + ' 84px' }
+  function dvColsBlank() { return DV_COLS.filter(function (c) { return dvs.cols[c[0]] }).map(function () { return '<span class="c-d"></span>' }).join('') }
+  function dvKeep() { try { localStorage.setItem('rt-drive-v', JSON.stringify({ view: dvs.view, sort: dvs.sort, dir: dvs.dir, cols: dvs.cols })) } catch (e) {} }
   // every Pro (Alex, 27 Nov: "open Drive to the Pros"); the admin too, unless looking as Free
   function driveOk() { return isProNow() || (isAdmin && !viewAs) || (!proKnown && proHint && !viewAs && !!user) }
   var DVW = {
-    en: { got: 'Received', gotN: function (n) { return n + ' file' + (n === 1 ? '' : 's') }, files: 'My files', recent: 'Recent', active: 'Active', soon: 'Ending soon', expired: 'Expired', mailed: 'Shared', big: 'Large files',
+    en: { got: 'Received', gotN: function (n) { return n + ' file' + (n === 1 ? '' : 's') }, files: 'My files', recent: 'Recent', active: 'Active', soon: 'Ending soon', expired: 'Bin / Expired', binEmpty: 'Empty bin', binAsk: function (n) { return 'Empty the bin? ' + n + (n === 1 ? ' item goes' : ' items go') + ' for good.' }, mailed: 'Shared', big: 'Large files',
       newT: 'New transfer', search: 'Search in your files', type: 'Type', people: 'People', when: 'Sent', src: 'Source', clear: 'Clear',
       any: 'Any time', today: 'Today', d7: 'Last 7 days', d30: 'Last 30 days', year: 'This year', linkOnly: 'Link only, no email',
       name: 'Name', to: 'Sent to', sent: 'Sent', exp: 'Expires', size: 'Size', dls: 'Downloads', open: 'Open the page', copy: 'Copy link',
@@ -1203,12 +1209,12 @@
       fav: 'Add to Favorites', unfav: 'Remove from Favorites', favs: 'Favorites', linkT: 'Get link', linkF: function (n) { return 'Link to "' + n + '"' },
       linkFNote: 'It always shows what is in the folder now.', shareT: 'Share', dlT: 'Download', closeT: 'Close', noPv: 'No preview for this file.',
       stu: 'Studio Delivery', stuNone: 'No projects in the Studio yet.', openStu: 'Open in the Studio',
-      up: 'Upload', newF: 'New folder', folders: 'Folders', move: 'Move to folder', ren: 'Rename', delF: 'Delete folder', openF: 'Open',
+      up: 'Upload', access: 'Access', onlyYou: 'Only you', anyLink: 'Anyone with the link', newF: 'New folder', folders: 'Folders', move: 'Move to folder', ren: 'Rename', delF: 'Delete folder', openF: 'Open',
       mailT: 'Send by email', cancel: 'Cancel', saveT: 'Save', busyUp: 'Another upload is running. Wait for it to finish.', upStop: 'Stop', upNone: 'Nothing was uploaded',
       upping: function (a, b) { return 'Uploading ' + a + ' of ' + b }, upped: function (n) { return n === 1 ? '1 file uploaded' : n + ' files uploaded' },
       delFAsk: function (n) { return 'Delete the folder "' + n + '"? The files in it stay in My files.' }, emptyF: 'This folder is empty. Drag files here, or Upload.',
       keptT: 'Kept now', allT: 'All time', inN: function (n) { return 'in ' + n + ' transfer' + (n === 1 ? '' : 's') }, nFiles: function (n) { return n === 1 ? '1 file' : n + ' files' } },
-    el: { got: 'Εισερχόμενα', gotN: function (n) { return n + (n === 1 ? ' αρχείο' : ' αρχεία') }, files: 'Τα αρχεία μου', recent: 'Πρόσφατα', active: 'Ενεργά', soon: 'Λήγουν σύντομα', expired: 'Έληξαν', mailed: 'Κοινοποιημένα', big: 'Μεγάλα αρχεία',
+    el: { got: 'Εισερχόμενα', gotN: function (n) { return n + (n === 1 ? ' αρχείο' : ' αρχεία') }, files: 'Τα αρχεία μου', recent: 'Πρόσφατα', active: 'Ενεργά', soon: 'Λήγουν σύντομα', expired: 'Κάδος / Έληξαν', binEmpty: 'Άδειασμα κάδου', binAsk: function (n) { return 'Να αδειάσει ο κάδος; ' + n + (n === 1 ? ' αρχείο φεύγει' : ' αρχεία φεύγουν') + ' οριστικά.' }, mailed: 'Κοινοποιημένα', big: 'Μεγάλα αρχεία',
       newT: 'Νέα αποστολή', search: 'Αναζήτηση στα αρχεία σου', type: 'Είδος', people: 'Άτομα', when: 'Στάλθηκε', src: 'Πηγή', clear: 'Καθαρισμός',
       any: 'Οποτεδήποτε', today: 'Σήμερα', d7: 'Τελευταίες 7 μέρες', d30: 'Τελευταίες 30 μέρες', year: 'Φέτος', linkOnly: 'Μόνο link, χωρίς email',
       name: 'Όνομα', to: 'Σε ποιον', sent: 'Στάλθηκε', exp: 'Λήγει', size: 'Μέγεθος', dls: 'Λήψεις', open: 'Άνοιγμα σελίδας', copy: 'Αντιγραφή link',
@@ -1216,7 +1222,7 @@
       fav: 'Στα Αγαπημένα', unfav: 'Αφαίρεση από τα Αγαπημένα', favs: 'Αγαπημένα', linkT: 'Link φακέλου', linkF: function (n) { return 'Link για "' + n + '"' },
       linkFNote: 'Δείχνει πάντα ό,τι έχει ο φάκελος τώρα.', shareT: 'Κοινοποίηση', dlT: 'Λήψη', closeT: 'Κλείσιμο', noPv: 'Δεν υπάρχει προεπισκόπηση για αυτό το αρχείο.',
       stu: 'Studio Delivery', stuNone: 'Δεν έχεις ακόμα projects στο Studio.', openStu: 'Άνοιγμα στο Studio',
-      up: 'Ανέβασμα', newF: 'Νέος φάκελος', folders: 'Φάκελοι', move: 'Μετακίνηση σε φάκελο', ren: 'Μετονομασία', delF: 'Διαγραφή φακέλου', openF: 'Άνοιγμα',
+      up: 'Ανέβασμα', access: 'Πρόσβαση', onlyYou: 'Μόνο εσύ', anyLink: 'Όποιος έχει το link', newF: 'Νέος φάκελος', folders: 'Φάκελοι', move: 'Μετακίνηση σε φάκελο', ren: 'Μετονομασία', delF: 'Διαγραφή φακέλου', openF: 'Άνοιγμα',
       mailT: 'Αποστολή με email', cancel: 'Άκυρο', saveT: 'Αποθήκευση', busyUp: 'Ανεβαίνει ήδη κάτι. Περίμενε να τελειώσει.', upStop: 'Διακοπή', upNone: 'Δεν ανέβηκε τίποτα',
       upping: function (a, b) { return 'Ανεβαίνει ' + a + ' από ' + b }, upped: function (n) { return n === 1 ? 'Ανέβηκε 1 αρχείο' : 'Ανέβηκαν ' + n + ' αρχεία' },
       delFAsk: function (n) { return 'Να διαγραφεί ο φάκελος "' + n + '"; Τα αρχεία του μένουν στα Αρχεία μου.' }, emptyF: 'Ο φάκελος είναι άδειος. Σύρε αρχεία εδώ, ή κάνε Ανέβασμα.',
@@ -1369,7 +1375,13 @@
     var SORT_L = { name: dv('name'), date: dv('sent'), exp: dv('exp'), size: dv('size'), dl: dv('dls') }
     H('dv-sortbtn').innerHTML = '<span>' + esc(SORT_L[dvs.sort]) + '</span>' + sv(dvs.dir > 0 ? '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>' : '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>')
     $('dv-sortbtn').hidden = dvs.nav === 'got'
+    // Bin / Expired (Alex, 6 Dec): no title and no filters there, an Empty bin button at the right
+    var inBin = dvs.nav === 'expired'
+    $('dv-v-bin').hidden = !inBin; $('dv-v-bin').disabled = !binPaths().length
+    $('dv-v-bin').querySelector('span').textContent = dv('binEmpty')
+    if (inBin) { $('dv-title').hidden = true; $('dv-sortbtn').hidden = true }
     var whenL = { today: dv('today'), d7: dv('d7'), d30: dv('d30'), year: dv('year') }
+    $('dv-chips').hidden = inBin
     H('dv-chips').innerHTML = dvChip('type', dv('type'), dvs.type ? KIND_LABEL(dvs.type) : '')
       + dvChip('who', dv('people'), dvs.who === '-' ? dv('linkOnly') : dvs.who)
       + dvChip('when', dv('when'), whenL[dvs.when] || '')
@@ -1386,21 +1398,24 @@
     var more = function (n) { return '<button type="button" class="dv-more" data-more="' + n + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button>' }
     if (dvs.view === 'list') {
       var th = function (k, label) { return '<button type="button" class="dv-th' + (k === 'date' ? ' col-s' : k === 'dl' ? ' col-dl' : '') + (dvs.sort === k ? ' on' : '') + '" data-sort="' + k + '">' + esc(label) + (dvs.sort === k ? sv(dvs.dir > 0 ? '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>' : '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>', 'dv-ar') : '') + '</button>' }
-      H('dv-body').innerHTML = '<div class="dv-table"><div class="dv-tr dv-thead">' + th('name', dv('name')) + '<span class="c-to">' + esc(dv('to')) + '</span>' + th('date', dv('sent')) + th('exp', dv('exp')) + th('size', dv('size')) + th('dl', dv('dls')) + '<span></span></div>'
+      H('dv-body').innerHTML = '<div class="dv-table dv-cols" style="--dvcols:' + dvColsTpl() + '"><div class="dv-tr dv-thead">' + th('name', dv('name')) + '<span class="c-to">' + esc(dv('access')) + '</span>' + (dvs.cols.date ? th('date', dv('sent')) : '') + (dvs.cols.exp ? th('exp', dv('exp')) : '') + (dvs.cols.size ? th('size', dv('size')) : '') + (dvs.cols.dl ? th('dl', dv('dls')) : '') + '<span></span></div>'
         + folds.map(function (f) {
-          return '<div class="dv-tr dv-ftr" data-fold="' + f.id + '" role="button" tabindex="0"><span class="c-name"><span class="dv-ic dv-fic">' + sv(DV_FOLD) + '</span><span class="dv-nm"><b>' + esc(f.name) + '</b><small class="keep">' + esc(dv('nFiles')(fcount(f))) + '</small></span></span><span class="c-to"></span><span class="c-d col-s"></span><span class="c-d"></span><span class="c-d"></span><span class="c-d col-dl"></span><span class="c-m"><button type="button" class="dv-more" data-fmore="' + f.id + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button></span></div>'
+          return '<div class="dv-tr dv-ftr" data-fold="' + f.id + '" role="button" tabindex="0"><span class="c-name"><span class="dv-ic dv-fic">' + sv(DV_FOLD) + '</span><span class="dv-nm"><b>' + esc(f.name) + '</b><small class="keep">' + esc(dv('nFiles')(fcount(f))) + '</small></span></span><span class="c-to"></span>' + dvColsBlank() + '<span class="c-m"><button type="button" class="dv-more" data-fmore="' + f.id + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button></span></div>'
         }).join('')
         + list.map(function (m) {
           var n = mine.indexOf(m), k = dvKindOf(m), on2 = live(m), left = new Date(m.expires).getTime() - Date.now()
-          var to = m.sentTo && m.sentTo.length ? '<span class="dv-to"><b>' + esc(m.sentTo[0]) + '</b>' + (m.sentTo.length > 1 ? '<em>+' + (m.sentTo.length - 1) + '</em>' : '') + '</span>' : '<span class="dv-to dim">' + esc(where(m)) + '</span>'
+          // Access (Alex, 6 Dec): the people it was sent to, the chat it went to, anyone with the link once someone has opened it, else only you
+          var to = m.sentTo && m.sentTo.length ? '<span class="dv-to"><b>' + esc(m.sentTo[0]) + '</b>' + (m.sentTo.length > 1 ? '<em>+' + (m.sentTo.length - 1) + '</em>' : '') + '</span>'
+            : m.source !== 'link' ? '<span class="dv-to dim">' + esc(where(m)) + '</span>'
+            : '<span class="dv-to dim">' + esc(Number(m.downloads || 0) > 0 ? dv('anyLink') : dv('onlyYou')) + '</span>'
           var ex = m.deleted ? w('deleted') : on2 ? leftText(left) : w('expired')
           return '<div class="dv-tr' + (on2 ? '' : ' off') + '" data-dn="' + n + '" role="button" tabindex="0" draggable="' + (on2 ? 'true' : 'false') + '">'
             + '<span class="c-name">' + icon2(m, k) + '<span class="dv-nm"><b title="' + esc(m.name) + '">' + esc(m.name) + '</b>' + (m.files && m.files.length > 1 ? '<small>' + esc(dv('nFiles')(m.files.length)) + '</small>' : '') + '<small class="dv-mob">' + esc(dv('sent')) + ' ' + esc(dvShort(new Date(m.created_at).getTime())) + ' · ' + esc(sz(m.size)) + '</small></span></span>'
             + '<span class="c-to">' + to + '</span>'
-            + '<span class="c-d col-s">' + esc(dvShort(new Date(m.created_at).getTime())) + '</span>'
-            + '<span class="c-d' + (on2 && left < 864e5 ? ' soon' : '') + '">' + esc(ex) + '</span>'
-            + '<span class="c-d">' + esc(sz(m.size)) + '</span>'
-            + '<span class="c-d col-dl">' + Number(m.downloads || 0) + '</span>'
+            + (dvs.cols.date ? '<span class="c-d col-s">' + esc(dvShort(new Date(m.created_at).getTime())) + '</span>' : '')
+            + (dvs.cols.exp ? '<span class="c-d' + (on2 && left < 864e5 ? ' soon' : '') + '">' + esc(ex) + '</span>' : '')
+            + (dvs.cols.size ? '<span class="c-d">' + esc(sz(m.size)) + '</span>' : '')
+            + (dvs.cols.dl ? '<span class="c-d col-dl">' + Number(m.downloads || 0) + '</span>' : '')
             + '<span class="c-m">' + star(n) + more(n) + '</span></div>'
         }).join('') + '</div>'
     } else {
@@ -1478,6 +1493,20 @@
     var opts = [['date', dv('sent')], ['name', dv('name')], ['size', dv('size')], ['exp', dv('exp')], ['dl', dv('dls')]]
     dvPop($('dv-sortbtn'), '<div class="dv-menu">' + opts.map(function (o) { return '<button type="button" data-srt="' + o[0] + '"' + (dvs.sort === o[0] ? ' class="on"' : '') + '><span>' + esc(o[1]) + '</span>' + (dvs.sort === o[0] ? sv(ar, 'dv-tick') : '') + '</button>' }).join('') + '</div>', 'sort')
   })
+  $('dv-colsbtn').addEventListener('click', function () {
+    var tk = '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
+    dvPop($('dv-colsbtn'), '<div class="dv-menu dv-colmenu">' + DV_COLS.map(function (c) { return '<button type="button" data-col="' + c[0] + '"' + (dvs.cols[c[0]] ? ' class="on"' : '') + '><span>' + esc(dv(c[1])) + '</span>' + (dvs.cols[c[0]] ? sv(tk, 'dv-tick') : '') + '</button>' }).join('') + '</div>', 'more-cols')
+  })
+  // every file behind what is in the bin (an upload of many is its files)
+  function binPaths() { var out = []; dvAll().forEach(function (m) { if (live(m)) return; (m.files && m.files.length ? m.files : [m]).forEach(function (f) { if (f.path && f.path.indexOf('bundle:') !== 0) out.push(f.path) }) }); return out }
+  $('dv-v-bin').addEventListener('click', async function () {
+    var gone = binPaths()
+    if (!gone.length || !window.confirm(dv('binAsk')(gone.length))) return
+    var b = $('dv-v-bin'); b.disabled = true
+    var r2 = await sb.rpc('roar_transfer_empty_bin', { paths: gone })
+    if (r2.error) { b.disabled = false; window.alert(r2.error.message); return }
+    loadMine()
+  })
   $('dv-new').addEventListener('click', function () { go('send') })
   $('dv-up').addEventListener('click', function () { $('dv-file').click() })
   $('dv-file').addEventListener('change', function (e) { var l = [].slice.call(e.target.files || []); e.target.value = ''; dvUpload(l) })
@@ -1526,6 +1555,8 @@
   $('dv-body').addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var t = e.target.closest('[data-dn]'); if (t && e.target === t) { e.preventDefault(); dvPreview(+t.dataset.dn) } })
   $('dv-flink').addEventListener('click', function () { if (dvs.nav.indexOf('f:') === 0) folderLink($('dv-flink'), dvs.nav.slice(2)) })
   $('dv-pop').addEventListener('click', async function (e) {
+    var co = e.target.closest('[data-col]')
+    if (co) { var ck = co.dataset.col; dvs.cols[ck] = !dvs.cols[ck]; if (dvs.view !== 'list') dvs.view = 'list'; dvKeep(); dvPopClose(); paintMine(); $('dv-colsbtn').click(); return }
     var so = e.target.closest('[data-srt]')
     if (so) { var k2 = so.dataset.srt; if (dvs.sort === k2) dvs.dir = -dvs.dir; else { dvs.sort = k2; dvs.dir = k2 === 'name' ? 1 : -1 } dvKeep(); dvPopClose(); paintMine(); return }
     var o = e.target.closest('[data-opt]')
@@ -1564,7 +1595,7 @@
       loadMine()
     }
   })
-  document.addEventListener('click', function (e) { if (!$('dv-pop').hidden && e.target === $('dv-pop')) { dvPopClose(); return } if (!$('dv-pop').hidden && e.target.isConnected && !e.target.closest('#dv-flink, .dv-pv-acts, #dv-pop, [data-chip], [data-more], [data-fmore], #dv-sortbtn, #dv-newf, .dv-fab')) dvPopClose() })
+  document.addEventListener('click', function (e) { if (!$('dv-pop').hidden && e.target === $('dv-pop')) { dvPopClose(); return } if (!$('dv-pop').hidden && e.target.isConnected && !e.target.closest('#dv-flink, .dv-pv-acts, #dv-pop, [data-chip], [data-more], [data-fmore], #dv-sortbtn, #dv-colsbtn, #dv-newf, .dv-fab')) dvPopClose() })
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dvPopClose() })
   window.addEventListener('resize', dvPopClose)
   $('dv').addEventListener('scroll', dvPopClose, true)

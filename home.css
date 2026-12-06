@@ -1606,9 +1606,10 @@ html.stu-wait main{visibility:hidden;animation:stu-w 0s 4s forwards}
 #who #out2.acc-out:hover { background: rgba(255,255,255,.22) }
 /* MyDrive's top row one height (Alex, 6 Dec): the list / grid pair and the round close as tall as the search, 52px */
 @media (min-width: 901px) {
-  .dv-top .dv-views { height: 52px; box-sizing: border-box; padding: 4px; align-items: center }
-  .dv-top .dv-views button { width: 48px; height: 42px }
-  .dv-top .dv-exit { width: 52px; height: 52px }
+  .dv-top .dv-search { height: 48px !important; box-sizing: border-box }
+  .dv-top .dv-views { height: 48px; box-sizing: border-box; padding: 3px; align-items: center }
+  .dv-top .dv-views button { width: 46px; height: 40px }
+  .dv-top .dv-exit { width: 48px; height: 48px }
 }
 /* Admin > Backgrounds: a picture turned off stays, dim, with a crossed eye (Alex, 6 Dec) */
 .bgs .tile .x.vis { right: 40px; }
@@ -1633,3 +1634,22 @@ html.stu-wait main{visibility:hidden;animation:stu-w 0s 4s forwards}
   .dv-tile2 .dv-tacts .dv-star, .dv-tile2 .dv-tacts .dv-more { width: 24px; height: 24px; }
   .dv-tile2 .dv-tacts .dv-star svg, .dv-tile2 .dv-tacts .dv-more svg { width: 13px; height: 13px; }
 }
+/* MyDrive's list: Name and Access, the other columns only when ticked in the ⋮ beside the views (Alex, 6 Dec) */
+@media (min-width: 761px) { .dv-table.dv-cols .dv-tr { grid-template-columns: var(--dvcols) !important; } .dv-table.dv-cols .dv-tr > .c-to { display: block; } }
+.dv-views .dv-colsbtn { color: var(--muted); }
+.dv-views .dv-colsbtn svg { width: 18px; height: 18px; }
+@media (max-width: 760px) { .dv-views .dv-colsbtn { display: none !important; } }
+/* Greek off for now (Alex, 6 Dec): no EN | GR anywhere */
+html:not(.rt-greek) .lang { display: none !important; }
+/* Bin / Expired: Empty bin at the right of the row (Alex, 6 Dec) */
+.dv-trow .dv-v-bin { margin-left: auto; }
+.dv-trow .dv-v-bin[hidden], #dv-chips[hidden] { display: none !important; }
+.dv-trow .dv-v-bin:disabled { opacity: .45; cursor: default; }
+/* tiles in 16:9 (Alex, 6 Dec) */
+.dv-tile.dv-tile2 .dv-pic { aspect-ratio: 16 / 9 !important; }
+/* the top of every window one height, 48px (Alex, 6 Dec): MyDrive's search row, Admin's tabs; Studio and Settings in studio/style.css */
+@media (min-width: 901px) {
+  #adm-tab { height: 48px; box-sizing: border-box; align-items: center }
+  #adm-tab button { height: 40px; padding-top: 0; padding-bottom: 0 }
+}
+@media (min-width: 901px) { #v-admin > .adm-tab { margin-top: -10px } }
