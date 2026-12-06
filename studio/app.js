@@ -77,6 +77,9 @@
   function mobBg(u) { return u }  // the phone copies were too soft (Alex, 4 Dec): every device takes the full picture again
   // signed in on this device, and not on a link's page (a link wears its sender's look, never the visitor's)
   function hopeOwn() { try { return !/[?&]s=/.test(location.search) && !!localStorage.getItem('roarme-auth-2') } catch (e) { return false } }
+  // the background darkens slowly each time Studio opens (Alex, 6 Dec): index.html calls this as it shows Studio
+  window.rtDim = function () { var de = document.documentElement; de.classList.remove('dim-in'); void de.offsetWidth; de.classList.add('dim-in') }
+  document.documentElement.classList.add('dim-in')
   function wearBg() {
     var b = store.get('rs-bg') || 'rt'
     if (b === 'rt') document.documentElement.setAttribute('data-look', 'rt'); else document.documentElement.removeAttribute('data-look')
@@ -1032,14 +1035,16 @@
       if (!ps.length && r[3] === false) { view.innerHTML = '<div class="empty glass pro-need pro-page"><span class="pn-ic">' + ic('star') + '</span><h2>Studio is part of <b>Pro</b></h2><p>Make projects, upload every version, collect notes on the exact second and deliver the finals in one link. Projects people share with you open here without Pro.</p><div class="row"><a class="btn" href="../">Back to RoarTransfer</a><a class="btn main" href="../pricing/">See Pro</a></div></div>'; return }
       ;(r[1].data || []).forEach(function (t) { counts[t.project_id] = (counts[t.project_id] || 0) + 1 })
       // said once (Alex, 2 Dec: "it is as if you have the same thing twice"): with no project yet the card below does the talking and holds the one New project; with projects the head has it, and the grid has no second one
-      view.innerHTML = (!ps.length ? '' : '<div class="head phead"><div><h1>Projects</h1><div class="sub">' + ps.length + ' project' + (ps.length === 1 ? '' : 's') + (r[2] && r[2].bytes ? ' · ' + size(r[2].bytes) + ' stored' : '') + '</div></div><div class="tools"></div></div>' +
-        // the bar of My files (Alex, 6 Dec): the search across, New project where My files has its kinds, then the views
-        '<div class="projbar"><label class="pq"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></svg><input id="pq" type="search" autocomplete="off" placeholder="Search in your projects" aria-label="Search in your projects"></label>' +
+      var pinfo = ps.length + ' project' + (ps.length === 1 ? '' : 's') + (r[2] && r[2].bytes ? ' · ' + size(r[2].bytes) + ' stored' : '')
+      var pmode = store.get('rs-view') === 'list' ? 'list' : 'big'
+      // one row as My files' (Alex, 6 Dec): the search across, New project, grid / list, the bell; no title; how many and
+      // how big at the foot with the size slider at its right
+      view.innerHTML = (!ps.length ? '' : '<div class="head phead projhead"><div class="projbar"><label class="pq"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></svg><input id="pq" type="search" autocomplete="off" placeholder="Search in your projects" aria-label="Search in your projects"></label>' +
         '<button class="btn main" id="np">' + ic('plus') + ' New project</button>' +
-        '<div class="lens-group vmode" id="vmode"><span class="lens"></span><button data-m="big" aria-label="Big tiles" title="Big tiles">' + ic('big') + '</button><button data-m="small" aria-label="Small tiles" title="Small tiles">' + ic('small') + '</button><button data-m="list" aria-label="List" title="List">' + ic('rows') + '</button></div></div>') +
-        (ps.length ? '<div class="grid g-' + (store.get('rs-view') || 'big') + '" id="pgrid">' + ps.map(function (p) {
+        '<div class="pviews" id="vmode"><button data-m="big" aria-label="Grid" title="Grid"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g></svg></button><button data-m="list" aria-label="List" title="List"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button></div></div><div class="tools"></div></div>') +
+        (ps.length ? '<div class="grid g-' + pmode + '" id="pgrid">' + ps.map(function (p) {
           return '<div class="proj glass" role="button" tabindex="0" data-p="' + p.id + '"><div class="cover" style="' + (p.cover ? "background:#000 url('" + cssu(p.cover) + "') center/cover" : coverStyle(p.id)) + '">' + '</div><div class="pinfo"><span class="pact"><button class="ico sm" data-pedit="' + p.id + '" aria-label="Edit ' + esc(p.title) + '" title="Edit">' + ic('pen') + '</button>' + (p.owner === session.user.id ? '<button class="ico sm danger" data-pdel="' + p.id + '" aria-label="Delete ' + esc(p.title) + '" title="Delete">' + ic('trash') + '</button>' : '') + '</span><b>' + esc(p.title) + '</b><span>' + esc(p.artist || (p.owner === session.user.id ? 'Yours' : 'Shared with you')) + ' · ' + (counts[p.id] || 0) + ' file' + (counts[p.id] === 1 ? '' : 's') + '</span><span class="when">' + ago(p.updated_at) + '</span></div></div>'
-        }).join('') + '</div>'
+        }).join('') + '</div>' + '<div class="pfoot"><span class="pinfo">' + pinfo + '</span><input type="range" class="pzoom" id="pzoom" min="0.7" max="1.5" step="0.01" value="1" aria-label="Size"></div>'
         : '<div class="empty glass"><span class="ico" style="width:64px;height:64px">' + ic('folder') + '</span><h2>Start your first project</h2><p>A project is one job: a film, a campaign, an album, a shoot. Put its files in it, upload versions, and invite the people you work with.</p><button class="btn main" id="np2">' + ic('plus') + ' New project</button></div>')
       ps.forEach(function (p) { fixCover(p, function (u) { var el = $('[data-p="' + p.id + '"] .cover'); if (el) el.style.background = "#000 url('" + u + "') center/cover" }) })
       $$('[data-p]').forEach(function (b) {
@@ -1068,9 +1073,17 @@
       }
       var vm = $('#vmode')
       if (vm) {
-        var mode = store.get('rs-view') || 'big'
-        $$('button', vm).forEach(function (b) { b.classList.toggle('on', b.dataset.m === mode) }); setTimeout(function () { lens(vm) }, 30)
-        vm.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-view', b.dataset.m); $$('button', vm).forEach(function (x) { x.classList.toggle('on', x === b) }); lens(vm); var g = $('#pgrid'); g.className = 'grid g-' + b.dataset.m; g.classList.add('swap'); setTimeout(function () { g.classList.remove('swap') }, 400) }
+        $$('button', vm).forEach(function (b) { b.classList.toggle('on', b.dataset.m === pmode) })
+        vm.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-view', b.dataset.m); $$('button', vm).forEach(function (x) { x.classList.toggle('on', x === b) }); var g = $('#pgrid'); g.className = 'grid g-' + b.dataset.m; g.classList.add('swap'); setTimeout(function () { g.classList.remove('swap') }, 400) }
+      }
+      // the size slider, as My files' (0.7 to 1.5, kept in rs-pz; a double click puts it back)
+      var pz = $('#pzoom')
+      if (pz) {
+        var zput = function () { var v = +pz.value, g = $('#pgrid'); if (g) g.style.setProperty('--pz', v); pz.style.setProperty('--p', ((v - 0.7) / 0.8 * 100) + '%') }
+        pz.value = Math.min(1.5, Math.max(0.7, parseFloat(store.get('rs-pz')) || 1)); zput()
+        pz.oninput = zput
+        pz.onchange = function () { store.set('rs-pz', pz.value) }
+        pz.ondblclick = function () { pz.value = 1; zput(); store.set('rs-pz', '1') }
       }
     })
   }
