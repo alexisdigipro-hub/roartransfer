@@ -58,6 +58,10 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
 - MyDrive's places in Alex's order: My files, Received, Favorites, Shared, Studio Delivery, Expired; then FOLDERS with a fine gradient line to its right (.dv-nav-kl, always shown) and one's own folders under it.
 - No title over My files in MyDrive (#dv-title hidden on 'all'; the other places keep theirs). Studio's start: Projects (28px) and "N projects · size stored" on one line, centred with the buttons (.head.phead).
 - MyDrive's tiles (grid view, every place: My files, Received, Favorites, Shared, Expired, folders): only the picture, the star and the ⋯ as round dark glass on its top right corner (.dv-tile2 .dv-tacts); name, size and days left are the tooltip. Received got tiles too (open sign on the corner, the picture from /og/<bundle>.jpg when there is one).
+- MyDrive tiles 16:9. The views: big tiles first, list second, then ⋮ (#dv-colsbtn) with Sent, Expires, Size, Downloads to tick (dvs.cols, kept in rt-drive-v, all off to start). The list shows Name and Access always (Access = the emails it went to, the chat, "Anyone with the link" once downloaded, else "Only you").
+- Bin / Expired (was Expired): no title and no filters there; Empty bin at the right (#dv-v-bin) calls roar_transfer_empty_bin(paths), which hides the ended files for that person in roar_transfer_hidden (applied 6 Dec; roar_my_transfers leaves them out). Admin's numbers are untouched.
+- Greek off for now (Alex, 6 Dec: "we do the Greek later"): no EN | GR and no Language row anywhere; home.js setLang and studio/i18n.js force English unless window.RT_GREEK is set. Nothing of the Greek is deleted (EL tables, /el/ page stay).
+- The top of every window is 48px and starts at the same place on a computer: MyDrive's search row, Studio's Projects row, Settings' tabs, Admin's tabs.
 
 ## What was done on 5 December 2026 (all live, PRs #199 to #202)
 - `nav.js` (loaded in the head of both documents): cross-document View Transitions (header, menu, footer and frame

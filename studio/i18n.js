@@ -7,6 +7,8 @@
   var KEY = 'rs-lang'
   var lang = 'en'
   try { lang = localStorage.getItem(KEY) || ((navigator.language || '').toLowerCase().indexOf('el') === 0 ? 'el' : 'en') } catch (e) {}
+  // Greek is off for now (Alex, 6 Dec): English everywhere; set window.RT_GREEK = true to bring it back
+  if (!window.RT_GREEK) lang = 'en'
   window.RSLang = { lang: lang, set: function (l) { try { localStorage.setItem(KEY, l) } catch (e) {} location.reload() } }
   document.documentElement.lang = lang
   if (lang !== 'el') return

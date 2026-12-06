@@ -3911,7 +3911,8 @@
           row('Plan', plan, pro ? '<b class="rt-pro">PRO</b>' : '<a class="btn sm main" href="../pricing/">See Pro</a>') +
           row('Picture', 'Shown beside your notes and in projects', '<button class="set-ava" id="st-pic" aria-label="Change picture" style="' + (me && me.avatar ? "background-image:url('" + String(me.avatar).replace(/'/g, '%27') + "')" : 'background:hsl(' + hue(session.user.id) + ',55%,40%)') + '">' + (me && me.avatar ? '' : esc(initials(name))) + '</button>') +
           (pro || usage.bytes ? row('Studio storage', 'Files in your Studio projects: ' + (usage.bytes ? size(usage.bytes) : 'nothing yet'), '<button class="btn sm" id="go-sto" aria-expanded="' + !!stoOpen + '">' + ic('disk') + (stoOpen ? ' Hide' : ' See storage') + '</button>') + stoPanel(usage) : '') +
-          row('Language', 'For RoarTransfer and Studio', '<div class="lens-group" id="st-lang" data-notr><span class="lens"></span><button data-l="en">English</button><button data-l="el">Ελληνικά</button></div>')) +
+          // Greek is off for now (Alex, 6 Dec: "we do the Greek later"); the row comes back with it
+          (window.RT_GREEK ? row('Language', 'For RoarTransfer and Studio', '<div class="lens-group" id="st-lang" data-notr><span class="lens"></span><button data-l="en">English</button><button data-l="el">Ελληνικά</button></div>') : '')) +
         card('Sign-in and security', 'Your name, password and two-step verification live in your Roar account, the same for every Roar app.',
           '<div class="row"><a class="btn" href="https://themadlions.com/account/" target="_blank" rel="noopener">' + ic('out') + ' Open my Roar account</a><button class="btn danger" id="st-out">' + ic('back') + ' Sign out</button></div>'))
       // 2 · My Brand (its own page, RoarTransfer's and Studio's brand together)
