@@ -1661,3 +1661,12 @@ html:not(.rt-greek) .lang { display: none !important; }
 .dv-kinds { margin-right: 8px; }
 @media (max-width: 760px) { .dv-kinds { margin-right: 4px; } }
 @media (max-width: 560px) { .dv-kinds button { width: 32px !important; } .dv-kinds button.on { color: var(--red-hi, #ff453a); } }
+/* the glass comes in softly after a page change, never at once (Alex, 6 Dec) */
+main > .card { transition: -webkit-backdrop-filter .45s ease, backdrop-filter .45s ease; }
+html:active-view-transition main > .card { -webkit-backdrop-filter: blur(0) saturate(100%); backdrop-filter: blur(0) saturate(100%); }
+/* on a phone the kinds get a line of their own under the search (Alex, 6 Dec) */
+@media (max-width: 560px) {
+  .dv-top { flex-wrap: wrap !important; }
+  .dv-top .dv-kinds { order: 9; flex: 1 0 100%; justify-content: center; gap: 10px; margin: 4px 0 0; }
+  .dv-top .dv-kinds button { width: 44px !important; height: 36px; }
+}

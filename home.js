@@ -1196,7 +1196,8 @@
   document.body.appendChild($('dv-pop'))
   // the name takes what is left; Access and the other columns keep even, close widths (Alex, 6 Dec)
   var DV_COLS = [['date', 'sent', 'minmax(64px,100px)'], ['exp', 'exp', 'minmax(80px,110px)'], ['size', 'size', 'minmax(64px,100px)'], ['dl', 'dls', 'minmax(64px,100px)']]
-  function dvColsTpl() { return 'minmax(200px,1fr) minmax(110px,170px) ' + DV_COLS.filter(function (c) { return dvs.cols[c[0]] }).map(function (c) { return c[2] }).join(' ') + ' 84px' }
+  function dvAcc() { return dvs.cols.access !== false } // Access is on until untucked in the ⋮ (Alex, 6 Dec)
+  function dvColsTpl() { return 'minmax(200px,1fr) ' + (dvAcc() ? 'minmax(110px,170px) ' : '') + DV_COLS.filter(function (c) { return dvs.cols[c[0]] }).map(function (c) { return c[2] }).join(' ') + ' 84px' }
   function dvColsBlank() { return DV_COLS.filter(function (c) { return dvs.cols[c[0]] }).map(function () { return '<span class="c-d"></span>' }).join('') }
   function dvKeep() { try { localStorage.setItem('rt-drive-v', JSON.stringify({ view: dvs.view, sort: dvs.sort, dir: dvs.dir, cols: dvs.cols })) } catch (e) {} }
   // every Pro (Alex, 27 Nov: "open Drive to the Pros"); the admin too, unless looking as Free
@@ -1403,9 +1404,9 @@
     var more = function (n) { return '<button type="button" class="dv-more" data-more="' + n + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button>' }
     if (dvs.view === 'list') {
       var th = function (k, label) { return '<button type="button" class="dv-th' + (k === 'date' ? ' col-s' : k === 'dl' ? ' col-dl' : '') + (dvs.sort === k ? ' on' : '') + '" data-sort="' + k + '">' + esc(label) + (dvs.sort === k ? sv(dvs.dir > 0 ? '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>' : '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>', 'dv-ar') : '') + '</button>' }
-      H('dv-body').innerHTML = '<div class="dv-table dv-cols" style="--dvcols:' + dvColsTpl() + '"><div class="dv-tr dv-thead">' + th('name', dv('name')) + '<span class="c-to">' + esc(dv('access')) + '</span>' + (dvs.cols.date ? th('date', dv('sent')) : '') + (dvs.cols.exp ? th('exp', dv('exp')) : '') + (dvs.cols.size ? th('size', dv('size')) : '') + (dvs.cols.dl ? th('dl', dv('dls')) : '') + '<span></span></div>'
+      H('dv-body').innerHTML = '<div class="dv-table dv-cols" style="--dvcols:' + dvColsTpl() + '"><div class="dv-tr dv-thead">' + th('name', dv('name')) + (dvAcc() ? '<span class="c-to">' + esc(dv('access')) + '</span>' : '') + (dvs.cols.date ? th('date', dv('sent')) : '') + (dvs.cols.exp ? th('exp', dv('exp')) : '') + (dvs.cols.size ? th('size', dv('size')) : '') + (dvs.cols.dl ? th('dl', dv('dls')) : '') + '<span></span></div>'
         + folds.map(function (f) {
-          return '<div class="dv-tr dv-ftr" data-fold="' + f.id + '" role="button" tabindex="0"><span class="c-name"><span class="dv-ic dv-fic">' + sv(DV_FOLD) + '</span><span class="dv-nm"><b>' + esc(f.name) + '</b><small class="keep">' + esc(dv('nFiles')(fcount(f))) + '</small></span></span><span class="c-to"></span>' + dvColsBlank() + '<span class="c-m"><button type="button" class="dv-more" data-fmore="' + f.id + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button></span></div>'
+          return '<div class="dv-tr dv-ftr" data-fold="' + f.id + '" role="button" tabindex="0"><span class="c-name"><span class="dv-ic dv-fic">' + sv(DV_FOLD) + '</span><span class="dv-nm"><b>' + esc(f.name) + '</b><small class="keep">' + esc(dv('nFiles')(fcount(f))) + '</small></span></span>' + (dvAcc() ? '<span class="c-to"></span>' : '') + dvColsBlank() + '<span class="c-m"><button type="button" class="dv-more" data-fmore="' + f.id + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button></span></div>'
         }).join('')
         + list.map(function (m) {
           var n = mine.indexOf(m), k = dvKindOf(m), on2 = live(m), left = new Date(m.expires).getTime() - Date.now()
@@ -1416,7 +1417,7 @@
           var ex = m.deleted ? w('deleted') : on2 ? leftText(left) : w('expired')
           return '<div class="dv-tr' + (on2 ? '' : ' off') + '" data-dn="' + n + '" role="button" tabindex="0" draggable="' + (on2 ? 'true' : 'false') + '">'
             + '<span class="c-name">' + icon2(m, k) + '<span class="dv-nm"><b title="' + esc(m.name) + '">' + esc(m.name) + '</b>' + (m.files && m.files.length > 1 ? '<small>' + esc(dv('nFiles')(m.files.length)) + '</small>' : '') + '<small class="dv-mob">' + esc(dv('sent')) + ' ' + esc(dvShort(new Date(m.created_at).getTime())) + ' · ' + esc(sz(m.size)) + '</small></span></span>'
-            + '<span class="c-to">' + to + '</span>'
+            + (dvAcc() ? '<span class="c-to">' + to + '</span>' : '')
             + (dvs.cols.date ? '<span class="c-d col-s">' + esc(dvShort(new Date(m.created_at).getTime())) + '</span>' : '')
             + (dvs.cols.exp ? '<span class="c-d' + (on2 && left < 864e5 ? ' soon' : '') + '">' + esc(ex) + '</span>' : '')
             + (dvs.cols.size ? '<span class="c-d">' + esc(sz(m.size)) + '</span>' : '')
@@ -1501,7 +1502,7 @@
   $('dv-kinds').addEventListener('click', function (e) { var b = e.target.closest('[data-kind]'); if (!b) return; dvs.type = dvs.type === b.dataset.kind ? '' : b.dataset.kind; paintMine() })
   $('dv-colsbtn').addEventListener('click', function () {
     var tk = '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
-    dvPop($('dv-colsbtn'), '<div class="dv-menu dv-colmenu">' + DV_COLS.map(function (c) { return '<button type="button" data-col="' + c[0] + '"' + (dvs.cols[c[0]] ? ' class="on"' : '') + '><span>' + esc(dv(c[1])) + '</span>' + (dvs.cols[c[0]] ? sv(tk, 'dv-tick') : '') + '</button>' }).join('') + '</div>', 'more-cols')
+    dvPop($('dv-colsbtn'), '<div class="dv-menu dv-colmenu">' + '<button type="button" data-col="access"' + (dvAcc() ? ' class="on"' : '') + '><span>' + esc(dv('access')) + '</span>' + (dvAcc() ? sv(tk, 'dv-tick') : '') + '</button>' + DV_COLS.map(function (c) { return '<button type="button" data-col="' + c[0] + '"' + (dvs.cols[c[0]] ? ' class="on"' : '') + '><span>' + esc(dv(c[1])) + '</span>' + (dvs.cols[c[0]] ? sv(tk, 'dv-tick') : '') + '</button>' }).join('') + '</div>', 'more-cols')
   })
   // every file behind what is in the bin (an upload of many is its files)
   function binPaths() { var out = []; dvAll().forEach(function (m) { if (live(m)) return; (m.files && m.files.length ? m.files : [m]).forEach(function (f) { if (f.path && f.path.indexOf('bundle:') !== 0) out.push(f.path) }) }); return out }
@@ -1562,7 +1563,7 @@
   $('dv-flink').addEventListener('click', function () { if (dvs.nav.indexOf('f:') === 0) folderLink($('dv-flink'), dvs.nav.slice(2)) })
   $('dv-pop').addEventListener('click', async function (e) {
     var co = e.target.closest('[data-col]')
-    if (co) { var ck = co.dataset.col; dvs.cols[ck] = !dvs.cols[ck]; if (dvs.view !== 'list') dvs.view = 'list'; dvKeep(); dvPopClose(); paintMine(); $('dv-colsbtn').click(); return }
+    if (co) { var ck = co.dataset.col; dvs.cols[ck] = ck === 'access' ? !dvAcc() : !dvs.cols[ck]; if (dvs.view !== 'list') dvs.view = 'list'; dvKeep(); dvPopClose(); paintMine(); $('dv-colsbtn').click(); return }
     var so = e.target.closest('[data-srt]')
     if (so) { var k2 = so.dataset.srt; if (dvs.sort === k2) dvs.dir = -dvs.dir; else { dvs.sort = k2; dvs.dir = k2 === 'name' ? 1 : -1 } dvKeep(); dvPopClose(); paintMine(); return }
     var o = e.target.closest('[data-opt]')
