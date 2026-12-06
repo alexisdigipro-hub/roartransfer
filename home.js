@@ -1405,7 +1405,7 @@
     if (dvs.nav === 'studio') {
       loadStudio()
       H('dv-title').innerHTML = (dvs.sp ? '<button type="button" class="dv-up-back" id="dv-stu-up" aria-label="Back">' + sv('<path d="m14.5 6-6 6 6 6"/>') + '</button>' : '') + esc(stuTitle())
-      H('dv-chips').innerHTML = ''; $('dv-sortbtn').hidden = true; $('dv-flink').hidden = true
+      H('dv-chips').innerHTML = ''; $('dv-sortbtn').hidden = true; $('dv-flink').classList.remove('show')
       paintStudio(); return true
     }
     $('dv-new').querySelector('span').textContent = dv('newT')
@@ -1439,7 +1439,7 @@
     $('dv-sugg').hidden = !dvSugg.length
     // folders live only in the side, never among the files (Alex, 6 Dec)
     var folds = []
-    $('dv-flink').hidden = !inF; $('dv-flink').title = $('dv-flink').ariaLabel = dv('linkT')
+    $('dv-flink').hidden = false; $('dv-flink').classList.toggle('show', !!inF); $('dv-flink').tabIndex = inF ? 0 : -1; $('dv-flink').title = $('dv-flink').ariaLabel = dv('linkT')
     var fcount = function (f) { return all.filter(function (m) { return inNav(m, 'f:' + f.id) }).length }
     if (!list.length && !folds.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(inF ? DV_FOLD : DV_IC.many) + '<span>' + esc(inF ? dv('emptyF') : all.length ? dv('none') : w('noneYet')) + '</span></p>'; return true }
     var icon2 = function (m, k) { return '<span class="dv-ic" style="--kc:' + KC[k] + '">' + sv(m.files && m.files.length > 1 ? DV_IC.many : DV_IC[k]) + thumbOf(m) + '</span>' }

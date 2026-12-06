@@ -1759,3 +1759,18 @@ html:active-view-transition main > .card { -webkit-backdrop-filter: blur(0) satu
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6 6 18' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / 16px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6 6 18' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / 16px no-repeat; opacity: 1; }
 .dv-search input[type="search"]::-webkit-search-cancel-button:hover { opacity: 1; }
+/* MyDrive's top row alive (Alex, 6 Dec: "like water"): the folder's link grows out of the row and goes back into it, the search
+   gives way and takes the room back on the same spring; every sign answers the finger */
+.dv-top .dv-search { transition: flex-basis .55s cubic-bezier(.34,1.4,.64,1), width .55s cubic-bezier(.34,1.4,.64,1); }
+.dv-top > .dv-flink { overflow: hidden; transition: width .55s cubic-bezier(.34,1.56,.64,1), margin .55s cubic-bezier(.34,1.56,.64,1), opacity .3s ease, transform .55s cubic-bezier(.34,1.56,.64,1), border-radius .55s ease; }
+.dv-top > .dv-flink:not(.show) { width: 0 !important; min-width: 0; margin-left: -10px !important; opacity: 0; transform: scale(.3); border-width: 0; pointer-events: none; }
+.dv-top > .dv-flink.show { animation: dv-blob .7s cubic-bezier(.34,1.3,.64,1); }
+@keyframes dv-blob { 0% { border-radius: 40% 60% 55% 45% / 55% 40% 60% 45%; } 45% { border-radius: 58% 42% 40% 60% / 42% 60% 40% 58%; } 100% { border-radius: 50%; } }
+.dv-top .dv-views button, .dv-top .dv-flink { transition-property: background, color, transform, width, margin, opacity, border-radius; }
+.dv-top .dv-views button { transition-duration: .25s; transition-timing-function: cubic-bezier(.34,1.56,.64,1); }
+.dv-top .dv-views button:hover { transform: scale(1.06); }
+.dv-top .dv-views button:active { transform: scale(.9); }
+.dv-top .dv-views button.on { animation: dv-pick .4s cubic-bezier(.34,1.56,.64,1); }
+@keyframes dv-pick { 0% { transform: scale(.82); } 100% { transform: scale(1); } }
+.dv-sugg:not([hidden]) { animation: dv-pop .22s var(--ease) both; }
+@media (prefers-reduced-motion: reduce) { .dv-top > *, .dv-top .dv-views button { transition: none !important; animation: none !important; } }
