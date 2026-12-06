@@ -1621,11 +1621,14 @@
   // file carries all of them. dvSel holds tokens, so a repaint keeps the picks (a MutationObserver marks them again).
   var dvSel = {}, selNav = null
   function selKeys() { return Object.keys(dvSel) }
+  // picks belong to the place they were made in; a new place starts with none
+  function selHere() { if (selNav !== dvs.nav) { dvSel = {}; selNav = dvs.nav } }
   function selMark() {
-    if (selNav !== dvs.nav) { dvSel = {}; selNav = dvs.nav }
+    selHere()
     Array.prototype.forEach.call($('dv-body').querySelectorAll('[data-dn]'), function (el) { var m = mine[+el.dataset.dn]; el.classList.toggle('dv-sel', !!(m && m.token && dvSel[m.token])) })
     var n = selKeys().length
     $('dv-body').classList.toggle('has-sel', n > 0)
+    $('dv-selbar').classList.toggle('show', n > 0); if (n) $('dv-selc').textContent = n + ' selected'
     if ($('dv-foot') && !$('dv-foot').hidden) { var fi = $('dv-finfo'); if (n) { fi.dataset.sel = '1'; fi.textContent = n + ' selected' } else if (fi.dataset.sel) { delete fi.dataset.sel; paintMine() } }
   }
   function selClear() { if (!selKeys().length) return; dvSel = {}; selMark() }
@@ -1636,11 +1639,50 @@
     if (!(e.metaKey || e.ctrlKey || e.shiftKey)) return
     var t = e.target.closest('[data-dn]'); if (!t || e.target.closest('button:not([data-dn]), a')) return
     var m = mine[+t.dataset.dn]; if (!m || !m.token) return
-    e.preventDefault(); e.stopImmediatePropagation()
+    e.preventDefault(); e.stopImmediatePropagation(); selHere()
     if (dvSel[m.token]) delete dvSel[m.token]; else dvSel[m.token] = 1
     selMark()
   }, true)
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.querySelector('.rt-ask')) selClear() })
+  // what the top row does with the picks (Alex, 6 Dec): Move (to a folder or out of it), Download, Delete
+  async function selDelete() {
+    var go = selItems().filter(live); if (!go.length) return
+    if (!await rtAsk(go.length === 1 ? w('stopAsk')(go[0].name) : 'Delete ' + go.length + ' files now? The files and their links are gone for good.')) return
+    var n = 0
+    for (var i = 0; i < go.length; i++) { try { await stopOne(go[i]); n++ } catch (x) { window.alert(x.message); break } if (pv.m === go[i]) pvClose() }
+    selClear(); loadMine(); if (n) dropNote(n === 1 ? 'Deleted' : n + ' files deleted')
+  }
+  async function selDownload() {
+    var list = selItems().filter(live); if (!list.length) return
+    var hd = {}
+    try { var s0 = (await sb.auth.getSession()).data.session; if (s0) hd.Authorization = 'Bearer ' + s0.access_token } catch (e) {}
+    dropNote(list.length === 1 ? 'Downloading…' : 'Downloading ' + list.length + ' files…')
+    for (var i = 0; i < list.length; i++) {
+      try {
+        var d = await fetch(URL_ + '/functions/v1/roar-transfer-get?t=' + encodeURIComponent(list[i].token), { headers: hd }).then(function (r) { return r.json() })
+        d = await pcResolve(d)
+        var fs = d && !d.error ? (d.files || [{ token: list[i].token, name: d.name, url: d.url }]) : []
+        for (var j = 0; j < fs.length; j++) {
+          if (!fs[j].url) continue
+          var l = document.createElement('a'); l.href = dlUrl(fs[j]); l.download = fs[j].name || ''; document.body.appendChild(l); l.click(); l.remove()
+          await new Promise(function (ok) { setTimeout(ok, 700) })
+        }
+      } catch (e) {}
+    }
+  }
+  function selMoveMenu(anchor) {
+    var list = selItems(); if (!list.length) return
+    var h = dvF.list.filter(function (f) { return f.kind !== 'fav' }).map(function (f) { return '<button type="button" data-smv="' + f.id + '">' + sv(DV_FOLD) + '<span>' + esc(f.name) + '</span></button>' }).join('')
+      + (list.some(function (m) { return dvFolderOf(m) }) ? '<hr><button type="button" data-smv="">' + sv(DV_FOLD) + '<span>' + esc(dv('files')) + '</span></button>' : '')
+    if (!h) h = '<p class="dv-menu-none">No folders yet. Make one with New folder.</p>'
+    dvPop(anchor, '<div class="dv-menu">' + h + '</div>', 'more-selmv')
+  }
+  $('dv-selbar').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-sa]'); if (!b) return
+    if (b.dataset.sa === 'del') selDelete()
+    if (b.dataset.sa === 'dl') selDownload()
+    if (b.dataset.sa === 'move') selMoveMenu(b)
+  })
   // the box
   ;(function () {
     var box = null, x0 = 0, y0 = 0, base = null, moved = false
@@ -1648,7 +1690,7 @@
     main.addEventListener('mousedown', function (e) {
       if (e.button !== 0 || dvs.nav === 'studio' || dvs.nav === 'got') return
       if (e.target.closest('[data-dn], button, a, input, select, textarea, label, .dv-top, .dv-foot, .dv-sugg, .dv-trow, .dv-chips, .dv-thead, [data-fold]')) return
-      x0 = e.clientX; y0 = e.clientY; moved = false
+      x0 = e.clientX; y0 = e.clientY; moved = false; selHere()
       base = e.shiftKey || e.metaKey || e.ctrlKey ? Object.assign({}, dvSel) : {}
       e.preventDefault()
       var move = function (ev) {
@@ -1787,6 +1829,14 @@
     folderLink(b, id)
   })
   $('dv-pop').addEventListener('click', async function (e) {
+    var smv = e.target.closest('[data-smv]')
+    if (smv) {
+      var to = smv.dataset.smv || null, list = selItems(), n = 0; dvPopClose()
+      for (var i = 0; i < list.length; i++) if (dvFolderOf(list[i]) !== to) { await dvMove(list[i], to); n++ }
+      var tf = to ? dvFolder(to) : null
+      if (n) dropNote((n === 1 ? 'Moved to ' : n + ' files moved to ') + (tf ? tf.name : dv('files')))
+      return
+    }
     var co = e.target.closest('[data-col]')
     if (co) { var ck = co.dataset.col; dvs.cols[ck] = ck === 'access' ? !dvAcc() : !dvs.cols[ck]; if (dvs.view !== 'list') dvs.view = 'list'; dvKeep(); dvPopClose(); paintMine(); $('dv-colsbtn').click(); return }
     var so = e.target.closest('[data-srt]')
@@ -1827,7 +1877,7 @@
       loadMine()
     }
   })
-  document.addEventListener('click', function (e) { if (!$('dv-pop').hidden && e.target === $('dv-pop')) { dvPopClose(); return } if (!$('dv-pop').hidden && e.target.isConnected && !e.target.closest('#dv-flink, .dv-pv-acts, #dv-pop, [data-chip], [data-more], [data-fmore], #dv-sortbtn, #dv-colsbtn, #dv-newf, .dv-fab')) dvPopClose() })
+  document.addEventListener('click', function (e) { if (!$('dv-pop').hidden && e.target === $('dv-pop')) { dvPopClose(); return } if (!$('dv-pop').hidden && e.target.isConnected && !e.target.closest('#dv-flink, #dv-selbar, .dv-pv-acts, #dv-pop, [data-chip], [data-more], [data-fmore], #dv-sortbtn, #dv-colsbtn, #dv-newf, .dv-fab')) dvPopClose() })
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dvPopClose() })
   window.addEventListener('resize', dvPopClose)
   $('dv').addEventListener('scroll', dvPopClose, true)
