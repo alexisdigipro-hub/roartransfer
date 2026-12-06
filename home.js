@@ -1588,23 +1588,56 @@
     var t = e.target.closest('[data-dn]'); if (!t) return
     e.preventDefault(); moreMenu({ dataset: { more: t.dataset.dn } }, { x: e.clientX, y: e.clientY })
   })
-  // drag a file onto a folder in the column (or onto My files to take it out); files from the computer upload
-  var dragTok = null
-  $('dv-body').addEventListener('dragstart', function (e) { var t = e.target.closest('[data-dn]'); if (!t) return; dragTok = +t.dataset.dn; try { e.dataTransfer.setData('text/plain', 'rt'); e.dataTransfer.effectAllowed = 'move' } catch (x) {} })
-  $('dv-body').addEventListener('dragend', function () { dragTok = null; Array.prototype.forEach.call(document.querySelectorAll('.dv-drop'), function (x) { x.classList.remove('dv-drop') }) })
+  // drag a file onto a place in the column (Alex, 6 Dec: "drag them wherever I want, but do it right"): onto Favorites it
+  // gets its star (and keeps its folder), onto one of my folders it goes in, onto My files it comes out of its folder,
+  // onto Bin / Expired its link stops (asked first). A small card of the file follows the pointer; the place under it
+  // lights; on the drop it pops and a note says what happened. Files from the computer upload.
+  var dragTok = null, dropOn = null, DROP = '[data-fold], [data-nav="all"], [data-nav="expired"]'
+  function dropLight(b) { if (dropOn === b) return; if (dropOn) dropOn.classList.remove('dv-drop'); dropOn = b; if (b) b.classList.add('dv-drop') }
+  function dropNote(t) {
+    var n = document.createElement('div'); n.className = 'dv-note'; n.textContent = t
+    document.body.appendChild(n); setTimeout(function () { n.classList.add('out') }, 1700); setTimeout(function () { n.remove() }, 2000)
+  }
+  $('dv-body').addEventListener('dragstart', function (e) {
+    var t = e.target.closest('[data-dn]'); if (!t) return
+    var m = mine[+t.dataset.dn]; if (!m) return
+    dragTok = +t.dataset.dn
+    try {
+      e.dataTransfer.setData('text/plain', 'rt'); e.dataTransfer.effectAllowed = 'move'
+      var g = document.createElement('div'); g.className = 'dv-ghost'
+      g.innerHTML = (thumbOf(m) || '<span class="dv-gic">' + sv('<path d="M7 3.5h6.5L18 8v12.5H7z"/><path d="M13.5 3.5V8H18"/>') + '</span>') + '<b></b>'
+      g.querySelector('b').textContent = m.name || 'file'
+      document.body.appendChild(g); e.dataTransfer.setDragImage(g, 22, 22); setTimeout(function () { g.remove() }, 0)
+    } catch (x) {}
+    document.body.classList.add('dv-dragging')
+  })
+  $('dv-body').addEventListener('dragend', function () { dragTok = null; dropLight(null); document.body.classList.remove('dv-dragging') })
   ;['dv-nav', 'dv-body'].forEach(function (id) {
     $(id).addEventListener('dragover', function (e) {
-      var b = e.target.closest('[data-fold], [data-nav="all"]')
       if (dragTok == null) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); e.stopPropagation() } return }
-      if (!b) return
-      e.preventDefault(); b.classList.add('dv-drop')
+      var b = e.target.closest(DROP)
+      dropLight(b); if (!b) return
+      e.preventDefault(); try { e.dataTransfer.dropEffect = 'move' } catch (x) {}
     })
-    $(id).addEventListener('dragleave', function (e) { var b = e.target.closest('[data-fold], [data-nav="all"]'); if (b) b.classList.remove('dv-drop') })
-    $(id).addEventListener('drop', function (e) {
+    $(id).addEventListener('dragleave', function (e) { if (dropOn && !(e.relatedTarget && dropOn.contains(e.relatedTarget)) && e.target.closest(DROP) === dropOn) dropLight(null) })
+    $(id).addEventListener('drop', async function (e) {
       if (dragTok == null) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); dvUpload(e.dataTransfer.files) } return }
-      var b = e.target.closest('[data-fold], [data-nav="all"]'); if (!b) return
-      e.preventDefault(); b.classList.remove('dv-drop')
-      dvMove(mine[dragTok], b.dataset.fold || null); dragTok = null
+      var b = e.target.closest(DROP); if (!b) return
+      e.preventDefault(); dropLight(null); document.body.classList.remove('dv-dragging')
+      var m = mine[dragTok]; dragTok = null; if (!m) return
+      b.classList.remove('dv-dropped'); void b.offsetWidth; b.classList.add('dv-dropped'); setTimeout(function () { b.classList.remove('dv-dropped') }, 600)
+      var fv = dvFav(), fid = b.dataset.fold || ''
+      if (b.dataset.nav === 'expired') {
+        if (!live(m)) return
+        if (!await rtAsk(w('stopAsk')(m.name))) return
+        try { await stopOne(m) } catch (x) { window.alert(x.message); return }
+        if (pv.m === m) pvClose()
+        loadMine(); dropNote('Moved to Bin')
+        return
+      }
+      if (fv && fid === fv.id) { if (!isFav(m)) { await favToggle(m); dropNote('Added to Favorites') } return }
+      if (b.dataset.nav === 'all') { if (dvFolderOf(m)) { await dvMove(m, null); dropNote('Taken out of the folder') } return }
+      if (fid && dvFolderOf(m) !== fid) { await dvMove(m, fid); var f = dvFolder(fid); dropNote('Moved to ' + (f ? f.name : 'the folder')) }
     })
   })
   $('dv-q').addEventListener('input', paintMine)
@@ -1630,7 +1663,7 @@
     var b = $('dv-flink'); b.hidden = false
     if (kind !== b.dataset.kind) { b.dataset.kind = kind; b.classList.remove('done') }
     b.classList.toggle('show', !!kind); b.tabIndex = kind ? 0 : -1
-    var t = kind === 'page' ? 'Copy page URL' : 'Copy folder URL'
+    var t = kind === 'page' ? 'Copy URL' : 'Folder URL'
     if (!b.classList.contains('done')) b.querySelector('.fl-t').textContent = t
     b.ariaLabel = t; b.removeAttribute('title'); delete b.dataset.tip
   }
@@ -1646,11 +1679,8 @@
     if (b.dataset.kind === 'page' && pro && pro.slug) { flinkCopy('https://roartransfer.com/u/' + pro.slug); return }
     if (dvs.nav.indexOf('f:') !== 0) return
     var id = dvs.nav.slice(2), f = dvFolder(id); if (!f) return
-    if (f.share_token && await flinkCopy(PAGE + f.share_token)) return
-    var r = await sb.rpc('roar_transfer_folder_share', { f: id })
-    if (r.error) { window.alert(r.error.message); return }
-    f.share_token = r.data
-    if (!(await flinkCopy(PAGE + r.data))) folderLink(b, id)
+    // a folder (Favorites too): the window with its link, Share and Copy, as before (Alex, 6 Dec)
+    folderLink(b, id)
   })
   $('dv-pop').addEventListener('click', async function (e) {
     var co = e.target.closest('[data-col]')
