@@ -58,7 +58,9 @@
     + '@view-transition{navigation:auto}'
     + ':active-view-transition :is(#tabs,#rt-tabs){view-transition-name:rt-tabs}'
     + ':active-view-transition header.top{view-transition-name:rt-head}'
-    + ':active-view-transition main>.card:not([hidden]):not(#v-fast),html.rt-in:active-view-transition #view{view-transition-name:rt-page}'
+    + ':active-view-transition main>.card:not([hidden]):not(#v-fast):not(#v-pick),html.rt-in:active-view-transition #view{view-transition-name:rt-page}'
+    + ':active-view-transition main>#v-pick:not([hidden]){view-transition-name:rt-pick}'
+    + '::view-transition-group(rt-pick){animation:none}::view-transition-new(rt-pick){animation:rt-in-fwd .42s cubic-bezier(.22,.8,.24,1) both}html[data-dir=back]::view-transition-new(rt-pick){animation-name:rt-in-back}'
     + ':active-view-transition :is(.s4-h,.bset-h){view-transition-name:rt-stitle}'
     + ':active-view-transition body>footer{view-transition-name:rt-foot}'
     // the footer is the same on every page: it never fades or slides, it simply stands where the page ends (Alex, 5 Dec)
