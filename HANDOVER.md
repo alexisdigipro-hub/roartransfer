@@ -46,6 +46,9 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
   (black preview, a broken picture in the middle); brPreview puts the root in front, and a picture that fails falls back.
 - The still frame scrolls only when what is in it does not fit (vbFits: .vscroll), with no fade or bounce while it fits.
 - Studio pages' head: the search first, the bell last, right of the ⋯ (dockTools).
+- A song's page: the notes beside the player are as tall as the player, whatever tab is open (notesFit, a ResizeObserver
+  on the stage and the stats; the Notepad's field fills it). Stats under them: no All stats button, small numbers, folding
+  with its arrow; with no visits one quiet line.
 - Test bed for Studio's pages with a song, a PDF and a photo folder: not in the repo (it lived in the session's scratch).
 - Open: on an iPhone a PDF inside a page may show only its first page; if Alex sees that, open it in Safari's own viewer.
 

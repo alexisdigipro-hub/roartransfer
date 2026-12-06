@@ -774,6 +774,22 @@
     if (!vb.__ro && window.ResizeObserver) { vb.__ro = new ResizeObserver(function () { vbFits(vb) }); vb.__ro.observe(vb) }
     if (vb.__ro) Array.prototype.forEach.call(vb.children, function (c) { if (!c.__vo) { c.__vo = 1; vb.__ro.observe(c) } })
     vbFits(vb)
+    notesWatch()
+  }
+  // the notes beside a player as tall as the player, the same whatever tab (Notes, Notepad, Views) is open (Alex, 6 Dec)
+  function notesFit() {
+    var st = $('#view .player > .stage'), rc = $('#view .player > .rcol'), n = rc && $(':scope > .notes', rc), ms = rc && $(':scope > .mstats', rc)
+    if (!st || !n) return
+    if (!VB_FIX.matches) { n.style.height = ''; return }
+    var gap = parseFloat(getComputedStyle(rc).rowGap || getComputedStyle(rc).gap) || 0
+    var h = st.getBoundingClientRect().height - (ms && !ms.hidden && ms.offsetHeight ? ms.getBoundingClientRect().height + gap : 0)
+    n.style.height = Math.max(300, h) + 'px'
+  }
+  var nfRo = window.ResizeObserver ? new ResizeObserver(function () { notesFit() }) : null
+  function notesWatch() {
+    var st = $('#view .player > .stage'), ms = $('#view .player > .rcol > .mstats')
+    ;[st, ms].forEach(function (e) { if (e && nfRo && !e.__nf) { e.__nf = 1; nfRo.observe(e) } })
+    notesFit()
   }
   function vbFits(vb) { var over = vb.scrollHeight - vb.clientHeight; vb.classList.toggle('vscroll', over > 2) }
   ;(function () { var v = $('#view'); if (!v || !window.MutationObserver) return; new MutationObserver(vbWrap).observe(v, { childList: true }); if (VB_FIX.addEventListener) VB_FIX.addEventListener('change', vbWrap) })()
@@ -2044,8 +2060,8 @@
       box.hidden = false
       if (!k.plays && !k.views && !k.people && !k.dl && !last) {
         box.classList.add('empty')
-        box.innerHTML = '<b class="mh">' + ic('chart') + ' Stats</b><span class="muted">No visits yet</span><span class="grow"></span><button class="btn sm" id="ms-all" type="button">All stats' + (me && me.pro ? '' : ' <span class="probadge">PRO</span>') + '</button>'
-        $('#ms-all', box).onclick = function () { statsBox(ctx) }
+        // minimal (Alex, 6 Dec: "no All stats, only the stats, under it with an arrow, small")
+        box.innerHTML = '<b class="mh">' + ic('chart') + ' Stats</b><span class="muted">No visits yet</span>'
         return
       }
       box.classList.remove('empty')
@@ -2059,9 +2075,7 @@
         '<div class="ms-b"><small class="muted">last 30 days</small>' +
         '<div class="mgrid">' + cell(k.plays, 'Plays') + cell(k.views, 'Views') + cell(k.people, 'People') + cell(k.dl, 'Downloads') + '</div>' +
         (avg != null ? '<div class="mbar"><span>Watched on average</span><b>' + avg + '%</b><i><em style="width:' + avg + '%"></em></i></div>' : '') +
-        (last ? '<p class="mlast">' + (me && me.pro ? '<b>' + esc(who) + '</b> ' + (last.kind === 'download' ? 'downloaded it' : 'opened it') + ' · ' + ago(last.created_at) : 'Last visit ' + ago(last.created_at)) + '</p>' : '<p class="mlast muted">No visits yet. Share a link and they show here.</p>') +
-        '<button class="btn sm" id="ms-all" type="button">' + ic('chart') + ' All stats' + (me && me.pro ? '' : ' <span class="probadge">PRO</span>') + '</button></div>'
-      $('#ms-all', box).onclick = function () { statsBox(ctx) }
+        (last ? '<p class="mlast">' + (me && me.pro ? '<b>' + esc(who) + '</b> ' + (last.kind === 'download' ? 'downloaded it' : 'opened it') + ' · ' + ago(last.created_at) : 'Last visit ' + ago(last.created_at)) + '</p>' : '') + '</div>'
       $('#ms-tg', box).onclick = function () { store.set('rs-mstats', box.classList.contains('closed') ? '1' : '0'); paintMini() }
     }
     function paintFacts() {

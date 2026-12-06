@@ -2521,3 +2521,19 @@ footer.sfoot.rt-foot { line-height: normal }
   html.rt-in #view.vfix > .vbody { overscroll-behavior: none }
   html.rt-emb, html.rt-emb body { overscroll-behavior: none }
 }
+/* the notes as tall as the player beside them (app.js notesFit sets the height): whatever tab is open fills that height,
+   only its own list scrolls; the stats under them small and folding (Alex, 6 Dec) */
+@media (min-width: 901px) {
+  html.rt-in #view.vfix .player > .rcol > .notes { max-height: none; min-height: 0 }
+  html.rt-in #view.vfix .notes > .nlist, html.rt-in #view.vfix .notes > .views:not([hidden]), html.rt-in #view.vfix .notes > .stills:not([hidden]) { flex: 1 1 auto; min-height: 0; overflow-y: auto }
+  html.rt-in #view.vfix .notes > .npad:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column }
+  html.rt-in #view.vfix .notes > .npad:not([hidden]) textarea { flex: 1 1 auto; min-height: 0; height: auto !important; resize: none }
+}
+.mstats { gap: 10px }
+.mstats.empty { padding-block: 10px }
+.mstats .mgrid { gap: 6px }
+.mstats .mgrid div { padding: 6px 4px; border-radius: 12px; gap: 0 }
+.mstats .mgrid b { font-size: 15px }
+.mstats .mgrid span { font-size: 10.5px }
+.mstats .ms-b { gap: 8px }
+.mstats .ms-b > small { font-size: 11px }
