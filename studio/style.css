@@ -2514,3 +2514,10 @@ footer.sfoot.rt-foot { line-height: normal }
 /* the Pro's own logo at the very place it has on the other tabs (Alex, 6 Dec) */
 .rt-own { margin-left: 14px }
 @media (max-width: 560px) { .rt-own { margin-left: 10px } }
+/* the still frame scrolls only when its content does not fit (Alex, 6 Dec: "everything fits, yet it moves up and down"):
+   no fade and no bounce while it fits; the page itself in the frame never bounces either */
+@media (min-width: 901px) {
+  html.rt-in #view.vfix > .vbody:not(.vscroll) { overflow: hidden; -webkit-mask-image: none; mask-image: none }
+  html.rt-in #view.vfix > .vbody { overscroll-behavior: none }
+  html.rt-emb, html.rt-emb body { overscroll-behavior: none }
+}

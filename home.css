@@ -1601,3 +1601,6 @@ html.stu-now #rt-stu{transition:none!important}
 html.stu-on,html.stu-on body{overflow:hidden;overscroll-behavior:none}
 html.stu-wait main{visibility:hidden;animation:stu-w 0s 4s forwards}
 @keyframes stu-w{to{visibility:visible}}
+/* the round sign-out of the account pill the same on every tab (Alex, 6 Dec): a pill rule gave it padding and pushed its sign aside */
+#who #out2.acc-out { padding: 0; border-radius: 50%; background: rgba(255,255,255,.08); display: grid; place-items: center }
+#who #out2.acc-out:hover { background: rgba(255,255,255,.22) }
