@@ -1501,6 +1501,8 @@
     var opts = [['date', dv('sent')], ['name', dv('name')], ['size', dv('size')], ['exp', dv('exp')], ['dl', dv('dls')]]
     dvPop($('dv-sortbtn'), '<div class="dv-menu">' + opts.map(function (o) { return '<button type="button" data-srt="' + o[0] + '"' + (dvs.sort === o[0] ? ' class="on"' : '') + '><span>' + esc(o[1]) + '</span>' + (dvs.sort === o[0] ? sv(ar, 'dv-tick') : '') + '</button>' }).join('') + '</div>', 'sort')
   })
+  // our own little label under the top row's signs, in place of the browser's grey tooltip (Alex, 6 Dec)
+  $('dv').addEventListener('mouseover', function (e) { var b = e.target.closest && e.target.closest('.dv-top [title]'); if (b) { b.dataset.tip = b.title; b.removeAttribute('title') } })
   $('dv-kinds').addEventListener('click', function (e) { var b = e.target.closest('[data-kind]'); if (!b) return; dvs.type = dvs.type === b.dataset.kind ? '' : b.dataset.kind; paintMine() })
   $('dv-colsbtn').addEventListener('click', function () {
     var tk = '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
