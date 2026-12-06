@@ -53,6 +53,7 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
 - Open: on an iPhone a PDF inside a page may show only its first page; if Alex sees that, open it in Safari's own viewer.
 
 ## 6 December 2026, later
+- Pages are never kept stale (Alex, 6 Dec: a change did not show even after a hard reload in Safari): cloudflare/worker.js (Worker roartransfer-og, deployed 6 Dec through the Cloudflare API) sends Cache-Control no-cache on every HTML page, a link's page included (GitHub Pages gave 600 s); ?v= files, fonts and stills keep their long cache.
 - The side list's right click (Alex, 6 Dec): My files and Shared show nothing (not even the browser's menu); Received shows Copy Folder URL, which copies the Pro's receive page (roartransfer.com/u/<slug>; greyed without one); Favorites keeps its folder menu (Get link); Bin / Expired has Empty bin.
 - A folder's link has no name or count at the top any more (Alex, 6 Dec: "take the title out completely"; the count is at the foot): the sender, the fading line, then the search row. Test screenshots that had slipped into the repository (gf-*.png, fl-*.png) were removed; scratch tests write only to the scratchpad.
 - A right click on Bin / Expired in MyDrive's side list opens a small menu with Empty bin (greyed while the bin is empty); it asks first and empties, as the button in the bin does (emptyBinNow).
