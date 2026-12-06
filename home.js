@@ -3958,6 +3958,7 @@
     subSet(got.from
       ? w('gFrom')(got.from) + (gotFiles.length > 1 ? ' ' + gotFiles.length + ' ' + w('files') + ' · ' + size(gotFiles.reduce(function (n, f) { return n + Number(f.size || 0) }, 0)) : '')
       : gotFiles.length > 1 ? w('gSubMany')(gotFiles.length, size(gotFiles.reduce(function (n, f) { return n + Number(f.size || 0) }, 0))) : w('gSubOne'))
+    $('get-list').classList.toggle('one', gotFiles.length === 1)   // one file: its name and size as one plain line (version I)
     $('get-list').innerHTML = gotFiles.map(function (f, n) {
       return '<li' + (f.used ? ' class="used"' : '') + '><span class="fi"><svg><use href="#' + icon(f.type || '') + '"/></svg></span><span class="ft"><b>' + esc(f.name || 'file') + '</b><small>' + size(f.size) + (f.used ? ' · ' + w('gUsed') : f.left != null ? ' · ' + w('gLeft')(Number(f.left) || 0) : '') + '</small></span>'
         + (gotFiles.length > 1 && isAud(f) && f.view && !f.used ? '<button type="button" class="getpl' + (isCur(f) ? ' on' : '') + '" data-n="' + n + '" aria-label="Play"><svg viewBox="0 0 24 24"><path d="' + (isCur(f) && !$('aud-el').paused ? AUD_PAUSE : AUD_PLAY) + '" fill="currentColor"/></svg></button>' : '')

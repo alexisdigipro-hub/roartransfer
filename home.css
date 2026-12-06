@@ -2059,3 +2059,12 @@ input, textarea, [contenteditable="true"], .linkbox, #dv-link-in { -webkit-user-
 .gc-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgba(var(--acc-rgb, 212,0,0), .55), var(--red, #d40000)); transition: width .6s cubic-bezier(.2,.8,.2,1); }
 .gclock.soon .gc-bar i { background: linear-gradient(90deg, #ff8a3d, #ff3b2f); }
 @media (max-width: 560px) { .gc-lr b { font-size: 18px; } }
+
+/* One file (version I, as in the sample): the name in bold at the left and the size at the right, one plain line, no box,
+   no icon; Download a touch stronger */
+#v-get #get-list.one li { background: none; border: 0; padding: 2px 2px 0; }
+#v-get #get-list.one li .fi { display: none; }
+#v-get #get-list.one li .ft { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+#v-get #get-list.one li .ft b { font-size: 17px; font-weight: 600; }
+#v-get #get-list.one li .ft small { font-size: 12.5px; flex: none; }
+.card#v-get:not(.gf-on) > #get-go { min-height: 52px; font-size: 16px; font-weight: 650; }
