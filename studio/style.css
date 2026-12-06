@@ -2578,10 +2578,10 @@ html:not(.rt-greek) .rt-lang, html:not(.rt-greek) .langb { display: none !import
 button, .pill, [role="button"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
 /* Studio's background photo slowly 50% darker, black only (Alex, 6 Dec: "not red, dark black, a slow fade as Studio opens") */
-@property --rsdk { syntax: '<number>'; inherits: false; initial-value: .5 }
+@property --rsdk { syntax: '<number>'; inherits: false; initial-value: .75 }
 html[data-look="rt"] body::before { background-image: linear-gradient(rgba(0,0,0,var(--rsdk)), rgba(0,0,0,var(--rsdk))), var(--bgimg); background-size: cover; background-position: center }
 html[data-look="rt"].dim-in body::before { animation: rs-dim 2.6s cubic-bezier(.4, 0, .2, 1) both }
-@keyframes rs-dim { from { --rsdk: 0 } to { --rsdk: .5 } }
+@keyframes rs-dim { from { --rsdk: 0 } to { --rsdk: .75 } }
 @media (prefers-reduced-motion: reduce) { html[data-look="rt"].dim-in body::before { animation: none } }
 /* the projects' bar, as My files' (Alex, 6 Dec) */
 .projbar { display: flex; align-items: center; gap: 10px; margin: 0; flex: 1; min-width: 0 }

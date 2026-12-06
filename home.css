@@ -2068,3 +2068,8 @@ input, textarea, [contenteditable="true"], .linkbox, #dv-link-in { -webkit-user-
 #v-get #get-list.one li .ft b { font-size: 17px; font-weight: 600; }
 #v-get #get-list.one li .ft small { font-size: 12.5px; flex: none; }
 .card#v-get:not(.gf-on) > #get-go { min-height: 52px; font-size: 16px; font-weight: 650; }
+/* leaving Studio, the picture lights up again slowly from Studio's 75% dark (Alex, 6 Dec; home.js oneHide adds stu-undim) */
+.bg::before { content: ''; position: absolute; inset: 0; z-index: 1; background: #000; opacity: 0; pointer-events: none }
+html.stu-undim .bg::before { animation: stu-undim 2.6s cubic-bezier(.4, 0, .2, 1) both }
+@keyframes stu-undim { from { opacity: .75 } to { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { html.stu-undim .bg::before { animation: none } }
