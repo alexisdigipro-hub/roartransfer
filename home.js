@@ -1276,6 +1276,10 @@
   }
   function dvAll() { return (mine || []).filter(function (m) { return !m.stopped }) }
   function inNav(m, k) {
+    // a received file: in its drop's folder in Received (f:gd:<drop>), in my folders and Favorites, in the bin once ended
+    if (k.indexOf('f:gd:') === 0) return !!m.got && live(m) && m.drop === k.slice(5)
+    if (k === 'got') return false
+    if (m.got && k.indexOf('f:') !== 0) return k === 'expired' ? !live(m) : false
     var age = Date.now() - new Date(m.created_at).getTime(), left = new Date(m.expires).getTime() - Date.now()
     if (k.indexOf('f:') === 0) { var fv0 = dvFav(); return fv0 && k.slice(2) === fv0.id ? live(m) && isFav(m) : live(m) && dvFolderOf(m) === k.slice(2) }
     return k === 'all' ? live(m) && !dvFolderOf(m) : k === 'recent' ? age < 7 * 864e5 : k === 'active' ? live(m) : k === 'soon' ? live(m) && left < 864e5
@@ -1473,8 +1477,7 @@
     // Received (Alex, 27 Nov: "a folder with what they send me"): what came in through the Pro page roartransfer.com/u/<name>
     var got = pro && pro.received ? pro.received : null
     if (dvs.nav === 'got' && !got) dvs.nav = 'all'
-    if (got && gotF === null && !gotAt) loadGotFiles()
-    if (dvs.nav.indexOf('f:') === 0 ? !dvFolder(dvs.nav.slice(2)) : dvs.nav !== 'got' && dvs.nav !== 'studio' && !DV_NAV.some(function (n) { return n[0] === dvs.nav })) dvs.nav = 'all'
+    if (dvs.nav.indexOf('f:gd:') === 0 ? !all.some(function (m) { return m.got && live(m) && m.drop === dvs.nav.slice(5) }) : dvs.nav.indexOf('f:') === 0 ? !dvFolder(dvs.nav.slice(2)) : dvs.nav !== 'got' && dvs.nav !== 'studio' && !DV_NAV.some(function (n) { return n[0] === dvs.nav })) dvs.nav = 'all'
     var navBtn = function (key, ic, label, c) { return '<button type="button" data-nav="' + key + '"' + (dvs.nav === key ? ' class="on"' : '') + '>' + sv(ic) + '<span>' + esc(label) + '</span><em>' + c + '</em></button>' }
     // the order (Alex, 6 Dec): My files, Received, Favorites, Shared, Studio Delivery, Expired, then FOLDERS with a fine line beside it and one's own folders
     var navOf = function (key) { var n = DV_NAV.filter(function (x) { return x[0] === key })[0]; return navBtn(n[0], n[1], dv(n[2]), all.filter(function (m) { return inNav(m, n[0]) }).length) }
@@ -1484,7 +1487,7 @@
     }
     var favF = dvF.list.filter(function (f) { return f.kind === 'fav' })
     H('dv-nav').innerHTML = navOf('all')
-      + (got ? navBtn('got', '<path d="M4 13.5V17a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-3.5"/><path d="M12 4v10M8 10.5l4 4 4-4"/>', dv('got'), gotF ? gotF.length : got.reduce(function (n, g) { return n + (Number(g.files) || 0) }, 0)) : '')
+      + (got ? navBtn('got', '<path d="M4 13.5V17a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-3.5"/><path d="M12 4v10M8 10.5l4 4 4-4"/>', dv('got'), all.filter(function (m) { return m.got && live(m) }).length) : '')
       + favF.map(foldBtn).join('')
       + navOf('mailed') + navBtn('studio', DV_STU, dv('stu'), stu.p ? stu.p.length : '') + navOf('expired')
       + '<span class="dv-nav-k dv-nav-kl">' + esc(dv('folders')) + '</span>'
@@ -1498,8 +1501,10 @@
     var inF = dvs.nav.indexOf('f:') === 0 ? dvFolder(dvs.nav.slice(2)) : null
     $('dv-title').textContent = inF ? (inF.kind === 'fav' ? dv('favs') : inF.name) : dvs.nav === 'got' ? dv('got') : dv((DV_NAV.filter(function (n) { return n[0] === dvs.nav })[0] || DV_NAV[0])[2])
     // no titles over the places: the side already says where you are (Alex, 6 Dec); only a Studio project keeps its name with its back
-    $('dv-title').hidden = !(dvs.nav === 'studio' && dvs.sp)
-    if (dvs.nav === 'got') { H('dv-chips').innerHTML = ''; flinkSet(pro && pro.slug ? 'page' : ''); $('dv-sugg').hidden = true; paintGot(got); return true }
+    var inDrop = dvs.nav.indexOf('f:gd:') === 0 ? dvs.nav.slice(5) : ''
+    $('dv-title').hidden = !(dvs.nav === 'studio' && dvs.sp) && !inDrop
+    // inside one drop in Received: its sender's name with a back to Received
+    if (inDrop) { var dm = all.filter(function (m) { return m.got && m.drop === inDrop })[0]; H('dv-title').innerHTML = '<button type="button" class="dv-up-back" id="dv-gd-up" aria-label="Back">' + sv('<path d="m14.5 6-6 6 6 6"/>') + '</button>' + esc(dm ? dm.from : dv('got')) }
     if (dvs.nav === 'studio') {
       loadStudio()
       H('dv-title').innerHTML = (dvs.sp ? '<button type="button" class="dv-up-back" id="dv-stu-up" aria-label="Back">' + sv('<path d="m14.5 6-6 6 6 6"/>') + '</button>' : '') + esc(stuTitle())
@@ -1537,11 +1542,17 @@
     H('dv-sugg').innerHTML = dvSugg.length ? '<span>' + esc(lang === 'el' ? 'Μήπως εννοείς' : 'Maybe you mean') + '</span>' + dvSugg.map(function (x) { return '<button type="button" data-sugg="' + esc(x) + '">' + esc(x) + '</button>' }).join('') : ''
     $('dv-sugg').hidden = !dvSugg.length
     // folders live only in the side, never among the files (Alex, 6 Dec)
+    // Received: each drop a folder, named by who sent it (Alex, 6 Dec: "not loose, each in its own folder")
     var folds = []
-    flinkSet(inF ? 'folder' : '')
+    if (dvs.nav === 'got') {
+      var seenD = {}
+      all.forEach(function (m) { if (m.got && live(m) && !seenD[m.drop]) { seenD[m.drop] = 1; folds.push({ id: 'gd:' + m.drop, name: m.from, drop: true }) } })
+    }
+    flinkSet(inF ? 'folder' : dvs.nav === 'got' || inDrop ? (pro && pro.slug ? 'page' : '') : '')
+    if (dvs.nav === 'got') { var gn = all.filter(function (m) { return m.got && live(m) }); $('dv-finfo').textContent = folds.length ? folds.length + (folds.length === 1 ? ' sender' : ' senders') + ' · ' + gn.length + (gn.length === 1 ? ' file' : ' files') + ' · ' + sz(sum(gn, 'size')) : 'No files' }
     var fcount = function (f) { return all.filter(function (m) { return inNav(m, 'f:' + f.id) }).length }
-    if (!list.length && !folds.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(inF ? DV_FOLD : DV_IC.many) + '<span>' + esc(inF ? dv('emptyF') : all.length ? dv('none') : w('noneYet')) + '</span></p>'; return true }
-    var icon2 = function (m, k) { return '<span class="dv-ic" style="--kc:' + KC[k] + '">' + sv(m.files && m.files.length > 1 ? DV_IC.many : DV_IC[k]) + thumbOf(m) + '</span>' }
+    if (!list.length && !folds.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(inF ? DV_FOLD : DV_IC.many) + '<span>' + esc(inF ? dv('emptyF') : dvs.nav === 'got' ? pw('noneGot') : all.length ? dv('none') : w('noneYet')) + '</span></p>'; return true }
+    var icon2 = function (m, k) { return '<span class="dv-ic" style="--kc:' + KC[k] + '"' + (m.got ? ' data-gpic="' + esc(m.token) + '"' : '') + '>' + sv(m.files && m.files.length > 1 ? DV_IC.many : DV_IC[k]) + thumbOf(m) + '</span>' }
     var star = function (n) { var on = isFav(mine[n]); return live(mine[n]) ? '<button type="button" class="dv-star' + (on ? ' on' : '') + '" data-star="' + n + '" aria-label="' + esc(on ? dv('unfav') : dv('fav')) + '" title="' + esc(on ? dv('unfav') : dv('fav')) + '">' + sv(DV_STAR) + '</button>' : '' }
     var more = function (n) { return '<button type="button" class="dv-more" data-more="' + n + '" aria-label="More">' + sv('<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>') + '</button>' }
     if (dvs.view === 'list') {
@@ -1553,7 +1564,7 @@
         + list.map(function (m) {
           var n = mine.indexOf(m), k = dvKindOf(m), on2 = live(m), left = new Date(m.expires).getTime() - Date.now()
           // Access (Alex, 6 Dec): the people it was sent to, the chat it went to, anyone with the link once someone has opened it, else only you
-          var to = m.sentTo && m.sentTo.length ? '<span class="dv-to"><b>' + esc(m.sentTo[0]) + '</b>' + (m.sentTo.length > 1 ? '<em>+' + (m.sentTo.length - 1) + '</em>' : '') + '</span>'
+          var to = m.got ? '<span class="dv-to"><b>' + esc(m.from) + '</b></span>' : m.sentTo && m.sentTo.length ? '<span class="dv-to"><b>' + esc(m.sentTo[0]) + '</b>' + (m.sentTo.length > 1 ? '<em>+' + (m.sentTo.length - 1) + '</em>' : '') + '</span>'
             : m.source !== 'link' ? '<span class="dv-to dim">' + esc(where(m)) + '</span>'
             : '<span class="dv-to dim">' + esc(Number(m.downloads || 0) > 0 ? dv('anyLink') : dv('onlyYou')) + '</span>'
           var ex = m.deleted ? w('deleted') : on2 ? leftText(left) : w('expired')
@@ -1575,9 +1586,12 @@
         // the picture alone, the star and the menu on it (Alex, 6 Dec); the name and the rest are the tile's tooltip
         var tip = m.name + ' · ' + sz(m.size) + ' · ' + (m.deleted ? w('deleted') : on2 ? leftText(left) : w('expired'))
         return '<div class="dv-tile dv-tile2' + (on2 ? '' : ' off') + '" data-dn="' + n + '" role="button" tabindex="0" title="' + esc(tip) + '" aria-label="' + esc(m.name) + '" draggable="' + (on2 ? 'true' : 'false') + '">'
-          + '<span class="dv-pic" style="--kc:' + KC[k] + '">' + sv(DV_IC[k]) + pic + '<span class="dv-tacts">' + star(n) + more(n) + '</span></span></div>'
+          + '<span class="dv-pic" style="--kc:' + KC[k] + '"' + (m.got ? ' data-gpic="' + esc(m.token) + '"' : '') + '>' + sv(DV_IC[k]) + pic + '<span class="dv-tacts">' + star(n) + more(n) + '</span></span></div>'
       }).join('') + '</div>'
     }
+    // received photos and videos get their picture from the file itself
+    var gl = list.filter(function (m) { return m.got && live(m) })
+    if (gl.length) { Array.prototype.forEach.call($('dv-body').querySelectorAll('[data-gpic]'), function (el) { var f = gl.filter(function (x) { return x.token === el.dataset.gpic })[0]; if (f) gotPicIn(el, f) }); gotPictures(gl) }
     return true
   }
   // small menus: a filter's choices, or a file's actions
@@ -1673,7 +1687,7 @@
   // onto Bin / Expired its link stops (asked first). A small card of the file follows the pointer; the place under it
   // lights; on the drop it pops and a note says what happened. Files from the computer upload.
   var dragCard = null, EMPTY_IMG = new Image(); EMPTY_IMG.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
-  var dragTok = null, dropOn = null, DROP = '[data-fold], [data-nav="all"], [data-nav="expired"]'
+  var dragTok = null, dropOn = null, DROP = '[data-fold]:not([data-fold^="gd:"]), [data-nav="all"], [data-nav="expired"]'
   function dropLight(b) { if (dropOn === b) return; if (dropOn) dropOn.classList.remove('dv-drop'); dropOn = b; if (b) b.classList.add('dv-drop') }
   function dropNote(t) {
     var n = document.createElement('div'); n.className = 'dv-note'; n.textContent = t
@@ -1752,7 +1766,7 @@
     var box = null, x0 = 0, y0 = 0, base = null, moved = false
     var main = document.querySelector('.dv-main')
     main.addEventListener('mousedown', function (e) {
-      if (e.button !== 0 || dvs.nav === 'studio' || dvs.nav === 'got') return
+      if (e.button !== 0 || dvs.nav === 'studio') return
       if (e.target.closest('[data-dn], button, a, input, select, textarea, label, .dv-top, .dv-foot, .dv-sugg, .dv-trow, .dv-chips, .dv-thead, [data-fold]')) return
       x0 = e.clientX; y0 = e.clientY; moved = false; selHere()
       base = e.shiftKey || e.metaKey || e.ctrlKey ? Object.assign({}, dvSel) : {}
@@ -1792,7 +1806,10 @@
       g.querySelector('b').textContent = many ? many + ' files' : m.name || 'file'
       // the browser's own picture is see-through and looks like a copy from another site (Alex, 6 Dec): it gets an empty
       // picture, and our card (solid, a red rim and glow, a slight tilt) follows the pointer instead
-      e.dataTransfer.setDragImage(EMPTY_IMG, 0, 0)
+      // Safari takes a drag picture only from an element that is in the page (an Image held in memory is ignored and it
+      // shows its own see-through copy of the tile, Alex, 6 Dec): a 1 px clear dot, in the page for this moment
+      var dot = document.createElement('div'); dot.className = 'dv-dragdot'; document.body.appendChild(dot)
+      e.dataTransfer.setDragImage(dot, 0, 0); setTimeout(function () { dot.remove() }, 50)
       g.classList.add('dv-float'); g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'
       document.body.appendChild(g); dragCard = g
       requestAnimationFrame(function () { g.classList.add('up') })
@@ -1824,6 +1841,7 @@
       var list = m0.token && dvSel[m0.token] ? selItems() : [m0]
       b.classList.remove('dv-dropped'); void b.offsetWidth; b.classList.add('dv-dropped'); setTimeout(function () { b.classList.remove('dv-dropped') }, 600)
       var fv = dvFav(), fid = b.dataset.fold || '', n = 0, one = list.length === 1
+      if (fid.indexOf('gd:') === 0) return
       if (b.dataset.nav === 'expired') {
         var go = list.filter(live); if (!go.length) return
         if (!await rtAsk(go.length === 1 ? w('stopAsk')(go[0].name) : 'Delete ' + go.length + ' files now? The files and their links are gone for good.')) return
@@ -1850,7 +1868,7 @@
   $('dv-q').addEventListener('input', paintMine)
   $('dv-sugg').addEventListener('click', function (e) { var b = e.target.closest('[data-sugg]'); if (!b) return; $('dv-q').value = b.dataset.sugg; paintMine() })
   $('dv-nav').addEventListener('click', function (e) { var b = e.target.closest('[data-nav]'); if (!b) return; dvs.nav = b.dataset.nav; dvs.sp = dvs.sf = ''; if (dvs.nav === 'studio') loadStudio(true); paintMine() })
-  $('dv-title').addEventListener('click', function (e) { if (e.target.closest('#dv-stu-up')) stuUp() })
+  $('dv-title').addEventListener('click', function (e) { if (e.target.closest('#dv-stu-up')) stuUp(); if (e.target.closest('#dv-gd-up')) { dvs.nav = 'got'; paintMine() } })
   $('dv-views').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (!b) return; dvs.view = b.dataset.v; dvKeep(); paintMine() })
   $('dv-chips').addEventListener('click', function (e) { var b = e.target.closest('[data-chip]'); if (b) chipMenu(b) })
   $('dv-body').addEventListener('click', function (e) {
@@ -2372,10 +2390,15 @@
   $('em-got').addEventListener('change', function () { setMail('received', this.checked) })
   function loadMine() {
     loadMails(); loadFolders()
-    Promise.all([sb.rpc('roar_my_transfers'), sb.rpc('roar_my_bundles')]).then(function (rs) {
+    Promise.all([sb.rpc('roar_my_transfers'), sb.rpc('roar_my_bundles'), sb.rpc('roar_transfer_inbox_files')]).then(function (rs) {
       var r = rs[0]
       if (r.error) { $('mine-err').textContent = r.error.message; $('mine-err').hidden = false; return }
-      $('mine-err').hidden = true; mine = byUpload(r.data || [], rs[1].error ? [] : rs[1].data || []); paintMine(); if (lmN >= 0) lmPaint()
+      // what people sent to my page (Alex, 6 Dec): my own files in MyDrive, each drop a folder in Received named by who sent it
+      var gotRows = (rs[2] && !rs[2].error ? rs[2].data || [] : []).map(function (f) {
+        return { got: true, drop: f.drop_id, from: f.sender_name || f.sender_email || 'Someone', fromEmail: f.sender_email || '', path: f.path, token: f.token, name: f.name, size: f.size, type: f.type,
+          created_at: f.received_at, expires: f.expires_at, source: 'link', downloads: f.downloads, opens: 0, stopped: false, deleted: false }
+      })
+      $('mine-err').hidden = true; mine = byUpload(r.data || [], rs[1].error ? [] : rs[1].data || []).concat(gotRows); paintMine(); if (lmN >= 0) lmPaint()
     })
     loadPro()
   }
@@ -2423,9 +2446,9 @@
     $('mine-q').placeholder = w('find')
     if (!mine) { $('mine-facts').textContent = '\u00a0'; H('mine-list').innerHTML = loading; return }   // the totals' line keeps its place while the list comes, so nothing drops when it fills (Alex, 2 Dec)
     // the totals in one quiet line (Alex, 10 Nov: "too many lines"; four big tiles until then)
-    var act = mine.filter(live)
-    $('mine-facts').textContent = mine.length ? [w('nTransfers')(mine.length), sz(sum(mine, 'size')), fmtN(act.length) + ' ' + w('tActive'), w('dls')(sum(mine, 'downloads'))].join(' · ') : ''
-    var shown = filt(mine.filter(function (m) { return !m.stopped }), mineF, $('mine-q').value)
+    var own = mine.filter(function (m) { return !m.got }), act = own.filter(live)
+    $('mine-facts').textContent = own.length ? [w('nTransfers')(own.length), sz(sum(own, 'size')), fmtN(act.length) + ' ' + w('tActive'), w('dls')(sum(own, 'downloads'))].join(' · ') : ''
+    var shown = filt(mine.filter(function (m) { return !m.stopped && !m.got }), mineF, $('mine-q').value)
     if (paintDrive(shown)) return
     H('mine-list').innerHTML = shown.length ? shown.map(function (m) { return row(m, mine.indexOf(m), false) }).join('') : note(mine.length ? w('noneFound') : w('noneYet'))
     paintPick(shown)

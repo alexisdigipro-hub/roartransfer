@@ -1896,3 +1896,6 @@ body.dv-dragging #dv-nav :is([data-nav="received"], [data-nav="got"], [data-nav=
 @media (max-width: 900px) { .dv-top > .dv-selbar { height: 40px; padding-left: 12px; } .dv-selbar button { width: 32px; height: 32px; } }
 .dv-menu-none { margin: 0; padding: 10px 14px; font-size: 13px; color: var(--mute, rgba(255,255,255,.6)); }
 .dv-search input[type="search"]::-webkit-search-cancel-button { filter: none !important; background: #fff !important; opacity: 1 !important; }
+[data-fmore^="gd:"] { display: none !important; }
+.dv-dragdot { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: .01; pointer-events: none; z-index: -1; }
+.dv-search input[type="search"]:placeholder-shown::-webkit-search-cancel-button { display: none !important; }
