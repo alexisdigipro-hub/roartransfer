@@ -1179,16 +1179,39 @@
       var pl = e.target.closest('[data-dpay]'); if (pl) { savePay(pl.checked); return }
       if (!s) return
       var m = get()[+s.dataset.stop]
-      if (!await rtAsk(w('stopAsk')(m.name))) return
+      if (!await rtAsk(delAsk([m]))) return
       s.disabled = true
       try { await stopOne(m) } catch (x) { s.disabled = false; window.alert(x.message); return }
       reload()
     })
   }
   // one link ended and its file gone: R2 through roartransfer-r2, older Storage files through roar_transfer_stop
+  // Delete (Alex, 6 Dec: "whatever I delete goes to the Bin first"): a live file goes to the Bin (its link stops, the file
+  // is kept 30 days, Restore brings it back); a file already in the Bin, or ended, is deleted for good
+  var binSet = {}
+  function binPathsOf(m) { return (m.files && m.files.length ? m.files : [m]).map(function (f) { return f.path }).filter(function (p) { return p && p.indexOf('bundle:') !== 0 }) }
+  function isBinned(m) { return binPathsOf(m).some(function (p) { return binSet[p] }) }
   async function stopOne(m) {
+    var paths = binPathsOf(m); if (!paths.length) return
+    var r = live(m) ? await sb.rpc('roar_transfer_bin', { paths: paths }) : await sb.rpc('roar_transfer_empty_bin', { paths: paths })
+    if (r.error) throw new Error(r.error.message)
+  }
+  async function restoreMany(list) {
+    var paths = []; list.forEach(function (m) { paths = paths.concat(binPathsOf(m)) })
+    if (!paths.length) return 0
+    var r = await sb.rpc('roar_transfer_restore', { paths: paths })
+    if (r.error) { window.alert(r.error.message); return 0 }
+    return r.data || 0
+  }
+  function delAsk(list) {
+    var n = list.length, one = n === 1 ? '"' + (list[0].name || 'this file') + '"' : n + ' files'
+    var el = lang === 'el'
+    if (list.every(function (m) { return !live(m) })) return el ? 'Να σβηστ' + (n === 1 ? 'εί οριστικά το ' : 'ούν οριστικά τα ') + one + ';' : 'Delete ' + one + ' for good? ' + (n === 1 ? 'It' : 'They') + ' cannot be brought back.'
+    return el ? 'Στον κάδο ' + (n === 1 ? 'το ' : 'τα ') + one + ';' + ' Ο σύνδεσμος σταματά. Τα επαναφέρεις από το Bin για 30 μέρες.' : 'Move ' + one + ' to the Bin? ' + (n === 1 ? 'Its link stops.' : 'Their links stop.') + ' You can restore ' + (n === 1 ? 'it' : 'them') + ' from the Bin for 30 days.'
+  }
+  async function stopOneOld(m) {
     // an upload of many files (one row in My transfers): every file of it
-    if (m.files) { for (var i = 0; i < m.files.length; i++) await stopOne(m.files[i]); return }
+    if (m.files) { for (var i = 0; i < m.files.length; i++) await stopOneOld(m.files[i]); return }
     if (/^(free|week|pro)\//.test(m.path)) { await bridge({ action: 'delete', key: m.path }); return }
     var r = await sb.rpc('roar_transfer_stop', { p: m.path })
     if (r.error) throw new Error(r.error.message)
@@ -1274,7 +1297,8 @@
     var n = {}; m.files.forEach(function (f) { var k = kindOfName(f); n[k] = (n[k] || 0) + 1 })
     return Object.keys(n).sort(function (a, b) { return n[b] - n[a] })[0] || 'other'
   }
-  function dvAll() { return (mine || []).filter(function (m) { return !m.stopped }) }
+  // a stopped link is gone for good, unless it sits in the Bin (deleted in the last 30 days, kept until the Bin is emptied)
+  function dvAll() { return (mine || []).filter(function (m) { return !m.stopped || m.binned }) }
   function inNav(m, k) {
     // a received file: in its drop's folder in Received (f:gd:<drop>), in my folders and Favorites, in the bin once ended
     if (k.indexOf('f:gd:') === 0) return !!m.got && live(m) && m.drop === k.slice(5)
@@ -1477,7 +1501,7 @@
     // Received (Alex, 27 Nov: "a folder with what they send me"): what came in through the Pro page roartransfer.com/u/<name>
     var got = pro && pro.received ? pro.received : null
     if (dvs.nav === 'got' && !got) dvs.nav = 'all'
-    if (dvs.nav.indexOf('f:gd:') === 0 ? !all.some(function (m) { return m.got && live(m) && m.drop === dvs.nav.slice(5) }) : dvs.nav.indexOf('f:') === 0 ? !dvFolder(dvs.nav.slice(2)) : dvs.nav !== 'got' && dvs.nav !== 'studio' && !DV_NAV.some(function (n) { return n[0] === dvs.nav })) dvs.nav = 'all'
+    if (dvs.nav.indexOf('f:gd:') === 0 ? !all.some(function (m) { return m.got && live(m) && m.drop === dvs.nav.slice(5) }) : dvs.nav.indexOf('f:') === 0 ? !dvFolder(dvs.nav.slice(2)) : dvs.nav !== 'got' && !DV_NAV.some(function (n) { return n[0] === dvs.nav })) dvs.nav = 'all'
     var navBtn = function (key, ic, label, c) { return '<button type="button" data-nav="' + key + '"' + (dvs.nav === key ? ' class="on"' : '') + '>' + sv(ic) + '<span>' + esc(label) + '</span><em>' + c + '</em></button>' }
     // the order (Alex, 6 Dec): My files, Received, Favorites, Shared, Studio Delivery, Expired, then FOLDERS with a fine line beside it and one's own folders
     var navOf = function (key) { var n = DV_NAV.filter(function (x) { return x[0] === key })[0]; return navBtn(n[0], n[1], dv(n[2]), all.filter(function (m) { return inNav(m, n[0]) }).length) }
@@ -1489,7 +1513,7 @@
     H('dv-nav').innerHTML = navOf('all')
       + (got ? navBtn('got', '<path d="M4 13.5V17a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-3.5"/><path d="M12 4v10M8 10.5l4 4 4-4"/>', dv('got'), all.filter(function (m) { return m.got && live(m) }).length) : '')
       + favF.map(foldBtn).join('')
-      + navOf('mailed') + navBtn('studio', DV_STU, dv('stu'), stu.p ? stu.p.length : '') + navOf('expired')
+      + navOf('mailed') + navOf('expired')
       + '<span class="dv-nav-k dv-nav-kl">' + esc(dv('folders')) + '</span>'
       + dvF.list.filter(function (f) { return f.kind !== 'fav' }).map(foldBtn).join('')
     // what is kept
@@ -1634,8 +1658,10 @@
       + row('move', DV_FOLD, dv('move'))
       + row('open', '<path d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>', dv('open'))
       + (m.source === 'link' ? row('ren', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', dv('ren')) : '') : '')
+      + (m.binned ? row('restore', '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/>', 'Restore') : '')
       + row('det', '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/>', dv('det'))
       + (on2 && m.source === 'link' ? '<hr>' + row('del', '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', dv('del'), true) : '')
+      + (m.binned ? '<hr>' + row('del', '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', 'Delete for good', true) : '')
     dvPop(b, '<div class="dv-menu">' + h + '</div>', 'more-' + n, at)
   }
   $('dv-exit').addEventListener('click', function () { dvPopClose(); go('send') })
@@ -1715,6 +1741,7 @@
     $('dv-body').classList.toggle('has-sel', n > 0)
     $('dv-selbar').classList.toggle('show', n > 0); if (n) $('dv-selc').textContent = n + ' selected'
     $('dv-selbar').querySelector('[data-sa="del"]').hidden = dvs.nav === 'studio'
+    var rsb = $('dv-selbar').querySelector('[data-sa="restore"]'); if (rsb) rsb.hidden = !(n && selItems().some(function (m) { return m.binned }))
     if ($('dv-foot') && !$('dv-foot').hidden) { var fi = $('dv-finfo'); if (n) { fi.dataset.sel = '1'; fi.textContent = n + ' selected' } else if (fi.dataset.sel) { delete fi.dataset.sel; if (drive) paintMine() } }
   }
   function selClear() { if (!selKeys().length) return; dvSel = {}; selMark() }
@@ -1733,11 +1760,11 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.querySelector('.rt-ask')) selClear() })
   // what the top row does with the picks (Alex, 6 Dec): Move (to a folder or out of it), Download, Delete
   async function selDelete() {
-    var go = selItems().filter(live); if (!go.length) return
-    if (!await rtAsk(go.length === 1 ? w('stopAsk')(go[0].name) : 'Delete ' + go.length + ' files now? The files and their links are gone for good.')) return
+    var go = selItems(); if (!go.length) return
+    var toBin = go.some(live); if (!await rtAsk(delAsk(go))) return
     var n = 0
     for (var i = 0; i < go.length; i++) { try { await stopOne(go[i]); n++ } catch (x) { window.alert(x.message); break } if (pv.m === go[i]) pvClose() }
-    selClear(); loadMine(); if (n) dropNote(n === 1 ? 'Deleted' : n + ' files deleted')
+    selClear(); loadMine(); if (n) dropNote(toBin ? (n === 1 ? 'Moved to Bin' : n + ' files moved to Bin') : (n === 1 ? 'Deleted for good' : n + ' files deleted for good'))
   }
   async function selDownload() {
     var list = selItems().filter(live); if (!list.length) return
@@ -1805,6 +1832,7 @@
   $('dv-selbar').addEventListener('click', function (e) {
     var b = e.target.closest('[data-sa]'); if (!b) return
     if (dvs.nav === 'studio') { if (b.dataset.sa === 'dl') stuSelDownload(); if (b.dataset.sa === 'move') stuMoveMenu(b); return }
+    if (b.dataset.sa === 'restore') { var rl = selItems().filter(function (m) { return m.binned }); restoreMany(rl).then(function (n) { if (n) { selClear(); dropNote(rl.length === 1 ? 'Restored' : rl.length + ' files restored'); loadMine() } }); return }
     if (b.dataset.sa === 'del') selDelete()
     if (b.dataset.sa === 'dl') selDownload()
     if (b.dataset.sa === 'move') selMoveMenu(b)
@@ -1949,7 +1977,7 @@
       if (fid.indexOf('gd:') === 0) return
       if (b.dataset.nav === 'expired') {
         var go = list.filter(live); if (!go.length) return
-        if (!await rtAsk(go.length === 1 ? w('stopAsk')(go[0].name) : 'Delete ' + go.length + ' files now? The files and their links are gone for good.')) return
+        if (!await rtAsk(delAsk(go))) return
         for (var i = 0; i < go.length; i++) { try { await stopOne(go[i]); n++ } catch (x) { window.alert(x.message); break } if (pv.m === go[i]) pvClose() }
         selClear(); loadMine(); if (n) dropNote(one ? 'Moved to Bin' : n + ' files moved to Bin')
         return
@@ -2090,8 +2118,9 @@
     if (a.dataset.act === 'copy') { try { await navigator.clipboard.writeText(PAGE + m.token) } catch (x) {} }
     if (a.dataset.act === 'det') lmOpen(+a.dataset.n)
     if (a.dataset.act === 'again') { lmOpen(+a.dataset.n); setTimeout(function () { var f = $('lm-mail-to'); if (f) { f.focus(); f.scrollIntoView({ block: 'center', behavior: 'smooth' }) } }, 60) }
+    if (a.dataset.act === 'restore') { if (await restoreMany([m])) { dropNote('Restored'); loadMine() } return }
     if (a.dataset.act === 'del') {
-      if (!await rtAsk(w('stopAsk')(m.name))) return
+      if (!await rtAsk(delAsk([m]))) return
       try { await stopOne(m) } catch (x) { window.alert(x.message); return }
       if (pv.m === m) pvClose()
       loadMine()
@@ -2164,9 +2193,9 @@
       if (a === 'open') { dvs.nav = 'f:' + id; paintMine(); return }
       selHere(); dvSel = {}; dvSel[id] = 1
       if (a === 'gdl') { await selDownload(); selClear(); return }
-      if (a === 'gdel') { var go = selItems(); var who = go[0] ? go[0].from : ''; if (!go.length || !await rtAsk('Delete the folder from ' + who + ' with its ' + (go.length === 1 ? 'file' : go.length + ' files') + '? They are gone for good.')) { selClear(); return }
+      if (a === 'gdel') { var go = selItems(); var who = go[0] ? go[0].from : ''; if (!go.length || !await rtAsk('Move the folder from ' + who + ' with its ' + (go.length === 1 ? 'file' : go.length + ' files') + ' to the Bin? You can restore it from the Bin for 30 days.')) { selClear(); return }
         var n = 0; for (var i = 0; i < go.length; i++) { try { await stopOne(go[i]); n++ } catch (x) { window.alert(x.message); break } }
-        selClear(); loadMine(); if (n) dropNote('Folder deleted') }
+        selClear(); loadMine(); if (n) dropNote('Moved to Bin') }
       return
     }
     var f = dvFolder(id); if (!f) return
@@ -2581,7 +2610,7 @@
   $('em-got').addEventListener('change', function () { setMail('received', this.checked) })
   function loadMine() {
     loadMails(); loadFolders()
-    Promise.all([sb.rpc('roar_my_transfers'), sb.rpc('roar_my_bundles'), sb.rpc('roar_transfer_inbox_files')]).then(function (rs) {
+    Promise.all([sb.rpc('roar_my_transfers'), sb.rpc('roar_my_bundles'), sb.rpc('roar_transfer_inbox_files'), sb.rpc('roar_transfer_binned')]).then(function (rs) {
       var r = rs[0]
       if (r.error) { $('mine-err').textContent = r.error.message; $('mine-err').hidden = false; return }
       // what people sent to my page (Alex, 6 Dec): my own files in MyDrive, each drop a folder in Received named by who sent it
@@ -2589,7 +2618,15 @@
         return { got: true, drop: f.drop_id, from: f.sender_name || f.sender_email || 'Someone', fromEmail: f.sender_email || '', path: f.path, token: f.token, name: f.name, size: f.size, type: f.type,
           created_at: f.received_at, expires: f.expires_at, source: 'link', downloads: f.downloads, opens: 0, stopped: false, deleted: false }
       })
-      $('mine-err').hidden = true; mine = byUpload(r.data || [], rs[1].error ? [] : rs[1].data || []).concat(gotRows); paintMine(); if (lmN >= 0) lmPaint()
+      // the Bin (Alex, 6 Dec): what was deleted in the last 30 days, kept until the Bin is emptied; a file sent to my page
+      // comes back into the Bin with who sent it
+      var binR = rs[3] && !rs[3].error ? rs[3].data || [] : []
+      binSet = {}; binR.forEach(function (x) { binSet[x.path] = x.binned_at })
+      binR.forEach(function (f) { if (f.drop_id) gotRows.push({ got: true, drop: f.drop_id, from: f.sender_name || f.sender_email || 'Someone', fromEmail: f.sender_email || '', path: f.path, token: f.token, name: f.name, size: f.size, type: f.type,
+        created_at: f.received_at || f.binned_at, expires: f.binned_at, source: 'link', downloads: 0, opens: 0, stopped: true, deleted: false }) })
+      $('mine-err').hidden = true; mine = byUpload(r.data || [], rs[1].error ? [] : rs[1].data || []).concat(gotRows)
+      mine.forEach(function (m) { m.binned = isBinned(m) })
+      paintMine(); if (lmN >= 0) lmPaint()
     })
     loadPro()
   }
@@ -2677,7 +2714,7 @@
   }, true)
   $('mine-seldel').addEventListener('click', async function () {
     var list = Object.keys(picks || {}).map(function (i) { return mine[+i] }).filter(Boolean)
-    if (!list.length || !await rtAsk(w('selAsk')(list.length))) return
+    if (!list.length || !await rtAsk(delAsk(list))) return
     var b = $('mine-seldel'), bad = []
     b.disabled = true; $('mine-selx').disabled = true; $('mine-selall').disabled = true
     for (var k = 0; k < list.length; k++) {
@@ -3013,7 +3050,7 @@
     if (e.target.closest('[data-dpwoff]')) { saveDet(true); return }
     var pl = e.target.closest('[data-dpay]'); if (pl) { savePay(pl.checked); return }
     var d = e.target.closest('[data-lmdel]'); if (!d) return
-    if (!await rtAsk(w('stopAsk')(m.name))) return
+    if (!await rtAsk(delAsk([m]))) return
     d.disabled = true
     try { await stopOne(m) } catch (x) { d.disabled = false; window.alert(x.message); return }
     if (lmInline) pvClose(); else lmClose()
