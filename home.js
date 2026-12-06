@@ -1343,6 +1343,7 @@
     $('dv-q').placeholder = dv('search')
     var inF = dvs.nav.indexOf('f:') === 0 ? dvFolder(dvs.nav.slice(2)) : null
     $('dv-title').textContent = inF ? (inF.kind === 'fav' ? dv('favs') : inF.name) : dvs.nav === 'got' ? dv('got') : dv((DV_NAV.filter(function (n) { return n[0] === dvs.nav })[0] || DV_NAV[0])[2])
+    $('dv-title').hidden = dvs.nav === 'all' // no title over My files: the side already says it (Alex, 6 Dec)
     if (dvs.nav === 'got') { H('dv-chips').innerHTML = ''; paintGot(got); return true }
     if (dvs.nav === 'studio') {
       loadStudio()

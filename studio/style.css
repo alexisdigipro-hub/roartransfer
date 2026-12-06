@@ -2537,3 +2537,8 @@ footer.sfoot.rt-foot { line-height: normal }
 .mstats .mgrid span { font-size: 10.5px }
 .mstats .ms-b { gap: 8px }
 .mstats .ms-b > small { font-size: 11px }
+/* Studio's start: Projects and "N projects · size" on one line, as tall as the buttons beside them (Alex, 6 Dec) */
+.head.phead { align-items: center; }
+.head.phead > div:first-child { display: flex; align-items: baseline; gap: 14px; min-width: 0; flex-wrap: wrap; }
+.head.phead h1 { font-size: 28px; line-height: 40px; margin: 0; }
+.head.phead .sub { margin: 0; white-space: nowrap; }
