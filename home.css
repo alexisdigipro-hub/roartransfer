@@ -1837,3 +1837,26 @@ body.dv-dragging #dv-nav :is([data-nav="received"], [data-nav="got"], [data-nav=
 @keyframes dv-dropped { 40% { transform: scale(1.07) } }
 .dv-note { position: fixed; left: 50%; bottom: 34px; z-index: 10001; translate: -50% 0; padding: 11px 20px; border-radius: 999px; background: rgba(28,30,35,.94); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 16px 44px rgba(0,0,0,.45); color: #fff; font: 600 13px var(--sans); animation: rta-pop .3s cubic-bezier(.3,1.4,.5,1) both; transition: opacity .3s, translate .3s; }
 .dv-note.out { opacity: 0; translate: -50% 8px; }
+/* The foot of the files (Alex, 6 Dec): how many and how big at the left, a minimal size slider at the right that makes
+   the tiles and the rows bigger or smaller (--dvz) */
+.dv-main { position: relative; }
+.dv-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 4px 0; position: sticky; bottom: 0; }
+.dv-foot[hidden] { display: none; }
+.dv-finfo { font-size: 12px; color: var(--mute, rgba(255,255,255,.55)); letter-spacing: .01em; }
+.dv-zoom { -webkit-appearance: none; appearance: none; width: 150px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--red-hi, #ff3b2f) var(--p, 37.5%), rgba(255,255,255,.16) var(--p, 37.5%)); outline: none; cursor: pointer; margin: 0; }
+.dv-zoom::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #f4f4f6; border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4); transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+.dv-zoom::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #f4f4f6; border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.dv-zoom:active::-webkit-slider-thumb { transform: scale(1.15); }
+@media (min-width: 561px) {
+  .dv-grid { grid-template-columns: repeat(auto-fill, minmax(calc(210px * var(--dvz, 1)), 1fr)) !important; }
+  .dv-tr:not(.dv-thead) { min-height: calc(54px * var(--dvz, 1)); }
+  .dv-tr .dv-ic { width: calc(34px * var(--dvz, 1)) !important; height: calc(34px * var(--dvz, 1)) !important; }
+  .dv-tr .dv-nm b { font-size: calc(14px * (.8 + .2 * var(--dvz, 1))); }
+}
+@media (min-width: 901px) {
+  .dv-grid { grid-template-columns: repeat(auto-fill, minmax(calc(240px * var(--dvz, 1)), 1fr)) !important; }
+  .dv-tr:not(.dv-thead) { min-height: calc(62px * var(--dvz, 1)); }
+  .dv-tr .dv-ic { width: calc(38px * var(--dvz, 1)) !important; height: calc(38px * var(--dvz, 1)) !important; }
+  .dv-tr .dv-nm b { font-size: calc(15px * (.8 + .2 * var(--dvz, 1))); }
+}
+@media (max-width: 560px) { .dv-zoom { display: none; } }
