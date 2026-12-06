@@ -1348,7 +1348,7 @@
   // the foot of the files (Alex, 6 Dec): at the left how many files are shown and how big, at the right a slider that
   // makes the tiles and the rows bigger or smaller (--dvz on #dv, 0.7 to 1.5, kept in rt-drive-z)
   function footSet(n, bytes) {
-    $('dv-foot').hidden = false
+    $('dv-foot').hidden = false; delete $('dv-finfo').dataset.sel
     $('dv-finfo').textContent = n ? n + (n === 1 ? ' file' : ' files') + ' · ' + sz(bytes) : 'No files'
   }
   ;(function () {
@@ -1614,15 +1614,75 @@
     var n = document.createElement('div'); n.className = 'dv-note'; n.textContent = t
     document.body.appendChild(n); setTimeout(function () { n.classList.add('out') }, 1700); setTimeout(function () { n.remove() }, 2000)
   }
+  // ---- picking many files (Alex, 6 Dec: "with the mouse, select by dragging a box, take as many as I want and throw
+  // them into a folder"): a box drawn from empty space picks every file it touches (Shift or Cmd keeps what was
+  // picked); Cmd / Ctrl / Shift + click adds or takes one; Escape or a click on empty space lets go. Dragging any picked
+  // file carries all of them. dvSel holds tokens, so a repaint keeps the picks (a MutationObserver marks them again).
+  var dvSel = {}, selNav = null
+  function selKeys() { return Object.keys(dvSel) }
+  function selMark() {
+    if (selNav !== dvs.nav) { dvSel = {}; selNav = dvs.nav }
+    Array.prototype.forEach.call($('dv-body').querySelectorAll('[data-dn]'), function (el) { var m = mine[+el.dataset.dn]; el.classList.toggle('dv-sel', !!(m && m.token && dvSel[m.token])) })
+    var n = selKeys().length
+    $('dv-body').classList.toggle('has-sel', n > 0)
+    if ($('dv-foot') && !$('dv-foot').hidden) { var fi = $('dv-finfo'); if (n) { fi.dataset.sel = '1'; fi.textContent = n + ' selected' } else if (fi.dataset.sel) { delete fi.dataset.sel; paintMine() } }
+  }
+  function selClear() { if (!selKeys().length) return; dvSel = {}; selMark() }
+  function selItems() { return mine ? mine.filter(function (m) { return m.token && dvSel[m.token] }) : [] }
+  new MutationObserver(function () { if (selKeys().length || $('dv-body').classList.contains('has-sel')) selMark() }).observe($('dv-body'), { childList: true })
+  // a click with Cmd / Ctrl / Shift picks or lets go of one file instead of opening it
+  $('dv-body').addEventListener('click', function (e) {
+    if (!(e.metaKey || e.ctrlKey || e.shiftKey)) return
+    var t = e.target.closest('[data-dn]'); if (!t || e.target.closest('button:not([data-dn]), a')) return
+    var m = mine[+t.dataset.dn]; if (!m || !m.token) return
+    e.preventDefault(); e.stopImmediatePropagation()
+    if (dvSel[m.token]) delete dvSel[m.token]; else dvSel[m.token] = 1
+    selMark()
+  }, true)
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.querySelector('.rt-ask')) selClear() })
+  // the box
+  ;(function () {
+    var box = null, x0 = 0, y0 = 0, base = null, moved = false
+    var main = document.querySelector('.dv-main')
+    main.addEventListener('mousedown', function (e) {
+      if (e.button !== 0 || dvs.nav === 'studio' || dvs.nav === 'got') return
+      if (e.target.closest('[data-dn], button, a, input, select, textarea, label, .dv-top, .dv-foot, .dv-sugg, .dv-trow, .dv-chips, .dv-thead, [data-fold]')) return
+      x0 = e.clientX; y0 = e.clientY; moved = false
+      base = e.shiftKey || e.metaKey || e.ctrlKey ? Object.assign({}, dvSel) : {}
+      e.preventDefault()
+      var move = function (ev) {
+        var dx = ev.clientX - x0, dy = ev.clientY - y0
+        if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return
+        if (!moved) { moved = true; box = document.createElement('div'); box.className = 'dv-lasso'; document.body.appendChild(box) }
+        var l = Math.min(x0, ev.clientX), t = Math.min(y0, ev.clientY), r = Math.max(x0, ev.clientX), btm = Math.max(y0, ev.clientY)
+        box.style.left = l + 'px'; box.style.top = t + 'px'; box.style.width = (r - l) + 'px'; box.style.height = (btm - t) + 'px'
+        var next = Object.assign({}, base)
+        Array.prototype.forEach.call($('dv-body').querySelectorAll('[data-dn]'), function (el) {
+          var q = el.getBoundingClientRect(), m = mine[+el.dataset.dn]
+          if (m && m.token && q.left < r && q.right > l && q.top < btm && q.bottom > t) next[m.token] = 1
+        })
+        dvSel = next; selMark()
+      }
+      var up = function () {
+        document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up)
+        if (box) { box.classList.add('out'); var bx = box; setTimeout(function () { bx.remove() }, 180); box = null }
+        if (!moved && !(e.shiftKey || e.metaKey || e.ctrlKey)) selClear()
+      }
+      document.addEventListener('mousemove', move); document.addEventListener('mouseup', up)
+    })
+  })()
   $('dv-body').addEventListener('dragstart', function (e) {
     var t = e.target.closest('[data-dn]'); if (!t) return
     var m = mine[+t.dataset.dn]; if (!m) return
+    // a file that is not picked: it alone (the picks let go); a picked one: all the picks
+    if (!(m.token && dvSel[m.token])) { selClear() }
     dragTok = +t.dataset.dn
+    var many = selItems().length > 1 ? selItems().length : 0
     try {
       e.dataTransfer.setData('text/plain', 'rt'); e.dataTransfer.effectAllowed = 'move'
-      var g = document.createElement('div'); g.className = 'dv-ghost'
-      g.innerHTML = (thumbOf(m) || '<span class="dv-gic">' + sv('<path d="M7 3.5h6.5L18 8v12.5H7z"/><path d="M13.5 3.5V8H18"/>') + '</span>') + '<b></b>'
-      g.querySelector('b').textContent = m.name || 'file'
+      var g = document.createElement('div'); g.className = 'dv-ghost' + (many ? ' many' : '')
+      g.innerHTML = (thumbOf(m) || '<span class="dv-gic">' + sv('<path d="M7 3.5h6.5L18 8v12.5H7z"/><path d="M13.5 3.5V8H18"/>') + '</span>') + '<b></b>' + (many ? '<i>' + many + '</i>' : '')
+      g.querySelector('b').textContent = many ? many + ' files' : m.name || 'file'
       document.body.appendChild(g); e.dataTransfer.setDragImage(g, 22, 22); setTimeout(function () { g.remove() }, 0)
     } catch (x) {}
     document.body.classList.add('dv-dragging')
@@ -1640,20 +1700,31 @@
       if (dragTok == null) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); dvUpload(e.dataTransfer.files) } return }
       var b = e.target.closest(DROP); if (!b) return
       e.preventDefault(); dropLight(null); document.body.classList.remove('dv-dragging')
-      var m = mine[dragTok]; dragTok = null; if (!m) return
+      var m0 = mine[dragTok]; dragTok = null; if (!m0) return
+      var list = m0.token && dvSel[m0.token] ? selItems() : [m0]
       b.classList.remove('dv-dropped'); void b.offsetWidth; b.classList.add('dv-dropped'); setTimeout(function () { b.classList.remove('dv-dropped') }, 600)
-      var fv = dvFav(), fid = b.dataset.fold || ''
+      var fv = dvFav(), fid = b.dataset.fold || '', n = 0, one = list.length === 1
       if (b.dataset.nav === 'expired') {
-        if (!live(m)) return
-        if (!await rtAsk(w('stopAsk')(m.name))) return
-        try { await stopOne(m) } catch (x) { window.alert(x.message); return }
-        if (pv.m === m) pvClose()
-        loadMine(); dropNote('Moved to Bin')
+        var go = list.filter(live); if (!go.length) return
+        if (!await rtAsk(go.length === 1 ? w('stopAsk')(go[0].name) : 'Delete ' + go.length + ' files now? The files and their links are gone for good.')) return
+        for (var i = 0; i < go.length; i++) { try { await stopOne(go[i]); n++ } catch (x) { window.alert(x.message); break } if (pv.m === go[i]) pvClose() }
+        selClear(); loadMine(); if (n) dropNote(one ? 'Moved to Bin' : n + ' files moved to Bin')
         return
       }
-      if (fv && fid === fv.id) { if (!isFav(m)) { await favToggle(m); dropNote('Added to Favorites') } return }
-      if (b.dataset.nav === 'all') { if (dvFolderOf(m)) { await dvMove(m, null); dropNote('Taken out of the folder') } return }
-      if (fid && dvFolderOf(m) !== fid) { await dvMove(m, fid); var f = dvFolder(fid); dropNote('Moved to ' + (f ? f.name : 'the folder')) }
+      if (fv && fid === fv.id) {
+        for (var j = 0; j < list.length; j++) if (!isFav(list[j])) { await favToggle(list[j]); n++ }
+        if (n) dropNote(one ? 'Added to Favorites' : n + ' files added to Favorites')
+        return
+      }
+      if (b.dataset.nav === 'all') {
+        for (var k = 0; k < list.length; k++) if (dvFolderOf(list[k])) { await dvMove(list[k], null); n++ }
+        if (n) dropNote(one ? 'Taken out of the folder' : n + ' files taken out of their folders')
+        return
+      }
+      if (fid) {
+        for (var q = 0; q < list.length; q++) if (dvFolderOf(list[q]) !== fid) { await dvMove(list[q], fid); n++ }
+        var f = dvFolder(fid); if (n) dropNote((one ? 'Moved to ' : n + ' files moved to ') + (f ? f.name : 'the folder'))
+      }
     })
   })
   $('dv-q').addEventListener('input', paintMine)

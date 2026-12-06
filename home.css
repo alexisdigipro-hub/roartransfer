@@ -1860,3 +1860,13 @@ body.dv-dragging #dv-nav :is([data-nav="received"], [data-nav="got"], [data-nav=
   .dv-tr .dv-nm b { font-size: calc(15px * (.8 + .2 * var(--dvz, 1))); }
 }
 @media (max-width: 560px) { .dv-zoom { display: none; } }
+/* Picking many files with a box or Cmd / Shift + click (Alex, 6 Dec) */
+.dv-lasso { position: fixed; z-index: 9000; pointer-events: none; border-radius: 6px; background: rgba(var(--acc-rgb, 255,59,47), .12); border: 1px solid rgba(var(--acc-rgb, 255,59,47), .7); transition: opacity .18s; }
+.dv-lasso.out { opacity: 0; }
+.dv-main { user-select: none; -webkit-user-select: none; }
+.dv-main input, .dv-main textarea { user-select: text; -webkit-user-select: text; }
+.dv-tr.dv-sel { background: rgba(var(--acc-rgb, 255,59,47), .14) !important; box-shadow: inset 0 0 0 1.5px rgba(var(--acc-rgb, 255,59,47), .55); }
+.dv-tile.dv-sel .dv-pic { box-shadow: 0 0 0 2.5px rgba(var(--acc-rgb, 255,59,47), .9), 0 0 0 6px rgba(var(--acc-rgb, 255,59,47), .18); }
+.dv-tile .dv-pic { transition: box-shadow .18s; }
+.dv-ghost.many i { position: absolute; top: -8px; left: 30px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #ff3b2f; color: #fff; font: 700 12px/22px var(--sans); text-align: center; font-style: normal; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+.dv-ghost.many { box-shadow: 0 14px 40px rgba(0,0,0,.5), 6px 6px 0 -1px rgba(30,32,38,.9), 12px 12px 0 -2px rgba(30,32,38,.7); }
