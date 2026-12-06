@@ -1841,7 +1841,8 @@
     })
   })()
   var dragStu = null, dragMany = false
-  $('dv-body').addEventListener('dragstart', function (e) {
+  // the drag itself is ours, not the browser's (Safari kept showing its own see-through copy beside our card, Alex, 6 Dec)
+  function dragBegin(e) {
     var st = e.target.closest('[data-st]')
     if (st) {
       var sk = 's:' + st.dataset.st
@@ -1849,12 +1850,9 @@
       dragStu = dvSel[sk] ? stuSelIds() : [st.dataset.st]
       var tr = stuTrack(st.dataset.st) || {}, v0 = stu.v[st.dataset.st], nn = dragStu.length > 1 ? dragStu.length : 0
       try {
-        e.dataTransfer.setData('text/plain', 'rt'); e.dataTransfer.effectAllowed = 'move'
         var g2 = document.createElement('div'); g2.className = 'dv-ghost' + (nn ? ' many' : '')
         g2.innerHTML = (v0 && v0.thumb ? '<img src="' + esc(v0.thumb) + '" alt="">' : '<span class="dv-gic">' + sv('<path d="M7 3.5h6.5L18 8v12.5H7z"/><path d="M13.5 3.5V8H18"/>') + '</span>') + '<b></b>' + (nn ? '<i>' + nn + '</i>' : '')
         g2.querySelector('b').textContent = nn ? nn + ' files' : tr.title || (v0 && v0.file_name) || 'file'
-        var dot2 = document.createElement('div'); dot2.className = 'dv-dragdot'; document.body.appendChild(dot2)
-        e.dataTransfer.setDragImage(dot2, 0, 0); setTimeout(function () { dot2.remove() }, 50)
         g2.classList.add('dv-float'); g2.style.left = e.clientX + 'px'; g2.style.top = e.clientY + 'px'
         document.body.appendChild(g2); dragCard = g2
         requestAnimationFrame(function () { g2.classList.add('up') })
@@ -1866,15 +1864,12 @@
     var gf = e.target.closest('#dv-body [data-fold^="gd:"]')
     if (gf) {
       if (!dvSel[gf.dataset.fold]) { selClear(); selHere(); dvSel[gf.dataset.fold] = 1; selMark() }
-      var its = selItems(); if (!its.length) { e.preventDefault(); return }
+      var its = selItems(); if (!its.length) return false
       dragTok = mine.indexOf(its[0]); dragMany = true
       try {
-        e.dataTransfer.setData('text/plain', 'rt'); e.dataTransfer.effectAllowed = 'move'
         var g3 = document.createElement('div'); g3.className = 'dv-ghost' + (its.length > 1 ? ' many' : '')
         g3.innerHTML = '<span class="dv-gic">' + sv(DV_FOLD) + '</span><b></b>' + (its.length > 1 ? '<i>' + its.length + '</i>' : '')
         var nk = selKeys().length; g3.querySelector('b').textContent = nk > 1 ? nk + ' folders' : (its[0].from || 'Folder') + ' · ' + its.length + (its.length === 1 ? ' file' : ' files')
-        var dot3 = document.createElement('div'); dot3.className = 'dv-dragdot'; document.body.appendChild(dot3)
-        e.dataTransfer.setDragImage(dot3, 0, 0); setTimeout(function () { dot3.remove() }, 50)
         g3.classList.add('dv-float'); g3.style.left = e.clientX + 'px'; g3.style.top = e.clientY + 'px'
         document.body.appendChild(g3); dragCard = g3
         requestAnimationFrame(function () { g3.classList.add('up') })
@@ -1890,7 +1885,6 @@
     dragTok = +t.dataset.dn
     var many = selItems().length > 1 ? selItems().length : 0
     try {
-      e.dataTransfer.setData('text/plain', 'rt'); e.dataTransfer.effectAllowed = 'move'
       var g = document.createElement('div'); g.className = 'dv-ghost' + (many ? ' many' : '')
       g.innerHTML = (thumbOf(m) || '<span class="dv-gic">' + sv('<path d="M7 3.5h6.5L18 8v12.5H7z"/><path d="M13.5 3.5V8H18"/>') + '</span>') + '<b></b>' + (many ? '<i>' + many + '</i>' : '')
       g.querySelector('b').textContent = many ? many + ' files' : m.name || 'file'
@@ -1898,8 +1892,6 @@
       // picture, and our card (solid, a red rim and glow, a slight tilt) follows the pointer instead
       // Safari takes a drag picture only from an element that is in the page (an Image held in memory is ignored and it
       // shows its own see-through copy of the tile, Alex, 6 Dec): a 1 px clear dot, in the page for this moment
-      var dot = document.createElement('div'); dot.className = 'dv-dragdot'; document.body.appendChild(dot)
-      e.dataTransfer.setDragImage(dot, 0, 0); setTimeout(function () { dot.remove() }, 50)
       g.classList.add('dv-float'); g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'
       document.body.appendChild(g); dragCard = g
       requestAnimationFrame(function () { g.classList.add('up') })
@@ -1907,7 +1899,7 @@
     // where they were, the files show they are lifted
     Array.prototype.forEach.call($('dv-body').querySelectorAll(many ? '.dv-sel' : '[data-dn="' + t.dataset.dn + '"]'), function (el) { el.classList.add('dv-lifted') })
     document.body.classList.add('dv-dragging')
-  })
+   }
   function dragDone() {
     dragTok = null; dragStu = null; dragMany = false; dropLight(null); document.body.classList.remove('dv-dragging')
     Array.prototype.forEach.call(document.querySelectorAll('.dv-lifted'), function (el) { el.classList.remove('dv-lifted') })
@@ -1925,14 +1917,16 @@
     }, true)
     $(id).addEventListener('drop', function (e) {
       if (!dragStu) return
-      var b = e.target.closest(STU_DROP), ids = dragStu; e.stopImmediatePropagation(); dragDone(); if (!b) return
-      e.preventDefault()
+      var b = e.target.closest(STU_DROP); e.stopImmediatePropagation(); e.preventDefault(); dropStuOn(b)
+    }, true)
+  })
+  function dropStuOn(b) {
+      var ids = dragStu; dragDone(); if (!b || !ids) return
       b.classList.remove('dv-dropped'); void b.offsetWidth; b.classList.add('dv-dropped'); setTimeout(function () { b.classList.remove('dv-dropped') }, 600)
       var to = b.dataset.sf || null
       if (!b.dataset.sf) { var cf = stu.f.filter(function (f) { return f.id === dvs.sf })[0]; to = cf ? cf.parent_id || null : null }
       stuMove(ids, to)
-    }, true)
-  })
+  }
   ;['dv-nav', 'dv-body'].forEach(function (id) {
     $(id).addEventListener('dragover', function (e) {
       if (dragTok == null) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); e.stopPropagation() } return }
@@ -1944,8 +1938,11 @@
     $(id).addEventListener('drop', async function (e) {
       if (dragTok == null) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); dvUpload(e.dataTransfer.files) } return }
       var b = e.target.closest(DROP); if (!b) return
-      e.preventDefault()
-      var m0 = mine[dragTok], many0 = dragMany; dragDone(); if (!m0) return
+      e.preventDefault(); dropMineOn(b)
+    })
+  })
+  async function dropMineOn(b) {
+      var m0 = mine[dragTok], many0 = dragMany; dragDone(); if (!m0 || !b) return
       var list = many0 || (m0.token && dvSel[m0.token]) ? selItems() : [m0]
       b.classList.remove('dv-dropped'); void b.offsetWidth; b.classList.add('dv-dropped'); setTimeout(function () { b.classList.remove('dv-dropped') }, 600)
       var fv = dvFav(), fid = b.dataset.fold || '', n = 0, one = list.length === 1
@@ -1971,7 +1968,35 @@
         for (var q = 0; q < list.length; q++) if (dvFolderOf(list[q]) !== fid) { await dvMove(list[q], fid); n++ }
         var f = dvFolder(fid); if (n) dropNote((one ? 'Moved to ' : n + ' files moved to ') + (f ? f.name : 'the folder'))
       }
-    })
+  }
+  // press on a file, a delivery or a Received folder, move 6 px: our card follows the pointer, the place under it lights,
+  // letting go there does what a drop does; the click that ends a drag opens nothing
+  $('dv-body').addEventListener('dragstart', function (e) { if (e.target.closest(SELABLE)) e.preventDefault() })
+  var dragEnded = 0
+  document.addEventListener('click', function (e) { if (Date.now() - dragEnded < 300) { e.preventDefault(); e.stopImmediatePropagation() } }, true)
+  $('dv-body').addEventListener('mousedown', function (e) {
+    if (e.button !== 0 || e.target.closest('button, a, input, select, textarea')) return
+    var el = e.target.closest('[data-dn][draggable="true"], [data-st], #dv-body [data-fold^="gd:"]'); if (!el) return
+    e.preventDefault()
+    var x0 = e.clientX, y0 = e.clientY, on = false
+    var at = function (ev) {
+      var u = document.elementFromPoint(ev.clientX, ev.clientY); if (!u) return null
+      if (dragStu) { var bs = u.closest(STU_DROP); return bs && (bs.closest('#dv-body') || bs.closest('#dv-title')) ? bs : null }
+      var bm = u.closest(DROP); return bm && (bm.closest('#dv-body') || bm.closest('#dv-nav')) ? bm : null
+    }
+    var move = function (ev) {
+      if (!on) { if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 6) return; on = true; if (dragBegin({ target: e.target, clientX: ev.clientX, clientY: ev.clientY }) === false || (dragTok == null && !dragStu)) { on = false; stop(); return } }
+      if (dragCard) { dragCard.style.left = ev.clientX + 'px'; dragCard.style.top = ev.clientY + 'px' }
+      dropLight(at(ev))
+    }
+    var stop = function () { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up) }
+    var up = function (ev) {
+      stop(); if (!on) return
+      dragEnded = Date.now()
+      var b = at(ev)
+      if (dragStu) dropStuOn(b); else if (b) dropMineOn(b); else dragDone()
+    }
+    document.addEventListener('mousemove', move); document.addEventListener('mouseup', up)
   })
   $('dv-q').addEventListener('input', paintMine)
   $('dv-sugg').addEventListener('click', function (e) { var b = e.target.closest('[data-sugg]'); if (!b) return; $('dv-q').value = b.dataset.sugg; paintMine() })
@@ -2351,9 +2376,11 @@
   // these are deliveries the client sees; delete inside Studio, Alex, 6 Dec "2")
   // a folder among the files, the size of a photo's tile (16:9), its name under a soft shade, ⋯ and the star on it (Alex, 6 Dec)
   var DOTS3 = '<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>'
+  // the folder drawn in the accent of the moment (red, green… whatever is set), a sheet peeking out (Alex, 6 Dec)
+  var FOLD_ART = '<svg class="dv-fart" viewBox="0 0 64 50" aria-hidden="true"><path class="fa-back" d="M4 9a5 5 0 0 1 5-5h13.6a5 5 0 0 1 3.7 1.6L30 10h25a5 5 0 0 1 5 5v28a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><rect class="fa-sheet" x="11" y="13" width="42" height="24" rx="3"/><path class="fa-front" d="M4 21a5 5 0 0 1 5-5h46a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path class="fa-shine" d="M9 19.5h46"/></svg>'
   function foldTile(attr, name, sub, acts) {
     return '<div class="dv-tile dv-tile2 dv-foldtile" ' + attr + ' role="button" tabindex="0" title="' + esc(name + (sub ? ' · ' + sub : '')) + '" aria-label="' + esc(name) + '">'
-      + '<span class="dv-pic" style="--kc:#f5b942">' + sv(DV_FOLD) + '<span class="dv-stn"><b>' + esc(name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (acts ? '<span class="dv-tacts">' + acts + '</span>' : '') + '</span></div>'
+      + '<span class="dv-pic dv-fpic">' + FOLD_ART + '<span class="dv-stn"><b>' + esc(name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (acts ? '<span class="dv-tacts">' + acts + '</span>' : '') + '</span></div>'
   }
   function tileBtn(cls, attr, ic, label, on) { return '<button type="button" class="' + cls + (on ? ' on' : '') + '" ' + attr + ' aria-label="' + esc(label) + '" title="' + esc(label) + '">' + sv(ic) + '</button>' }
   function stuTrack(tid) { return stu.t ? stu.t.filter(function (t) { return t.id === tid })[0] : null }
