@@ -1271,15 +1271,53 @@
     if (dvs.when === 'year') return t.getFullYear() === now.getFullYear()
     return true
   }
+  // search that reads Greek as people type it (Alex, 6 Dec): accents or none, ι / η / υ / ει / οι alike, ο / ω, ε / αι, and Greeklish
+  var GR_DI = [['ου', 'u'], ['ει', 'i'], ['οι', 'i'], ['υι', 'i'], ['αι', 'e'], ['μπ', 'b'], ['ντ', 'd'], ['γκ', 'g'], ['γγ', 'g']]
+  var GR_1 = { α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'ks', ο: 'o', π: 'p', ρ: 'r', σ: 's', τ: 't', υ: 'i', φ: 'f', χ: 'h', ψ: 'ps', ω: 'o' }
+  function sFold(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ') }
+  function sPhon(x) {
+    var t = sFold(x)
+    GR_DI.forEach(function (d) { t = t.split(d[0]).join(d[1]) })
+    t = t.replace(/[α-ω]/g, function (c) { return GR_1[c] || c })
+    t = t.replace(/ch|kh/g, 'h').replace(/ou/g, 'u').replace(/ei|oi|yi|y/g, 'i').replace(/ai/g, 'e').replace(/w/g, 'o').replace(/8/g, 'th').replace(/mp/g, 'b').replace(/nt/g, 'd').replace(/gk|gg/g, 'g').replace(/x/g, 'ks').replace(/c/g, 'k')
+    return t.replace(/[^a-z0-9]+/g, ' ').replace(/(.)\1+/g, '$1').trim()
+  }
+  // a matcher for one query: 1 when the words are there as written (accents aside), 2 when they sound the same; the words found that way are kept as suggestions
+  function sMatcher(q) {
+    var f = sFold(q).trim(), raw = String(q || '').toLowerCase()
+    var keys = [raw, raw.replace(/h/g, 'i'), raw.replace(/x/g, 'h'), raw.replace(/h/g, 'i').replace(/x/g, 'h')].map(sPhon).filter(function (k, i, a) { return k.length >= 3 && a.indexOf(k) === i })
+    var sugg = []
+    return {
+      on: !!f, sugg: sugg,
+      test: function (texts) {
+        if (!f) return 1
+        var hit = 0
+        texts.forEach(function (x) {
+          if (hit === 1 || !x) return
+          if (sFold(x).indexOf(f) >= 0) { hit = 1; return }
+          var p = sPhon(x)
+          if (keys.some(function (k) { return p.indexOf(k) >= 0 })) {
+            hit = 2
+            var ws = String(x).split(/[\s_\-.,()]+/).filter(function (w) { var pw2 = sPhon(w); return pw2 && keys.some(function (k) { return pw2.indexOf(k.split(' ')[0]) >= 0 }) })
+            var s0 = ws.length ? ws.join(' ') : String(x)
+            if (sugg.length < 4 && sugg.indexOf(s0) < 0) sugg.push(s0)
+          }
+        })
+        return hit
+      }
+    }
+  }
+  var dvSugg = []
   function dvList() {
-    var q = ($('dv-q').value || '').trim().toLowerCase()
+    var q = ($('dv-q').value || '').trim().toLowerCase(), mt = sMatcher(q)
     var list = dvAll().filter(function (m) {
       if (!inNav(m, dvs.nav) || !inWhen(m)) return false
       if (dvs.type && (dvs.type === 'other' ? /^(video|image)$/.test(dvKindOf(m)) : dvKindOf(m) !== dvs.type)) return false
       if (dvs.who === '-' ? m.sentTo && m.sentTo.length : dvs.who && (m.sentTo || []).indexOf(dvs.who) < 0) return false
       if (dvs.src && where(m) !== dvs.src) return false
-      return !q || [m.name, m.title].concat((m.files || []).map(function (f) { return f.name })).concat(m.sentTo || []).some(function (x) { return (x || '').toLowerCase().indexOf(q) >= 0 })
+      return !q || mt.test([m.name, m.title].concat((m.files || []).map(function (f) { return f.name })).concat(m.sentTo || []))
     })
+    dvSugg = mt.sugg
     var key = { name: function (m) { return String(m.name || '').toLowerCase() }, date: function (m) { return new Date(m.created_at).getTime() }, exp: function (m) { return new Date(m.expires).getTime() }, size: function (m) { return Number(m.size || 0) }, dl: function (m) { return Number(m.downloads || 0) } }[dvs.sort]
     list.sort(function (a, b) { var x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * dvs.dir })
     return list
@@ -1290,7 +1328,7 @@
   }
   function paintGot(got) {
     var q = ($('dv-q').value || '').trim().toLowerCase()
-    var list = got.filter(function (g) { return !q || [g.sender_name, g.sender_email, g.message].some(function (x) { return (x || '').toLowerCase().indexOf(q) >= 0 }) })
+    var gm = sMatcher(q), list = got.filter(function (g) { return !q || gm.test([g.sender_name, g.sender_email, g.message]) })
     if (!list.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(DV_IC.many) + '<span>' + esc(got.length ? dv('none') : pw('noneGot')) + '</span></p>'; return }
     // tiles as everywhere else in MyDrive (Alex, 6 Dec): the picture alone, opening it on its corner
     if (dvs.view !== 'list') {
@@ -1396,6 +1434,9 @@
       + (dvs.type || dvs.who || dvs.when || dvs.src ? '<button type="button" class="dv-chip clr" data-chip="clear">' + esc(dv('clear')) + '</button>' : '')
     var list = dvList()
     var q2 = ($('dv-q').value || '').trim().toLowerCase()
+    // Maybe you mean: the names the search found by sound (ι for η, Greeklish), a tap puts one in the search
+    H('dv-sugg').innerHTML = dvSugg.length ? '<span>' + esc(lang === 'el' ? 'Μήπως εννοείς' : 'Maybe you mean') + '</span>' + dvSugg.map(function (x) { return '<button type="button" data-sugg="' + esc(x) + '">' + esc(x) + '</button>' }).join('') : ''
+    $('dv-sugg').hidden = !dvSugg.length
     // folders live only in the side, never among the files (Alex, 6 Dec)
     var folds = []
     $('dv-flink').hidden = !inF; $('dv-flink').title = $('dv-flink').ariaLabel = dv('linkT')
@@ -1548,6 +1589,7 @@
     })
   })
   $('dv-q').addEventListener('input', paintMine)
+  $('dv-sugg').addEventListener('click', function (e) { var b = e.target.closest('[data-sugg]'); if (!b) return; $('dv-q').value = b.dataset.sugg; paintMine() })
   $('dv-nav').addEventListener('click', function (e) { var b = e.target.closest('[data-nav]'); if (!b) return; dvs.nav = b.dataset.nav; dvs.sp = dvs.sf = ''; if (dvs.nav === 'studio') loadStudio(true); paintMine() })
   $('dv-title').addEventListener('click', function (e) { if (e.target.closest('#dv-stu-up')) stuUp() })
   $('dv-views').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (!b) return; dvs.view = b.dataset.v; dvKeep(); paintMine() })
