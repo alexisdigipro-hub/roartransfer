@@ -53,6 +53,7 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
 - Open: on an iPhone a PDF inside a page may show only its first page; if Alex sees that, open it in Safari's own viewer.
 
 ## 6 December 2026, later
+- Top right (Alex, 6 Dec): the Studio Delivery pill is gone from every page (Studio is a tab once signed in). On a link's page whoever has no account sees one Sign up pill there (#signup-get, upSee: html.is-get while the link is shown, hidden when signed in); it opens the sign-up form and, as the one last download does, brings them back to the link afterwards (rt-grace).
 - A link's page (?t= or /<token>) shows nothing at the top right (Alex, 6 Dec: the Studio pill was there): an inline script in index.html's head marks html.is-get before the first frame, and .top .end is hidden on it.
 - One file's link (Alex, 6 Dec): Download right under the file's box, both with the video's 18px corners (--get-r); the expiry moved inside .get-foot, under Send your own files and Report abuse, exactly as wide as the two (a grid of two auto columns, the expiry across both).
 - Copy link did nothing in Safari (Alex, 6 Dec, a folder's link window): home.js copyNow(text) copies with the old copy command inside the tap (a hidden textarea), then the clipboard API only if that fails; every copy in home.js goes through it (folder link window, Get link, file menus, Pro page, admin emails).
