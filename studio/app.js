@@ -80,7 +80,7 @@
   function wearBg() {
     var b = store.get('rs-bg') || 'rt'
     if (b === 'rt') document.documentElement.setAttribute('data-look', 'rt'); else document.documentElement.removeAttribute('data-look')
-    if (b !== 'rt' && !document.getElementById('sora-css')) { var lk = document.createElement('link'); lk.id = 'sora-css'; lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap'; document.head.appendChild(lk) }
+    // Sora had no Greek (Alex, 6 Dec: only fonts with Greek): every look uses Jost, whose Greek comes from Commissioner
     var bu = b === 'none' ? '' : b === 'rt' ? rtStill() : b === 'desk' ? 'bg.webp' : 'bg-' + b + '.webp'
     document.documentElement.style.setProperty('--bgimg', b === 'none' ? 'none' : "url('" + bu.replace(/'/g, '%27') + "')")
     if (b === 'rt') { bgBlur(bu); try { sessionStorage.setItem('rt-bg-seen', '1') } catch (e) {} } else document.documentElement.classList.remove('has-bgb')
@@ -3684,7 +3684,41 @@
       resetAll: 'Επαναφορά brand', resetQ: 'Να γυρίσει όλο το brand σου όπως ήταν στην αρχή; Χρώμα, γυαλί, τίτλοι, λογότυπο, φόντα, banner και η εμφάνιση του site γυρνούν στα αρχικά του RoarTransfer. Το όνομα της εταιρείας μένει.', resetDone: 'Το brand σου γύρισε στα αρχικά του RoarTransfer.' }
   }
   function bw(k) { var l = window.RSLang && RSLang.lang === 'el' ? 'el' : 'en'; return (BRW[l] || BRW.en)[k] }
-  var FONT_OF = { jost: "'Jost RoarMe', Jost, Futura, var(--sans)", sans: 'var(--sans)', serif: "Georgia, 'Times New Roman', serif" }
+  // titles' faces for a brand, only ones with Greek (Alex, 6 Dec: "keep them all"; Jost's Greek is Commissioner's)
+  var BR_FONTS = [
+    ['jost', 'Jost', "'Jost RoarMe', Jost, Futura, var(--sans)", ''],
+    ['inter', 'Inter', "'Inter', var(--sans)", 'Inter:wght@400;500;600;700'],
+    ['manrope', 'Manrope', "'Manrope', var(--sans)", 'Manrope:wght@400;500;600;700'],
+    ['commissioner', 'Commissioner', "'Commissioner', var(--sans)", 'Commissioner:wght@400;500;600;700'],
+    ['geologica', 'Geologica', "'Geologica', var(--sans)", 'Geologica:wght@400;500;600;700'],
+    ['didact', 'Didact Gothic', "'Didact Gothic', var(--sans)", 'Didact+Gothic'],
+    ['ubuntu', 'Ubuntu', "'Ubuntu', var(--sans)", 'Ubuntu:wght@400;500;700'],
+    ['fira', 'Fira Sans', "'Fira Sans', var(--sans)", 'Fira+Sans:wght@400;500;600;700'],
+    ['plex', 'IBM Plex Sans', "'IBM Plex Sans', var(--sans)", 'IBM+Plex+Sans:wght@400;500;600;700'],
+    ['advent', 'Advent Pro', "'Advent Pro', var(--sans)", 'Advent+Pro:wght@400;500;600;700'],
+    ['jura', 'Jura', "'Jura', var(--sans)", 'Jura:wght@400;500;600;700'],
+    ['comfortaa', 'Comfortaa', "'Comfortaa', var(--sans)", 'Comfortaa:wght@400;500;600;700'],
+    ['ysabeau', 'Ysabeau Infant', "'Ysabeau Infant', var(--sans)", 'Ysabeau+Infant:wght@400;500;600;700'],
+    ['literata', 'Literata', "'Literata', Georgia, serif", 'Literata:wght@400;500;600;700'],
+    ['garamond', 'EB Garamond', "'EB Garamond', Georgia, serif", 'EB+Garamond:wght@400;500;600;700'],
+    ['didot', 'GFS Didot', "'GFS Didot', Georgia, serif", 'GFS+Didot'],
+    ['neohellenic', 'GFS Neohellenic', "'GFS Neohellenic', Georgia, serif", 'GFS+Neohellenic:wght@400;700'],
+    ['piazzolla', 'Piazzolla', "'Piazzolla', Georgia, serif", 'Piazzolla:wght@400;500;600;700'],
+    ['slab', 'Roboto Slab', "'Roboto Slab', Georgia, serif", 'Roboto+Slab:wght@400;500;600;700'],
+    ['sans', 'Sans', 'var(--sans)', ''],
+    ['serif', 'Serif', "Georgia, 'Times New Roman', serif", '']
+  ]
+  var FONT_OF = {}, FONT_GF = {}
+  BR_FONTS.forEach(function (f) { FONT_OF[f[0]] = f[2]; if (f[3]) FONT_GF[f[0]] = f[3] })
+  // a brand's face is fetched only when it is worn or offered (one stylesheet per set of faces)
+  var fontsIn = {}
+  function loadFonts(keys) {
+    var need = keys.filter(function (k) { return FONT_GF[k] && !fontsIn[k] }); if (!need.length) return
+    need.forEach(function (k) { fontsIn[k] = 1 })
+    var lk = document.createElement('link'); lk.rel = 'stylesheet'
+    lk.href = 'https://fonts.googleapis.com/css2?' + need.map(function (k) { return 'family=' + FONT_GF[k] }).join('&') + '&display=swap'
+    document.head.appendChild(lk)
+  }
   function hexRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return null; var n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] }
   function lumOf(rgb) { var f = function (c) { c /= 255; return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4) }; return .2126 * f(rgb[0]) + .7152 * f(rgb[1]) + .0722 * f(rgb[2]) }
   // a look on an element: the colour (and a lighter one for words and rings), the words on it, the glass, the titles' face
@@ -3695,7 +3729,7 @@
       v['--red'] = st.accent; v['--red-hi'] = 'rgb(' + hi.join(',') + ')'; v['--acc-rgb'] = rgb.join(','); v['--on-acc'] = lumOf(rgb) > .55 ? '#15171b' : '#fff'
     }
     if (st && st.glass != null) { var g = Math.max(0, Math.min(100, Number(st.glass))) / 100; v['--card-a1'] = (.12 + g * .78).toFixed(2); v['--card-a2'] = (.2 + g * .76).toFixed(2) }
-    if (st && FONT_OF[st.font]) v['--disp'] = FONT_OF[st.font]
+    if (st && FONT_OF[st.font]) { v['--disp'] = FONT_OF[st.font]; loadFonts([st.font]) }
     return v
   }
   function brShrink(file, logo) {
@@ -3771,7 +3805,7 @@
     var sw = BR_COLS.map(function (c) { return '<button type="button" class="br-sw' + (c === cur ? ' on' : '') + '" data-col="' + c + '" style="--c:' + c + '" aria-label="' + c + '"></button>' }).join('')
       + '<label class="br-sw any' + (BR_COLS.indexOf(cur) < 0 ? ' on' : '') + '" title="' + esc(bw('own')) + '" style="--c:' + cur + '"><input type="color" id="br-any" value="' + esc(cur) + '"></label>'
     var g = st.glass != null ? st.glass : 30
-    var fonts = [['jost', 'Jost'], ['sans', 'Sans'], ['serif', 'Serif']].map(function (f) { return '<button type="button" class="br-font' + ((st.font || 'jost') === f[0] ? ' on' : '') + '" data-font="' + f[0] + '" style="font-family:' + esc(FONT_OF[f[0]]) + '">' + f[1] + '</button>' }).join('')
+    loadFonts(Object.keys(FONT_GF)); var fonts = BR_FONTS.map(function (f) { return '<button type="button" class="br-font' + ((st.font || 'jost') === f[0] ? ' on' : '') + '" data-font="' + f[0] + '" title="' + esc(f[1]) + '"><b style="font-family:' + esc(f[2]) + '">Aa Αα</b><small>' + esc(f[1]) + '</small></button>' }).join('')
     var tiles = BR.bgs.map(function (u, n) { return '<div class="br-tile"><img src="' + esc(u) + '" alt="" loading="lazy"><button type="button" class="br-x" data-brx="' + n + '" aria-label="Remove">' + x() + '</button></div>' }).join('')
       + (BR.bgs.length < 8 ? '<button type="button" class="br-add" data-bradd="bg"' + (BR.busy ? ' disabled' : '') + '>' + up() + '<span>' + esc(bw('add')) + '</span></button>' : '')
     var su = BR.stu || {}, sbg = store.get('rs-bg') || 'rt'

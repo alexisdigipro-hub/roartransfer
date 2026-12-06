@@ -3167,7 +3167,41 @@
       resetAll: 'Επαναφορά brand', resetQ: 'Να γυρίσει όλο το brand σου όπως ήταν στην αρχή; Χρώμα, γυαλί, τίτλοι, λογότυπο, φόντα, banner και η εμφάνιση του site γυρνούν στα αρχικά του RoarTransfer. Το όνομα της εταιρείας μένει.', resetDone: 'Το brand σου γύρισε στα αρχικά του RoarTransfer.' }
   }
   function bw(k) { return (BRW[lang] || BRW.en)[k] }
-  var FONT_OF = { jost: "'Jost RoarMe', Jost, Futura, var(--sans)", sans: 'var(--sans)', serif: "Georgia, 'Times New Roman', serif" }
+  // titles' faces for a brand, only ones with Greek (Alex, 6 Dec: "keep them all"; Jost's Greek is Commissioner's)
+  var BR_FONTS = [
+    ['jost', 'Jost', "'Jost RoarMe', Jost, Futura, var(--sans)", ''],
+    ['inter', 'Inter', "'Inter', var(--sans)", 'Inter:wght@400;500;600;700'],
+    ['manrope', 'Manrope', "'Manrope', var(--sans)", 'Manrope:wght@400;500;600;700'],
+    ['commissioner', 'Commissioner', "'Commissioner', var(--sans)", 'Commissioner:wght@400;500;600;700'],
+    ['geologica', 'Geologica', "'Geologica', var(--sans)", 'Geologica:wght@400;500;600;700'],
+    ['didact', 'Didact Gothic', "'Didact Gothic', var(--sans)", 'Didact+Gothic'],
+    ['ubuntu', 'Ubuntu', "'Ubuntu', var(--sans)", 'Ubuntu:wght@400;500;700'],
+    ['fira', 'Fira Sans', "'Fira Sans', var(--sans)", 'Fira+Sans:wght@400;500;600;700'],
+    ['plex', 'IBM Plex Sans', "'IBM Plex Sans', var(--sans)", 'IBM+Plex+Sans:wght@400;500;600;700'],
+    ['advent', 'Advent Pro', "'Advent Pro', var(--sans)", 'Advent+Pro:wght@400;500;600;700'],
+    ['jura', 'Jura', "'Jura', var(--sans)", 'Jura:wght@400;500;600;700'],
+    ['comfortaa', 'Comfortaa', "'Comfortaa', var(--sans)", 'Comfortaa:wght@400;500;600;700'],
+    ['ysabeau', 'Ysabeau Infant', "'Ysabeau Infant', var(--sans)", 'Ysabeau+Infant:wght@400;500;600;700'],
+    ['literata', 'Literata', "'Literata', Georgia, serif", 'Literata:wght@400;500;600;700'],
+    ['garamond', 'EB Garamond', "'EB Garamond', Georgia, serif", 'EB+Garamond:wght@400;500;600;700'],
+    ['didot', 'GFS Didot', "'GFS Didot', Georgia, serif", 'GFS+Didot'],
+    ['neohellenic', 'GFS Neohellenic', "'GFS Neohellenic', Georgia, serif", 'GFS+Neohellenic:wght@400;700'],
+    ['piazzolla', 'Piazzolla', "'Piazzolla', Georgia, serif", 'Piazzolla:wght@400;500;600;700'],
+    ['slab', 'Roboto Slab', "'Roboto Slab', Georgia, serif", 'Roboto+Slab:wght@400;500;600;700'],
+    ['sans', 'Sans', 'var(--sans)', ''],
+    ['serif', 'Serif', "Georgia, 'Times New Roman', serif", '']
+  ]
+  var FONT_OF = {}, FONT_GF = {}
+  BR_FONTS.forEach(function (f) { FONT_OF[f[0]] = f[2]; if (f[3]) FONT_GF[f[0]] = f[3] })
+  // a brand's face is fetched only when it is worn or offered (one stylesheet per set of faces)
+  var fontsIn = {}
+  function loadFonts(keys) {
+    var need = keys.filter(function (k) { return FONT_GF[k] && !fontsIn[k] }); if (!need.length) return
+    need.forEach(function (k) { fontsIn[k] = 1 })
+    var lk = document.createElement('link'); lk.rel = 'stylesheet'
+    lk.href = 'https://fonts.googleapis.com/css2?' + need.map(function (k) { return 'family=' + FONT_GF[k] }).join('&') + '&display=swap'
+    document.head.appendChild(lk)
+  }
   function hexRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return null; var n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] }
   function lumOf(rgb) { var f = function (c) { c /= 255; return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4) }; return .2126 * f(rgb[0]) + .7152 * f(rgb[1]) + .0722 * f(rgb[2]) }
   // a look on an element: the colour (and a lighter one for words and rings), the words on it, the glass, the titles' face
@@ -3178,7 +3212,7 @@
       v['--red'] = st.accent; v['--red-hi'] = 'rgb(' + hi.join(',') + ')'; v['--acc-rgb'] = rgb.join(','); v['--on-acc'] = lumOf(rgb) > .55 ? '#15171b' : '#fff'
     }
     if (st && st.glass != null) { var g = Math.max(0, Math.min(100, Number(st.glass))) / 100; v['--card-a1'] = (.12 + g * .78).toFixed(2); v['--card-a2'] = (.2 + g * .76).toFixed(2) }
-    if (st && FONT_OF[st.font]) v['--disp'] = FONT_OF[st.font]
+    if (st && FONT_OF[st.font]) { v['--disp'] = FONT_OF[st.font]; loadFonts([st.font]) }
     return v
   }
   var worn = []
@@ -3242,7 +3276,7 @@
     var sw = BR_COLS.map(function (c) { return '<button type="button" class="br-sw' + (c === cur ? ' on' : '') + '" data-col="' + c + '" style="--c:' + c + '" aria-label="' + c + '"></button>' }).join('')
       + '<label class="br-sw any' + (BR_COLS.indexOf(cur) < 0 ? ' on' : '') + '" title="' + esc(bw('own')) + '" style="--c:' + cur + '"><input type="color" id="br-any" value="' + esc(cur) + '"></label>'
     var g = st.glass != null ? st.glass : 30
-    var fonts = [['jost', 'Jost'], ['sans', 'Sans'], ['serif', 'Serif']].map(function (f) { return '<button type="button" class="br-font' + ((st.font || 'jost') === f[0] ? ' on' : '') + '" data-font="' + f[0] + '" style="font-family:' + esc(FONT_OF[f[0]]) + '">' + f[1] + '</button>' }).join('')
+    loadFonts(Object.keys(FONT_GF)); var fonts = BR_FONTS.map(function (f) { return '<button type="button" class="br-font' + ((st.font || 'jost') === f[0] ? ' on' : '') + '" data-font="' + f[0] + '" title="' + esc(f[1]) + '"><b style="font-family:' + esc(f[2]) + '">Aa Αα</b><small>' + esc(f[1]) + '</small></button>' }).join('')
     var tiles = br.bgs.map(function (u, n) { return '<div class="br-tile"><img src="' + esc(u) + '" alt="" loading="lazy"><button type="button" class="br-x" data-brx="' + n + '" aria-label="Remove"><svg><use href="#i-x"/></svg></button></div>' }).join('')
       + (br.bgs.length < 8 ? '<button type="button" class="br-add" data-bradd="bg"' + (br.busy ? ' disabled' : '') + '><svg><use href="#i-up"/></svg><span>' + esc(bw('add')) + '</span></button>' : '')
     var keepName = document.activeElement && document.activeElement.id === 'br-name'
@@ -3870,6 +3904,7 @@
     // a folder's link (Alex, 6 Dec: "a folder like mine in My Files, only that one folder"): its own page
     $('v-get').classList.toggle('gf-on', !!got.folder); $('get-fold').hidden = !got.folder
     if (got.folder) { paintFolder(); return }
+    if ($('get-go').parentNode !== $('v-get')) $('v-get').insertBefore($('get-go'), $('get-back'))
     // one file (an older link) or the whole upload (one link for many)
     gotFiles = got.files || [{ token: getToken, name: got.name, size: got.size, type: got.type, url: got.url, view: got.view, counted: got.counted, used: got.used, left: got.left }]
     // every file downloaded as many times as it may be (Alex, 23 Oct): shown like an ended link
@@ -3910,6 +3945,46 @@
     if (f.view && vid) return '<video src="' + esc(f.view) + '#t=0.5" muted playsinline preload="metadata"></video><span class="gf-play"><svg><use href="#i-play"/></svg></span>'
     return '<span class="gf-ic"><svg><use href="#' + icon(f.type || '') + '"/></svg></span>'
   }
+  // like My Files (Alex, 6 Dec, sample "Folder link sample"): search, kinds (videos, photos, other files), grid or list,
+  // the tiles' size on a computer, Download all small at the foot's right (sticky on a phone)
+  var GF_I = {
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    v: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9.5 5 2.5-5 2.5z" fill="currentColor"/></svg>',
+    i: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="m4 18 5.5-5.5 4 4 2.5-2.5L20 18"/></svg>',
+    d: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>'
+  }
+  var gfs = { q: '', k: '', mode: 'grid', tw: 210 }
+  try { var gfk = JSON.parse(localStorage.getItem('rt-gfview') || 'null'); if (gfk) { if (gfk.mode === 'list') gfs.mode = 'list'; if (gfk.tw >= 150 && gfk.tw <= 340) gfs.tw = gfk.tw } } catch (e) {}
+  function gfKind(f) { var t = f.type || ''; return /^video\//.test(t) ? 'v' : /^image\//.test(t) ? 'i' : 'd' }
+  function gfKeep() { try { localStorage.setItem('rt-gfview', JSON.stringify({ mode: gfs.mode, tw: gfs.tw })) } catch (e) {} }
+  function gfBody() {
+    var box = $('gf-body'); if (!box) return
+    var q = gfs.q.trim().toLowerCase()
+    var fit = function (f) { return (!gfs.k || gfKind(f) === gfs.k) && (!q || String(f.name || '').toLowerCase().indexOf(q) >= 0) }
+    var liveR = [], off = []
+    gotFiles.forEach(function (f, i) { if (fit(f)) liveR.push([f, i]) })
+    gfEnded.forEach(function (f) { if (fit(f)) off.push([f, -1]) })
+    var rows = liveR.concat(off)
+    var dl = function (f, i) { return '<a class="gf-dl" href="' + esc(dlUrl(f)) + '" download="' + esc(f.name || '') + '" data-n="' + i + '" title="' + esc(w('gOne')) + '" aria-label="' + esc(w('gOne')) + '"><svg><use href="#i-down"/></svg></a>' }
+    var pic = function (f, i, isOff, withDl) {
+      var media = f.view && /^(video|image)\//.test(f.type || '')
+      return '<div class="gf-pic' + (media && !isOff ? ' open' : '') + '"' + (isOff ? '' : ' data-n="' + i + '"') + '>' + gfPic(f)
+        + (isOff ? '<i class="gf-x">' + esc(f.used ? w('gUsed') : w('expired')) + '</i>' : withDl ? dl(f, i) : '') + '</div>'
+    }
+    if (!(gotFiles.length + gfEnded.length)) { box.innerHTML = ''; return }
+    if (!rows.length) { box.innerHTML = '<p class="gf-none">' + esc(lang === 'el' ? 'Τίποτα με αυτό το όνομα.' : 'Nothing by that name.') + '</p>'; return }
+    box.innerHTML = gfs.mode === 'list'
+      ? '<div class="gf-list">' + rows.map(function (r) { var f = r[0], i = r[1], isOff = i < 0; return '<div class="gf-row' + (isOff ? ' off' : '') + '">' + pic(f, i, isOff, false) + '<b>' + esc(f.name || 'file') + '</b><small>' + size(f.size) + '</small>' + (isOff ? '<span></span>' : dl(f, i)) + '</div>' }).join('') + '</div>'
+      : '<div class="gf-grid" style="--gf-tw:' + gfs.tw + 'px">' + rows.map(function (r) { var f = r[0], i = r[1], isOff = i < 0; return '<div class="gf-t' + (isOff ? ' off' : '') + '">' + pic(f, i, isOff, true) + '<b>' + esc(f.name || 'file') + '</b><small>' + size(f.size) + '</small></div>' }).join('') + '</div>'
+  }
+  function gfBar() {
+    var bar = $('gf-bar'); if (!bar) return
+    Array.prototype.forEach.call(bar.querySelectorAll('[data-gk]'), function (b) { b.classList.toggle('on', gfs.k === b.dataset.gk) })
+    Array.prototype.forEach.call(bar.querySelectorAll('[data-gm]'), function (b) { b.classList.toggle('on', gfs.mode === b.dataset.gm) })
+    var r = $('gf-rng'); if (r) r.hidden = gfs.mode !== 'grid'
+  }
   function paintFolder() {
     var all = got.files || []
     gotFiles = all.filter(function (f) { return !f.ended && !f.used })
@@ -3919,21 +3994,28 @@
     $('get-sub').hidden = !got.from; subSet(got.from ? w('gFrom')(got.from) : '')
     $('get-title').hidden = false; $('get-title').textContent = got.title || 'Folder'
     var bytes = gotFiles.reduce(function (n, f) { return n + Number(f.size || 0) }, 0)
-    var n = gotFiles.length
-    var tile = function (f, i, off) {
-      var media = f.view && /^(video|image)\//.test(f.type || '')
-      return '<div class="gf-t' + (off ? ' off' : '') + '"><div class="gf-pic' + (media && !off ? ' open' : '') + '"' + (off ? '' : ' data-n="' + i + '"') + '>' + gfPic(f)
-        + (off ? '<i class="gf-x">' + esc(f.used ? w('gUsed') : w('expired')) + '</i>' : '<a class="gf-dl" href="' + esc(dlUrl(f)) + '" download="' + esc(f.name || '') + '" data-n="' + i + '" title="' + esc(w('gOne')) + '" aria-label="' + esc(w('gOne')) + '"><svg><use href="#i-down"/></svg></a>')
-        + '</div><b>' + esc(f.name || 'file') + '</b><small>' + size(f.size) + '</small></div>'
-    }
-    $('get-fold').innerHTML = '<p class="gf-n">' + (n ? n + ' ' + (n === 1 ? 'file' : 'files') + ' · ' + size(bytes) : 'This folder is empty.') + '</p>'
-      + (all.length ? '<div class="gf-grid">' + gotFiles.map(function (f, i) { return tile(f, i, false) }).join('') + gfEnded.map(function (f) { return tile(f, -1, true) }).join('') + '</div>' : '')
-    $('get-go').hidden = !n
-    $('get-go').querySelector('span').textContent = n > 1 ? w('gAll') : w('gGo')
+    var n = gotFiles.length, el = lang === 'el'
+    var line = n ? n + ' ' + (el ? (n === 1 ? 'αρχείο' : 'αρχεία') : (n === 1 ? 'file' : 'files')) + ' · ' + size(bytes) : (el ? 'Ο φάκελος είναι άδειος.' : 'This folder is empty.')
+    var kinds = ['v', 'i', 'd'].filter(function (k) { return all.some(function (f) { return gfKind(f) === k }) })
+    if (gfs.k && kinds.indexOf(gfs.k) < 0) gfs.k = ''
+    var kw = { v: el ? 'Βίντεο' : 'Videos', i: el ? 'Φωτογραφίες' : 'Photos', d: el ? 'Αρχεία' : 'Files' }
+    var keepQ = document.activeElement && document.activeElement.id === 'gf-q'
+    $('get-fold').innerHTML = '<p class="gf-n">' + esc(line) + '</p>'
+      + (all.length > 1 ? '<div class="gf-bar" id="gf-bar"><label class="gf-q">' + GF_I.search + '<input type="search" id="gf-q" placeholder="' + esc(el ? 'Αναζήτηση στα αρχεία' : 'Search in these files') + '" value="' + esc(gfs.q) + '" autocomplete="off"></label>'
+        + (kinds.length > 1 ? '<div class="gf-seg">' + kinds.map(function (k) { return '<button type="button" data-gk="' + k + '" title="' + esc(kw[k]) + '" aria-label="' + esc(kw[k]) + '">' + GF_I[k] + '</button>' }).join('') + '</div>' : '')
+        + '<div class="gf-seg"><button type="button" data-gm="grid" title="Grid" aria-label="Grid">' + GF_I.grid + '</button><button type="button" data-gm="list" title="List" aria-label="List">' + GF_I.list + '</button></div></div>' : '')
+      + '<div id="gf-body"></div>'
+      + '<div class="gf-foot" id="gf-foot"' + (n ? '' : ' hidden') + '><span class="gf-fn">' + esc(line) + '</span><input type="range" class="gf-rng" id="gf-rng" min="150" max="340" step="2" value="' + gfs.tw + '" aria-label="Size"></div>'
+    gfBody(); gfBar()
+    // Download all lives in the foot here; paintGet puts it back for a plain link
+    var go = $('get-go'); $('gf-foot').appendChild(go)
+    go.hidden = !n
+    go.querySelector('span').textContent = n > 1 ? (el ? 'Λήψη όλων' : 'Download all') : w('gGo')
     var one = n === 1 ? gotFiles[0] : null
-    $('get-go').href = one ? one.url : '#'
-    if (one) $('get-go').setAttribute('download', one.name || ''); else $('get-go').removeAttribute('download')
+    go.href = one ? one.url : '#'
+    if (one) go.setAttribute('download', one.name || ''); else go.removeAttribute('download')
     if (zipping) zipLabel(w('zGo')); else zipSoon()
+    if (keepQ) { var qi = $('gf-q'); if (qi) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length) } }
   }
   function gfOpen(f) {
     var lb = document.createElement('div'); lb.className = 'gf-lb'
@@ -4153,8 +4235,15 @@
     $('get-fold').addEventListener('click', function (e) {
       var a = e.target.closest('.gf-dl')
       if (a) { var f0 = gotFiles[+a.dataset.n]; if (f0 && !f0.counted) countHit(f0.token, true); sendBack(); return }
-      var p = e.target.closest('.gf-pic.open'); if (p) gfOpen(gotFiles[+p.dataset.n])
+      var p = e.target.closest('.gf-pic.open'); if (p) { gfOpen(gotFiles[+p.dataset.n]); return }
+      var k = e.target.closest('[data-gk]'); if (k) { gfs.k = gfs.k === k.dataset.gk ? '' : k.dataset.gk; gfBar(); gfBody(); return }
+      var m = e.target.closest('[data-gm]'); if (m) { gfs.mode = m.dataset.gm; gfKeep(); gfBar(); gfBody(); return }
     })
+    $('get-fold').addEventListener('input', function (e) {
+      if (e.target.id === 'gf-q') { gfs.q = e.target.value; gfBody(); return }
+      if (e.target.id === 'gf-rng') { gfs.tw = +e.target.value; var g = $('get-fold').querySelector('.gf-grid'); if (g) g.style.setProperty('--gf-tw', gfs.tw + 'px') }
+    })
+    $('get-fold').addEventListener('change', function (e) { if (e.target.id === 'gf-rng') gfKeep() })
     $('get-pwf').addEventListener('submit', function (e) { e.preventDefault(); getPw = $('get-pw').value; if (getPw) { $('get-pwf').hidden = true; load() } })
     // Report abuse (Alex, 21 Oct): anyone can flag a transfer; the admins get an email (roartransfer-r2 'report')
     $('get-rep').addEventListener('click', function () {
