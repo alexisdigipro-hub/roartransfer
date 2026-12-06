@@ -2671,3 +2671,7 @@ html #view #pgrid.g-big .pact .ico { background: rgba(0,0,0,.45); -webkit-backdr
 .pcol-pop button.on { font-weight: 600 }
 .pcol-pop svg { width: 18px; height: 18px; color: #ff6b5f }
 @media (max-width: 760px) { .pviews.is-list .pcols { display: none } .pl-tr { grid-template-columns: minmax(0, 1fr) 44px !important } .pl-tr > .pl-c, .pl-head > span:not(:first-child):not(:last-child) { display: none } }
+/* the glass card with the name comes out on hover (Alex, 6 Dec); always shown on a touch screen */
+html #view #pgrid.g-big .pinfo { opacity: 0; transform: translateY(8px); transition: opacity .25s ease, transform .3s cubic-bezier(.22, .8, .24, 1) }
+html #view #pgrid.g-big .proj:hover .pinfo, html #view #pgrid.g-big .proj:focus-visible .pinfo, html #view #pgrid.g-big .proj:focus-within .pinfo { opacity: 1; transform: none }
+@media (hover: none) { html #view #pgrid.g-big .pinfo { opacity: 1; transform: none } }
