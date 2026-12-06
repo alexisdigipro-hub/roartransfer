@@ -57,7 +57,7 @@ export default {
     try { meta = await (await fetch(`${FN}?meta=1&t=${m[1]}`, { cf: { cacheTtl: 60 } })).json() } catch (e) {}
     // a function, so a `$` in a title is only text (security check, 26 Oct)
     const html = (await page.text()).replace(/<title>[^<]*<\/title>/, () => tags(m[1], meta))
-    return guard(new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' } }))
+    return guard(new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } }))
   },
 }
 
@@ -81,6 +81,8 @@ function keep(r, url) {
   const p = url.pathname
   if (p.startsWith('/fonts/') || p === '/supabase-2.45.4.js' || (url.searchParams.has('v') && /\.(js|css)$/.test(p))) r.headers.set('Cache-Control', 'public, max-age=31536000, immutable')
   else if (p.startsWith('/stills/') || p === '/og.jpg') r.headers.set('Cache-Control', 'public, max-age=2592000')
+  // the pages themselves are asked again every time (Alex, 6 Dec: a change did not show even after a hard reload)
+  else if (/text\/html/.test(r.headers.get('content-type') || '')) r.headers.set('Cache-Control', 'no-cache')
   return r
 }
 
