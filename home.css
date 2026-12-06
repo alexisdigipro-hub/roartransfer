@@ -1813,3 +1813,14 @@ html:active-view-transition main > .card { -webkit-backdrop-filter: blur(0) satu
 /* Empty bin rides in the top row and grows out at the right, as the folder's link does (Alex, 6 Dec) */
 .dv-top > .dv-binbtn.show:disabled { opacity: .45; cursor: default; }
 .dv-top > .dv-binbtn:not(:disabled):hover { background: rgba(255,80,70,.16); border-color: rgba(255,80,70,.35); }
+/* Our own question window (Alex, 6 Dec), in place of the browser's confirm: the menus' dark glass */
+.rt-ask { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: rgba(6,7,9,.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: rta-in .2s ease both; }
+.rt-ask.out { animation: rta-out .18s ease both; }
+.rt-ask-card { width: min(380px, 100%); padding: 22px 22px 18px; border-radius: 18px; background: rgba(28,30,35,.92); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06); -webkit-backdrop-filter: blur(24px) saturate(140%); backdrop-filter: blur(24px) saturate(140%); color: #fff; display: grid; gap: 18px; animation: rta-pop .32s cubic-bezier(.3,1.4,.5,1) both; }
+.rt-ask-card p { margin: 0; font-size: 14.5px; line-height: 1.45; text-align: center; color: rgba(255,255,255,.9); white-space: pre-line; }
+.rt-ask-row { display: flex; gap: 10px; justify-content: center; }
+.rt-ask-row .pill { min-width: 110px; justify-content: center; }
+.rt-ask-row .pill.red { background: rgba(235,59,48,.92); border-color: rgba(255,120,110,.5); color: #fff; box-shadow: 0 8px 24px rgba(235,59,48,.35); }
+.rt-ask-row .pill.red:hover { background: #ff453a; }
+@keyframes rta-in { from { opacity: 0 } } @keyframes rta-out { to { opacity: 0 } }
+@keyframes rta-pop { from { opacity: 0; transform: scale(.92) } }
