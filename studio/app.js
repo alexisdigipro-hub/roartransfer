@@ -1041,10 +1041,10 @@
       // how big at the foot with the size slider at its right
       view.innerHTML = (!ps.length ? '' : '<div class="head phead projhead"><div class="projbar"><label class="pq"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></svg><input id="pq" type="search" autocomplete="off" placeholder="Search in your projects" aria-label="Search in your projects"></label>' +
         '<button class="btn main" id="np">' + ic('plus') + ' New project</button>' +
-        '<div class="pviews" id="vmode"><button data-m="big" aria-label="Grid" title="Grid"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g></svg></button><button data-m="list" aria-label="List" title="List"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button></div></div><div class="tools"></div></div>') +
+        '<div class="pviews" id="vmode"><button data-m="big" aria-label="Grid" title="Grid"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g></svg></button><button data-m="list" aria-label="List" title="List"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button><button class="pcols" id="pcols" aria-label="Columns" title="Columns"><svg viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></g></svg></button></div></div><div class="tools"></div></div>') +
         (ps.length ? '<div class="grid g-' + pmode + '" id="pgrid">' + ps.map(function (p) {
           return '<div class="proj glass" role="button" tabindex="0" data-p="' + p.id + '"><div class="cover" style="' + (p.cover ? "background:#000 url('" + cssu(p.cover) + "') center/cover" : coverStyle(p.id)) + '">' + '</div>' + '<span class="pact"><button class="ico sm" data-pedit="' + p.id + '" aria-label="Edit ' + esc(p.title) + '" title="Edit">' + ic('pen') + '</button>' + (p.owner === session.user.id ? '<button class="ico sm danger" data-pdel="' + p.id + '" aria-label="Delete ' + esc(p.title) + '" title="Delete">' + ic('trash') + '</button>' : '') + '</span><div class="pinfo"><b>' + esc(p.title) + '</b><span>' + esc(p.artist || (p.owner === session.user.id ? 'Yours' : 'Shared with you')) + ' · ' + (counts[p.id] || 0) + ' file' + (counts[p.id] === 1 ? '' : 's') + '</span><span class="when">' + ago(p.updated_at) + '</span></div></div>'
-        }).join('') + '</div>' + '<div class="pfoot"><span class="pinfo">' + pinfo + '</span><input type="range" class="pzoom" id="pzoom" min="0.7" max="1.5" step="0.01" value="1" aria-label="Size"></div>'
+        }).join('') + '</div>' + '<div class="plist" id="plist"></div><div class="pfoot"><span class="pinfo">' + pinfo + '</span><input type="range" class="pzoom" id="pzoom" min="0.7" max="1.5" step="0.01" value="1" aria-label="Size"></div>'
         : '<div class="empty glass"><span class="ico" style="width:64px;height:64px">' + ic('folder') + '</span><h2>Start your first project</h2><p>A project is one job: a film, a campaign, an album, a shoot. Put its files in it, upload versions, and invite the people you work with.</p><button class="btn main" id="np2">' + ic('plus') + ' New project</button></div>')
       ps.forEach(function (p) { fixCover(p, function (u) { var el = $('[data-p="' + p.id + '"] .cover'); if (el) el.style.background = "#000 url('" + u + "') center/cover" }) })
       $$('[data-p]').forEach(function (b) {
@@ -1069,12 +1069,58 @@
       var pq = $('#pq')
       if (pq) pq.oninput = function () {
         var q = pq.value.trim().toLowerCase()
-        ps.forEach(function (p) { var el = $('[data-p="' + p.id + '"]'); if (el) el.hidden = !!q && ((p.title || '') + ' ' + (p.artist || '')).toLowerCase().indexOf(q) < 0 })
+        ps.forEach(function (p) { var off = !!q && ((p.title || '') + ' ' + (p.artist || '')).toLowerCase().indexOf(q) < 0; $$('[data-p="' + p.id + '"], [data-pl="' + p.id + '"]').forEach(function (el) { el.hidden = off }) })
       }
       var vm = $('#vmode')
+      // list mode as My files' list (Alex, 6 Dec): a table with columns, the dots in the views pick the columns, dots on each row
+      var PCOLS = [['client', 'Client'], ['files', 'Files'], ['upd', 'Updated'], ['made', 'Created']]
+      var pcols = { client: 1, files: 1, upd: 1, made: 0 }
+      try { var pc0 = JSON.parse(store.get('rs-pcols') || 'null'); if (pc0) pcols = pc0 } catch (e) {}
+      var paintList = function () {
+        var box = $('#plist'); if (!box) return
+        var on = PCOLS.filter(function (c) { return pcols[c[0]] })
+        var tpl = 'minmax(0, 2.4fr)' + on.map(function (c) { return c[0] === 'client' ? ' minmax(0, 1.4fr)' : ' 110px' }).join('') + ' 44px'
+        var cell = function (p, k) { return k === 'client' ? esc(p.artist || (p.owner === session.user.id ? 'Yours' : 'Shared with you')) : k === 'files' ? String(counts[p.id] || 0) : k === 'upd' ? ago(p.updated_at) : new Date(p.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) }
+        box.innerHTML = '<div class="pl-tr pl-head" style="grid-template-columns:' + tpl + '"><span>Name</span>' + on.map(function (c) { return '<span>' + c[1] + '</span>' }).join('') + '<span></span></div>' +
+          ps.map(function (p) {
+            return '<div class="pl-tr" role="button" tabindex="0" data-pl="' + p.id + '" style="grid-template-columns:' + tpl + '"><span class="pl-nm"><i class="pl-ic" style="' + (p.cover ? "background:#000 url('" + cssu(p.cover) + "') center/cover" : coverStyle(p.id)) + '"></i><b>' + esc(p.title) + '</b></span>' +
+              on.map(function (c) { return '<span class="pl-c pl-' + c[0] + '">' + cell(p, c[0]) + '</span>' }).join('') +
+              '<button class="pl-more" data-plm="' + p.id + '" aria-label="More" title="More"><svg viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></g></svg></button></div>'
+          }).join('')
+        var q = ($('#pq') && $('#pq').value.trim().toLowerCase()) || ''
+        $$('[data-pl]', box).forEach(function (r) {
+          var p = ps.filter(function (x) { return x.id === r.dataset.pl })[0]
+          if (q) r.hidden = ((p.title || '') + ' ' + (p.artist || '')).toLowerCase().indexOf(q) < 0
+          r.onclick = function (e) { var m = e.target.closest('[data-plm]'); if (m) { e.stopPropagation(); var rc = m.getBoundingClientRect(); projCtx(ps, p.id, rc.left, rc.bottom + 4); return } go('#p/' + p.id) }
+          r.onkeydown = function (e) { if (e.key === 'Enter') go('#p/' + p.id) }
+          r.oncontextmenu = function (e) { e.preventDefault(); projCtx(ps, p.id, e.clientX, e.clientY) }
+        })
+      }
+      var setMode = function (m) {
+        pmode = m; store.set('rs-view', m)
+        $$('[data-m]', vm).forEach(function (x) { x.classList.toggle('on', x.dataset.m === m) })
+        vm.classList.toggle('is-list', m === 'list')
+        var g = $('#pgrid'), l = $('#plist')
+        if (g) g.hidden = m === 'list'
+        if (l) { l.hidden = m !== 'list'; if (m === 'list') paintList() }
+      }
+      var pcolsMenu = function (btn) {
+        var was = $('.pcol-pop'); if (was) { was.parentNode.removeChild(was); return }
+        var tk = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        var pop = document.createElement('div'); pop.className = 'pcol-pop'
+        var paint = function () { pop.innerHTML = PCOLS.map(function (c) { return '<button type="button" data-pc="' + c[0] + '"' + (pcols[c[0]] ? ' class="on"' : '') + '><span>' + c[1] + '</span>' + (pcols[c[0]] ? tk : '') + '</button>' }).join('') }
+        paint(); document.body.appendChild(pop)
+        var r = btn.getBoundingClientRect(); pop.style.top = (r.bottom + 8) + 'px'; pop.style.right = Math.max(8, innerWidth - r.right) + 'px'
+        pop.onclick = function (e) { var c = e.target.closest('[data-pc]'); if (!c) return; pcols[c.dataset.pc] = pcols[c.dataset.pc] ? 0 : 1; store.set('rs-pcols', JSON.stringify(pcols)); paint(); paintList() }
+        setTimeout(function () { document.addEventListener('click', function shut(e) { if (!pop.contains(e.target) && !btn.contains(e.target)) { if (pop.parentNode) pop.parentNode.removeChild(pop); document.removeEventListener('click', shut) } }) }, 0)
+      }
       if (vm) {
-        $$('button', vm).forEach(function (b) { b.classList.toggle('on', b.dataset.m === pmode) })
-        vm.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-view', b.dataset.m); $$('button', vm).forEach(function (x) { x.classList.toggle('on', x === b) }); var g = $('#pgrid'); g.className = 'grid g-' + b.dataset.m; g.classList.add('swap'); setTimeout(function () { g.classList.remove('swap') }, 400) }
+        setMode(pmode)
+        vm.onclick = function (e) {
+          var b = e.target.closest('button'); if (!b) return
+          if (b.id === 'pcols') { pcolsMenu(b); return }
+          setMode(b.dataset.m); var g = $('#pgrid'); if (g && !g.hidden) { g.classList.add('swap'); setTimeout(function () { g.classList.remove('swap') }, 400) }
+        }
       }
       // the size slider, as My files' (0.7 to 1.5, kept in rs-pz; a double click puts it back)
       var pz = $('#pzoom')
