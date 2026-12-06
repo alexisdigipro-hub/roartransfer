@@ -2577,3 +2577,24 @@ html:not(.rt-greek) .rt-lang, html:not(.rt-greek) .langb { display: none !import
 /* A right click never picks up the words of a button (Alex, 6 Dec); fields keep theirs */
 button, .pill, [role="button"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+/* Studio's background photo darker and tinted (Alex, 6 Dec: "50% darker, and 50% the accent's colour, dark with it") */
+html[data-look="rt"] body::before {
+  background-image: linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.5)), linear-gradient(color-mix(in srgb, var(--acc) 50%, transparent), color-mix(in srgb, var(--acc) 50%, transparent)), var(--bgimg);
+  background-blend-mode: normal, color, normal;
+  background-size: cover; background-position: center }
+/* the projects' bar, as My files' (Alex, 6 Dec) */
+.projbar { display: flex; align-items: center; gap: 10px; margin: 0 0 18px }
+.projbar .pq { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 18px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); transition: background .2s, border-color .2s; cursor: text }
+.projbar .pq:focus-within { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18) }
+.projbar .pq svg { width: 19px; height: 19px; color: var(--muted, rgba(255,255,255,.55)); flex: none }
+.projbar .pq input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: inherit; font: 15px var(--sans) }
+.projbar .pq input::-webkit-search-cancel-button { filter: invert(1) opacity(.5) }
+.projbar .btn.main, .projbar .vmode { flex: none; height: 48px }
+.phead .tools .srch { display: none }
+.proj[hidden] { display: none !important }
+@media (max-width: 640px) { .projbar { flex-wrap: wrap } .projbar .pq { flex: 1 1 100%; height: 46px } .projbar .btn.main { flex: 1 } }
+.projbar { flex: none }
+.projbar .ptools { display: flex; gap: 8px; flex: none }
+.projbar .ptools .srch { display: none }
+.projbar .ptools .bell { width: 48px; height: 48px }
+@media (max-width: 640px) { .projbar .vmode, .projbar .ptools { flex: none } }

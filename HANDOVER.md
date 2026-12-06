@@ -53,6 +53,7 @@ clashing classes, about 30 clashing ids, two routers), Studio's own document now
 - Open: on an iPhone a PDF inside a page may show only its first page; if Alex sees that, open it in Safari's own viewer.
 
 ## 6 December 2026, later
+- Studio: the background photo 50% darker with a 50% wash of the accent (body::before, blend color); the Projects page has My files' bar: a wide search that filters the projects, New project in the kinds' place, then the views (.projbar, kept still with the head by vbWrap); the bell stays where it was.
 - Links show a change at once: the Worker asks GitHub Pages for a page under a passing extra key (__rtv, every 5 s, never seen in the address), so GitHub's 10-minute CDN copy of each link address is skipped. Deployed 6 Dec.
 - One file's link matches version I of the sample (Alex, 6 Dec: "do you see them the same?"): the file is one plain line, the name in bold at the left and the size at the right, no box and no icon (#get-list.one); Download 52px, 16px words. The sender stays the logo and "sent you" in the middle, as Alex asked.
 - One file's link, version I of https://claude.ai/artifact/H7dk9MvN9keKqmSnbzLecw (Alex, 6 Dec: "I", keeping the logo and "sent you" as they were): the card 572px (10% wider); under Download a box with how long is left ("3 days left", the day and hour) and a bar that empties toward the end (#get-clock; the whole is the plan's days that hold what is left, 1 / 3 / 7 / 30, since the link does not say when it began; orange in the last day). The Expires chip is not shown there any more.
