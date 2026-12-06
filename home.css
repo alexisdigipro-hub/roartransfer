@@ -1681,3 +1681,5 @@ html:active-view-transition main > .card { -webkit-backdrop-filter: blur(0) satu
 #dv-title[hidden] { display: none !important; }
 /* every gap in MyDrive's top row the same as the search's to the first sign (Alex, 6 Dec) */
 @media (min-width: 561px) { .dv-top > * { margin-left: 0 !important; margin-right: 0 !important; } }
+/* no X in MyDrive (Alex, 6 Dec): the folder's link takes its place at the end of the row */
+#dv-exit { display: none !important; }
