@@ -4218,6 +4218,35 @@
   // a link with many files gets the worker ready while they look at the list, so the click starts at once
   var zipSw = null
   function zipSoon() { if (!zipSw && gotFiles.length > 1) zipSw = zipWorker() }
+  // one .zip made by roartransfer.com itself (cloudflare/worker.js /__zipall): the files' tokens and tickets go there in
+  // a form, and what comes back is saved by the browser like any download, with its own progress. Only for files that
+  // come through roar-transfer-get (R2); false when one does not, so the older ways take over.
+  function zipServer(list, fail) {
+    var job = []
+    for (var i = 0; i < list.length; i++) {
+      try {
+        var u = new URL(list[i].url), t = u.searchParams.get('t') || ''
+        if (!/\/functions\/v1\/roar-transfer-get$/.test(u.pathname) || u.searchParams.get('dl') !== '1' || !/^[A-Za-z0-9]{6,32}$/.test(t) || !(Number(list[i].size) >= 0)) return false
+        job.push({ t: t, c: u.searchParams.get('c') || '', name: list[i].name || 'file', size: Number(list[i].size) })
+      } catch (e) { return false }
+    }
+    if (job.length > 900) return false
+    var fr = document.createElement('iframe'); fr.hidden = true; fr.name = 'rtzip' + Date.now().toString(36)
+    document.body.appendChild(fr)
+    // a download leaves the frame empty; words in it are the site saying why there is no zip
+    fr.addEventListener('load', function () {
+      var txt = ''
+      try { txt = (fr.contentDocument && fr.contentDocument.body && fr.contentDocument.body.textContent || '').trim() } catch (e) {}
+      if (txt) fail(txt.slice(0, 140))
+    })
+    var fm = document.createElement('form'); fm.method = 'post'; fm.action = '/__zipall'; fm.target = fr.name; fm.hidden = true
+    var inp = document.createElement('input'); inp.type = 'hidden'; inp.name = 'j'; inp.value = JSON.stringify({ name: zipName(), files: job })
+    fm.appendChild(inp); document.body.appendChild(fm); fm.submit(); fm.remove()
+    zipLabel(w('zGo'))
+    setTimeout(function () { zipping = false; zipLabel() }, 8000)
+    setTimeout(function () { fr.remove() }, 6 * 3600 * 1000)
+    return true
+  }
   async function zipAll() {
     if (zipping) return
     var list = gotFiles.filter(function (f) { return !f.used })
@@ -4258,6 +4287,8 @@
         return
       }
     }
+    // no worker (Safari): the site itself makes the zip, any size (Alex, 13 Dec: past 2 GB it went one by one)
+    if (zipServer(list, fail)) { count(); return }
     // no worker: in memory, when it fits
     if (total > ZIP_MEM) { zipping = false; oneByOne(list); return }
     try {
