@@ -1,6 +1,30 @@
-# RoarTransfer · handover (5 December 2026, evening)
+# RoarTransfer · handover (16 December 2026)
 
 Read this first. README.md describes every feature; this note says where things stand and what the next job is.
+
+## Where things stand (16 December 2026)
+Everything below this section is live. What is still open, in one place:
+- **Download all (.zip)** is made by the site since 13 Dec (Worker /__zipall). Proved with a small real link; not yet
+  seen in a real Safari nor with a link of many GB (Alex's DJI link was the reason). If a huge zip stops half way, look at
+  the Worker's CPU time first (limits.cpu_ms 300000; the CRC of every byte is worked out there).
+- **A link's picture in chats** (8 Dec): a file's own link (roartransfer.com/<file token>) takes the picture of the upload
+  it was sent in when it has none of its own (roar-transfer-get v36 preview(): coverKey, never sent out in ?meta=1). Only
+  the upload's first file gets it; the other files' own links still show the plain og.jpg. Covers are made at send by the
+  page (makeCover), by RoarMe (r2upload.js coverFor) and by the iPhone app (Uploader.cover), never for a password or a
+  pay-locked transfer. RoarMe no longer keeps a plain RoarTransfer card (roar-unfurl v3: two minutes; linkCard.jsx plainRt).
+- **RoarTransfer for iPhone** (roarme repository, transfer-ios/): three tabs (Send, My Files, Account). Version 1.0.0 was
+  approved by App Review; 1.0.1 is being built (a link's video or photo shows itself). Share to RoarTransfer is still out
+  of the builds until Alex makes the App Group group.com.themadlions.roartransfer in developer.apple.com and ticks it on
+  both App IDs (com.themadlions.roartransfer and com.themadlions.roartransfer.share).
+- **Greek is off** on the site since 6 Dec ("we do the Greek later"); window.RT_GREEK brings it back.
+- **Not seen on a real iPhone**: Studio inside the page's frame (scrolling, the keyboard in Settings, full-screen video),
+  a PDF inside a page.
+- **Asked, not answered**: a star on Studio folders (needs a database change).
+- **Parked by Alex** (he will say when): cloud space packages for Pro (R2 goes from $0.015 to $0.0185 per GB per month on
+  15 March 2027, count with the new price), selling Pro (a KAD first; Paddle or Lemon Squeezy; Apple's In-App Purchase
+  inside the iPhone app), Pro's prices, the Greek.
+- **Can be removed**: the old My Brand code in home.js (paintBrandPage and around), no longer reached.
+- This repository has no build check: a PR is merged once `sh build.sh` ran and the change was seen in Chromium.
 
 ## Done on 5 December 2026, evening: one page for the whole site
 Alex asked that going between tabs never reloads or jumps. Instead of merging the two programs (two stylesheets with
