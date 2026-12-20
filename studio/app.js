@@ -1271,7 +1271,9 @@
       ? '<span class="fi lib-fi">' + ic('image') + '</span><div style="min-width:0"><h1>' + esc((share.data.library && share.data.library.name) || 'Photo library') + '</h1><div class="sub">' + esc(pr.title) + ' · ' + here.length + ' photo' + (here.length === 1 ? '' : 's') + (share.data.project.owner_name ? ' · from ' + esc(share.data.project.owner_name) : '') + '</div></div>'
       : folder
       ? '<button class="ico" id="fback" aria-label="Back to ' + esc(pr.title) + '">' + ic('back') + '</button>' + (lib ? '<span class="fi lib-fi">' + ic('image') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#f0e6da,#b9aa98);color:#2a211a">' + ic('folder') + '</span>') + '<div style="min-width:0"><h1>' + esc(folder.name) + '</h1><div class="sub">' + (lib ? 'Photo library · ' : '') + esc(pr.title) + ' · ' + here.length + (lib ? ' photo' : ' file') + (here.length === 1 ? '' : 's') + '</div></div>'
-      : (share ? '' : BACK_HOME) + '<button class="pcover' + (edit && !share ? ' edit' : '') + '" id="pcover" style="' + coverAttr(pr) + '" aria-label="' + (edit && !share ? 'Change the cover' : esc(pr.title)) + '">' + (edit && !share ? '<i>' + ic('image') + '</i>' : '') + '</button><div style="min-width:0"><h1>' + esc(pr.title) + '</h1><div class="sub">' + esc(pr.artist || '') + (pr.artist ? ' · ' : '') + c.tracks.length + ' file' + (c.tracks.length === 1 ? '' : 's') + (share ? (share.data.project.owner_name ? ' · shared by ' + esc(share.data.project.owner_name) : '') : '') + '</div></div>'
+      : (share ? '' : BACK_HOME) + '<button class="pcover' + (edit && !share ? ' edit' : '') + '" id="pcover" style="' + coverAttr(pr) + '" aria-label="' + (edit && !share ? 'Change the cover' : esc(pr.title)) + '">' + (edit && !share ? '<i>' + ic('image') + '</i>' : '') + '</button>' + (share ? '<div style="min-width:0"><h1>' + esc(pr.title) + '</h1><div class="sub">' + esc(pr.artist || '') + (pr.artist ? ' · ' : '') + c.tracks.length + ' file' + (c.tracks.length === 1 ? '' : 's') + (share.data.project.owner_name ? ' · shared by ' + esc(share.data.project.owner_name) : '') + '</div></div>'
+        // one line, smaller (Alex, 20 Dec: "not two lines; one line, the client and the title, in smaller letters")
+        : '<div class="ptitle" title="' + c.tracks.length + ' file' + (c.tracks.length === 1 ? '' : 's') + '"><h1>' + (pr.artist ? '<span>' + esc(pr.artist) + '</span>' : '') + '<b>' + esc(pr.title) + '</b></h1></div>')
     var tools = share ? '' : (edit ? '<button class="btn main" id="new-btn">' + ic('plus') + ' New</button>' : '') +
       (edit && lib ? '<button class="btn" id="lib-send" title="Send for selection" aria-label="Send for selection">' + ic('share') + ' Send for selection</button><button class="btn" id="lib-wm" title="Watermark" aria-label="Watermark">' + ic('pen') + ' Watermark</button>' : '') +
       (edit && !folder ? '<button class="btn" id="sh-btn" aria-label="Share">' + ic('share') + ' Share</button>' : '') +
@@ -1331,7 +1333,12 @@
     var mine = sel ? here.filter(function (t) { return myPick(t.id) }).length : 0
     var hello = sel && !session && !store.get('rs-sel-hi') ? '<div class="selhi glass"><button class="ico sm x" id="selhi-x" aria-label="Close">' + ic('x') + '</button><b>Choose your photos</b><p>Tap the heart on the photos you want and open any photo to leave a note on it. When you are done, press <b>Send my selection</b>.</p><p class="muted">You do not need an account. With a free RoarTransfer account you keep all your selections in one place.</p><div class="row"><a class="btn main sm" href="../" target="_blank" rel="noopener">Create a free account</a><button class="btn sm" id="selhi-go">Continue without</button></div></div>' : ''
     var sendBar = sel ? '<div class="selbar glass" id="selbar"><span><b>' + mine + '</b> photo' + (mine === 1 ? '' : 's') + ' chosen</span><button class="btn main" id="sel-send"' + (mine ? '' : ' disabled') + '>' + ic('check') + ' Send my selection</button></div>' : ''
-    view.innerHTML = brandBanner() + '<div class="head">' + head + '<div class="tools">' + tools + '</div></div>' + extra + hello + (lib && edit ? '<div id="lib-sels"></div>' : '') +
+    // the projects' own search bar, in the project too, between the title and New (Alex, 20 Dec: "the same bar, not the
+    // button that opens a search"); it filters what is on this page, and / or Cmd+K still searches everything
+    var fqKey = pr.id + ':' + (folder ? folder.id : ''), fqWas = $('#fq'), fqFocus = fqWas && document.activeElement === fqWas
+    if (drawProject.qk !== fqKey) { drawProject.qk = fqKey; drawProject.q = '' }
+    var fqBar = share ? '' : '<label class="pq fq"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></svg><input id="fq" type="search" autocomplete="off" placeholder="Search in this ' + (folder ? 'folder' : 'project') + '" aria-label="Search in this ' + (folder ? 'folder' : 'project') + '"></label>'
+    view.innerHTML = brandBanner() + '<div class="head' + (share ? '' : ' fqhead') + '">' + head + fqBar + '<div class="tools">' + tools + '</div></div>' + extra + hello + (lib && edit ? '<div id="lib-sels"></div>' : '') +
       '<div class="fv-row">' + (kinds.length > 1 ? '<div class="lens-group ktabs" id="ktabs"><span class="lens"></span><button data-k="all"' + (kindTab === 'all' ? ' class="on"' : '') + '>All <small>' + here.length + '</small></button>' + kinds.map(function (k) { return '<button data-k="' + k + '"' + (kindTab === k ? ' class="on"' : '') + '><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + ' <small>' + counts[k] + '</small></button>' }).join('') + '</div>' : '<span></span>') + fvCtl + '</div>' +
       pickBar + '<div class="tracks fv-' + fvMode + '" id="tracks" style="' + fvVar(fvMode, fvSize(fvMode)) + '">' + holdersHtml + (function () {
         // in All, the files go in groups by kind, each under its own line
@@ -1388,6 +1395,21 @@
       copyText(names.join(' '), names.length + ' name' + (names.length === 1 ? '' : 's') + ' copied: paste them in Lightroom, Library Filter > Text > Filename > Contains')
     }
     if ($('#fin-btn')) $('#fin-btn').onclick = function () { go('#f/' + pr.id) }
+    var fq = $('#fq')
+    if (fq) {
+      var fold = function (t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') }
+      var fqRun = function () {
+        var q = fold(fq.value.trim()), box = $('#tracks'), seen = 0; drawProject.q = fq.value
+        if (!box) return
+        $$('.trk', box).forEach(function (el) { var nm = $('.nm', el), off = !!q && fold(nm ? nm.textContent : '').indexOf(q) < 0; el.hidden = off; if (!off) seen++ })
+        // a kind's line with nothing under it goes too
+        $$('.kgroup', box).forEach(function (g) { var n = g.nextElementSibling, any = 0; while (n && !n.classList.contains('kgroup')) { if (n.classList.contains('trk') && !n.hidden) any++; n = n.nextElementSibling } g.hidden = !any; var gs = $('span', g); if (gs) gs.textContent = any })
+        var no = $('#fq-no'); if (q && !seen) { if (!no) { box.insertAdjacentHTML('afterend', '<p class="muted fq-no" id="fq-no"></p>'); no = $('#fq-no') } no.textContent = 'Nothing here is called \u201c' + fq.value.trim() + '\u201d.' } else if (no) no.remove()
+      }
+      fq.value = drawProject.q || ''; fq.oninput = fqRun
+      if (fq.value) fqRun()
+      if (fqFocus) { fq.focus(); try { fq.setSelectionRange(fq.value.length, fq.value.length) } catch (e) {} }
+    }
     if ($('#ktabs')) { var kt = $('#ktabs'); setTimeout(function () { lens(kt) }, 30); kt.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; kindTab = b.dataset.k; store.set('rs-kind', kindTab); drawProject(c) } }
     $$('[data-pl]').forEach(function (b) { b.onclick = function () { go('#l/' + b.dataset.pl) } })
     $$('[data-fd]').forEach(function (b) { b.onclick = function () { go('#d/' + b.dataset.fd) } })

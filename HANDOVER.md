@@ -26,6 +26,21 @@ Everything below this section is live. What is still open, in one place:
 - **Can be removed**: the old My Brand code in home.js (paintBrandPage and around), no longer reached.
 - This repository has no build check: a PR is merged once `sh build.sh` ran and the change was seen in Chromium.
 
+## 20 December 2026: a project's head
+- Inside a project (and a plain folder) the head has the projects' own search bar between the title and New (Alex: "the
+  same bar, not the button that opens a search"): studio/app.js drawProject `#fq` (`.pq.fq` in `.head.fqhead`), which
+  filters the rows of this page by name as you type (accents ignored; a kind's line with nothing left hides, "Nothing
+  here is called ..." when empty; the words are kept while the page redraws). The round search button is hidden there;
+  `/` and Cmd+K still open Search everything. A share link's page is untouched.
+- A project's title is one line, smaller: the client in grey, a dot, the title in bold (`.ptitle`); the number of files
+  left the head (it is the title's tooltip, and All shows it). On a phone: back and cover, the title, the bar, the buttons.
+- Seen in Chromium at 1440 and iPhone 13 with a made-up project (tracks, versions and a folder routed over lib.js's stubs).
+  Not seen on a real iPhone.
+- Asked by Alex the same evening, not built yet: the "Create a new item" window (New) looks off; he wants plain choices
+  (Audio, Video, Photo, Folder, File). Waiting for his answers on what happens to Selection folder, New playlist and
+  From RoarTransfer. He also thought about typed projects (Photo / Video / Audio / Files) and dropped it; and said the
+  project should not open on All with everything mixed (still thinking, nothing to build yet).
+
 ## Done on 5 December 2026, evening: one page for the whole site
 Alex asked that going between tabs never reloads or jumps. Instead of merging the two programs (two stylesheets with
 clashing classes, about 30 clashing ids, two routers), Studio's own document now lives **inside** RoarTransfer's page:
