@@ -1,5 +1,14 @@
 # RoarTransfer · handover (16 December 2026)
 
+## 22 December 2026: the iPhone app 1.0.2 and the clean-up of the storage
+
+- The app (repository roarme, transfer-ios/): uploads go on with the phone locked or the app closed; what failed or was
+  stopped stays chosen; speed and time left; Delete goes to the Bin with Restore in the app; light preview pictures, a
+  video's from the 6th to 7th second; no needless sign-outs; Sign in with Apple and Google; one Back on a link's page.
+  An upload was cut half way in the simulator and the very same 950 MB file came back. Not yet tried on Alex's iPhone.
+- roartransfer-r2 v35 (live): the hourly sweep reads every live link page by page and stops before deleting on any error.
+- Open: Share to RoarTransfer needs the App Group group.com.themadlions.roartransfer (Alex, developer.apple.com).
+
 Read this first. README.md describes every feature; this note says where things stand and what the next job is.
 
 ## Where things stand (16 December 2026)
