@@ -410,7 +410,7 @@
       rcMode(false); ungate()
     } catch (x) { e.textContent = w('offline'); e.hidden = false } finally { $('mfa-go').disabled = false }
   }
-  $('mfa-x').addEventListener('click', function () { rcMode(false); gate = false; gated = false; $('pw').value = ''; sb.auth.signOut() })
+  $('mfa-x').addEventListener('click', function () { rcMode(false); gate = false; gated = false; $('pw').value = ''; sb.auth.signOut({ scope: 'local' }) })
   function authFn(body) {
     return fetch(URL_ + '/functions/v1/roartransfer-auth', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return { error: 'Error ' + r.status } }) })
@@ -444,9 +444,9 @@
       resetting = false; $('npw').value = ''; signedIn()
     })
   })
-  $('out').addEventListener('click', function () { if (busy) return; sb.auth.signOut() })
+  $('out').addEventListener('click', function () { if (busy) return; sb.auth.signOut({ scope: 'local' }) })
   // Sign out, a round button at the end of the account pill on every tab (Alex, 2 Dec: "there is no sign out anywhere")
-  $('out2').addEventListener('click', function () { if (busy) return; sb.auth.signOut() })
+  $('out2').addEventListener('click', function () { if (busy) return; sb.auth.signOut({ scope: 'local' }) })
   // while a sign-in waits for its two-step code (or for the check whether it needs one), the page stays signed out
   if (hope) {
     try {
@@ -4501,7 +4501,7 @@
   $('set-btn').addEventListener('click', function () { if (!oneLink('/studio/#settings')) location.href = '/studio/#settings' })
   $('sm').addEventListener('click', function (e) { if (e.target.closest('[data-smx]')) setClose() })
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sm').hidden) setClose() })
-  $('set-out').addEventListener('click', function () { if (busy) return; setClose(); sb.auth.signOut() })
+  $('set-out').addEventListener('click', function () { if (busy) return; setClose(); sb.auth.signOut({ scope: 'local' }) })
   // Your brand and What Pro gives stay folded until asked for, so the window stays short
   function fold(btn, body) {
     $(btn).addEventListener('click', function () {
