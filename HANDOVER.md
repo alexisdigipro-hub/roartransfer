@@ -1,5 +1,10 @@
 # RoarTransfer · handover (16 December 2026)
 
+## 25 December 2026: Sign out ends only this device
+
+- Every signOut() here now asks scope local (home.js, studio/app.js). With no scope supabase-js signs the person out on every
+  device and ends the Roar connector in Claude too. Rule: never call signOut() without a scope.
+
 ## 22 December 2026: the iPhone app 1.0.2 and the clean-up of the storage
 
 - The app (repository roarme, transfer-ios/): uploads go on with the phone locked or the app closed; what failed or was

@@ -706,7 +706,7 @@
     var name = (me && me.name) || (session.user.email || '').split('@')[0]
     r.innerHTML = ''; toolBtns()
     $('#me-btn').onclick = function () { go('#settings') }
-    var rout = $('#rt-out'); if (rout) rout.onclick = function () { sb.auth.signOut().then(outHome) }
+    var rout = $('#rt-out'); if (rout) rout.onclick = function () { sb.auth.signOut({ scope: 'local' }).then(outHome) }
     bellCount(); dockTools()
   }
   function toolBtns() {
@@ -902,7 +902,7 @@
         })
       })
     }
-    $('#mfa-x').onclick = function () { needMfa = false; mode(); sb.auth.signOut() }
+    $('#mfa-x').onclick = function () { needMfa = false; mode(); sb.auth.signOut({ scope: 'local' }) }
     paint()
     if (needMfa) { mode('mfa'); setTimeout(function () { $('#mfa-c').focus() }, 30) }
   }
@@ -4114,7 +4114,7 @@
       if (isBr) brWire($('.s4-body', view), $('.s4-tw', view))
       if (had && setWas && setWas !== (page || '') && window.rtSlide) rtSlide($('.s4-body', view))
       var s4t = $('#s4-tabs', view); if (s4t) { lens(s4t); requestAnimationFrame(function () { lens(s4t); var on = $('button.on', s4t); if (on && s4t.scrollWidth > s4t.clientWidth) s4t.scrollLeft = on.offsetLeft - (s4t.clientWidth - on.offsetWidth) / 2 }) }
-      var sdo = $('#sd-out', view); if (sdo) sdo.onclick = function () { sb.auth.signOut().then(outHome) }
+      var sdo = $('#sd-out', view); if (sdo) sdo.onclick = function () { sb.auth.signOut({ scope: 'local' }).then(outHome) }
       if (cur) $$('.set2 > .sg', view).forEach(function (g) { if (g.id !== 'sg-' + cur[0]) g.parentNode.removeChild(g) })
       if (had && setWas === (page || '')) window.scrollTo(0, keepY); else window.scrollTo(0, 0)
       var s4b = $('.s4-body', view); if (s4b) s4b.scrollTop = had && setWas === (page || '') ? keepB : 0
@@ -4129,7 +4129,7 @@
         $$('button', g).forEach(function (b) { b.classList.toggle('on', b.dataset.l === l) }); setTimeout(function () { lens(g) }, 30)
         g.onclick = function (e) { var b = e.target.closest('button'); if (!b || b.dataset.l === l) return; try { localStorage.setItem('roartransfer.lang', b.dataset.l) } catch (er) {} RSLang.set(b.dataset.l) }
       })
-      on('#st-out', function (b) { b.onclick = function () { sb.auth.signOut().then(outHome) } })
+      on('#st-out', function (b) { b.onclick = function () { sb.auth.signOut({ scope: 'local' }).then(outHome) } })
       // transfers
       var flip = function (id, fn) { on(id, function (el) { el.onclick = function () { var v = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', v); fn(v, this) } }) }
       var setMail = function (k, v, el) {
