@@ -2448,6 +2448,7 @@ body.has-mini footer.sfoot.rt-foot { padding-bottom: 96px }
 
 /* Storage, opened in place in Settings > Account */
 .st-sto { display: grid; gap: 10px; padding: 4px 0 12px }
+.klegend i.free { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.28) }
 .st-sto .kbar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.08) }
 .st-sto-l { display: grid; gap: 4px }
 .st-sto-r { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: 14px; background: rgba(255,255,255,.04); color: var(--text); text-align: left; cursor: pointer; font: inherit }

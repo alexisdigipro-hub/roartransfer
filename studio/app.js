@@ -4036,7 +4036,7 @@
           row('Email', '<span data-notr>' + esc(session.user.email || '') + '</span>') +
           row('Plan', plan, pro ? '<b class="rt-pro">PRO</b>' : '<a class="btn sm main" href="../pricing/">See Pro</a>') +
           row('Picture', 'Shown beside your notes and in projects', '<button class="set-ava" id="st-pic" aria-label="Change picture" style="' + (me && me.avatar ? "background-image:url('" + String(me.avatar).replace(/'/g, '%27') + "')" : 'background:hsl(' + hue(session.user.id) + ',55%,40%)') + '">' + (me && me.avatar ? '' : esc(initials(name))) + '</button>') +
-          (pro || usage.bytes ? row('Studio storage', 'Files in your Studio projects: ' + (usage.bytes ? size(usage.bytes) : 'nothing yet'), '<button class="btn sm" id="go-sto" aria-expanded="' + !!stoOpen + '">' + ic('disk') + (stoOpen ? ' Hide' : ' See storage') + '</button>') + stoPanel(usage) : '') +
+          (pro || usage.bytes ? row(usage.space && usage.space.limit ? 'Your space' : 'Studio storage', usage.space && usage.space.limit ? gb10(usage.space.used) + ' of ' + gb10(usage.space.limit) + ' used' : 'Files in your Studio projects: ' + (usage.bytes ? size(usage.bytes) : 'nothing yet'), '<button class="btn sm" id="go-sto" aria-expanded="' + !!stoOpen + '">' + ic('disk') + (stoOpen ? ' Hide' : ' See storage') + '</button>') + stoPanel(usage) : '') +
           // Greek is off for now (Alex, 6 Dec: "we do the Greek later"); the row comes back with it
           (window.RT_GREEK ? row('Language', 'For RoarTransfer and Studio', '<div class="lens-group" id="st-lang" data-notr><span class="lens"></span><button data-l="en">English</button><button data-l="el">Ελληνικά</button></div>') : '')) +
         card('Sign-in and security', 'Your name, password and two-step verification live in your Roar account, the same for every Roar app.',
@@ -4177,14 +4177,28 @@
   // Storage lives in Settings > Account (Alex, 5 Dec: one site, no page of its own in another look): what each project holds,
   // opened in place under the Account's storage row
   var stoOpen = false
+  // the space in GB as a Mac counts them
+  function gb10(n) { n = Number(n) || 0; return n >= 1e12 ? (n / 1e12).toFixed(n % 1e12 ? 2 : 0) + ' TB' : n >= 1e9 ? (n / 1e9).toFixed(n >= 1e11 && n % 1e9 === 0 ? 0 : 1).replace(/\.0$/, '') + ' GB' : n >= 1e6 ? Math.round(n / 1e6) + ' MB' : n ? '1 MB' : '0 GB' }
   function stoPanel(d) {
     d = d || {}
+    var sz = d.space && d.space.limit ? gb10 : size
     var tot = d.bytes || 0, ps = d.projects || [], k = d.kinds || { audio: 0, video: 0, image: 0 }, top = Math.max(1, ps.reduce(function (a, p) { return Math.max(a, p.bytes) }, 0))
     var seg = function (n, col) { return tot ? '<i style="width:' + (n / tot * 100) + '%;background:' + col + '"></i>' : '' }
-    return '<div class="st-sto" id="st-sto"' + (stoOpen ? '' : ' hidden') + '>'
-      + '<div class="kbar">' + seg(k.audio, accCol()) + seg(k.video, '#e9e2d8') + seg(k.image, '#8a8f98') + '</div>'
-      + '<div class="klegend"><span><i style="background:' + accCol() + '"></i>Audio ' + size(k.audio) + '</span><span><i style="background:#e9e2d8"></i>Video ' + size(k.video) + '</span><span><i style="background:#8a8f98"></i>Pictures ' + size(k.image) + '</span></div>'
-      + (ps.length ? '<div class="st-sto-l">' + ps.map(function (p) { return '<button type="button" class="st-sto-r" data-p="' + p.id + '"><span class="nm"><b>' + esc(p.title) + '</b><small>' + p.files + ' file' + (p.files === 1 ? '' : 's') + (p.finals ? ' · ' + size(p.finals) + ' final' : '') + '</small></span><span class="pbar"><i style="width:' + Math.max(1, p.bytes / top * 100) + '%"></i></span><span class="t">' + size(p.bytes) + '</span></button>' }).join('') + '</div>' : '')
+    // one space for the Studio and the transfers (Alex, 26 Dec 2026; roarme supabase/transfer-space.sql): what fills it, what is left
+    var sp = d.space && d.space.limit ? d.space : null, all = ''
+    if (sp) {
+      var pc = function (n, col) { return n ? '<i style="width:' + Math.max(0.6, n / sp.limit * 100) + '%;background:' + col + '"></i>' : '' }
+      var lg = function (n, col, t) { return '<span><i style="background:' + col + '"></i>' + t + ' ' + gb10(n) + '</span>' }
+      var tr = sp.sent + sp.bin
+      all = '<div class="kbar">' + pc(sp.studio, accCol()) + pc(tr, '#e9e2d8') + pc(sp.received, '#8a8f98') + '</div>'
+        + '<div class="klegend">' + lg(sp.studio, accCol(), 'Studio') + lg(tr, '#e9e2d8', 'Transfers') + lg(sp.received, '#8a8f98', 'Received') + '<span><i class="free"></i>Left ' + gb10(sp.left) + '</span></div>'
+        + '<p class="muted" style="margin:0;font-size:12.5px">One transfer can be as big as the space you have left. A transfer frees its space when its link ends or when you empty it from the Bin.</p>'
+    }
+    return '<div class="st-sto" id="st-sto"' + (stoOpen ? '' : ' hidden') + '>' + all
+      // the kinds of files, only where there is no space to show (an admin has no limit)
+      + (sp ? '' : '<div class="kbar">' + seg(k.audio, accCol()) + seg(k.video, '#e9e2d8') + seg(k.image, '#8a8f98') + '</div>'
+        + '<div class="klegend"><span><i style="background:' + accCol() + '"></i>Audio ' + size(k.audio) + '</span><span><i style="background:#e9e2d8"></i>Video ' + size(k.video) + '</span><span><i style="background:#8a8f98"></i>Pictures ' + size(k.image) + '</span></div>')
+      + (ps.length ? '<div class="st-sto-l">' + ps.map(function (p) { return '<button type="button" class="st-sto-r" data-p="' + p.id + '"><span class="nm"><b>' + esc(p.title) + '</b><small>' + p.files + ' file' + (p.files === 1 ? '' : 's') + (p.finals ? ' · ' + sz(p.finals) + ' final' : '') + '</small></span><span class="pbar"><i style="width:' + Math.max(1, p.bytes / top * 100) + '%"></i></span><span class="t">' + sz(p.bytes) + '</span></button>' }).join('') + '</div>' : '')
       + '<p class="muted" style="margin:0;font-size:12.5px">Stored safely in Europe. Files shared with you count for their owner.</p></div>'
   }
   function renderStorage() {

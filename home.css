@@ -315,7 +315,7 @@ h2 .cnt { font-family: var(--mono); font-size: 12px; font-weight: 500; padding: 
 /* three durations, the short two with a leaf (Alex, 23 Oct) */
 .seg.three { display: grid; grid-template-columns: repeat(3, 1fr); }
 .seg.three button { display: inline-flex; align-items: center; justify-content: center; padding: 10px 8px; }
-.seg.three.four { grid-template-columns: repeat(4, 1fr); }
+.seg.three.four { grid-template-columns: repeat(4, 1fr); } .seg.three.five { grid-template-columns: repeat(5, 1fr); }
 /* a Pro's brand on their pages (Alex, 25 Oct): their logo and name above the card's content */
 .brand-top { display: flex; align-items: center; justify-content: center; gap: 12px; margin: -4px 0 4px; }
 .brand-top img { max-height: 56px; max-width: 180px; object-fit: contain; }
@@ -341,12 +341,13 @@ h2 .cnt { font-family: var(--mono); font-size: 12px; font-weight: 500; padding: 
 .det .ev li b { font-weight: 650; min-width: 74px; }
 .det .ev li span { color: var(--muted); }
 .det .ok { color: #a6efc0; font-size: 12.5px; }
-@media (max-width: 520px) { .det { padding-left: 2px; } .seg.three.four small { font-size: 9.5px; } }
+@media (max-width: 520px) { .det { padding-left: 2px; } .seg.three.four small, .seg.three.five small { font-size: 9.5px; }
+  #dur small i { display: none; } .seg.three.five button { padding: 10px 0; font-size: 11px; } #dur.five .leaf { display: none; } }
 #dur b { display: inline-flex; align-items: center; gap: 5px; } #dur .leaf { width: 13px; height: 13px; color: #5fd38d; }
 .eco { display: flex; align-items: flex-start; gap: 6px; margin: -4px 6px 0; font-size: 11px; line-height: 1.4; color: var(--muted); opacity: .85; }
 .eco svg { flex: none; width: 12px; height: 12px; margin-top: 1px; color: #5fd38d; } .eco.dl svg { color: var(--muted); } .eco.dl { margin-bottom: -6px; }
 #get-list li.used { opacity: .5; }
-#dur button { flex-direction: column; gap: 1px; } #dur small { font-size: 11px; font-weight: 500; color: var(--muted); } #dur .on small { color: var(--text); }
+#dur button { flex-direction: column; gap: 1px; } #dur small { font-size: 11px; font-weight: 500; color: var(--muted); } #dur small i { font-style: normal; } #dur.four small, #dur.five small { white-space: nowrap; } #dur .on small { color: var(--text); }
 .in { width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 16px; background: rgba(0,0,0,.22); border: 1px solid var(--line-2); font-size: 15px; outline: none; resize: vertical; font-family: inherit; }
 .in:focus { border-color: rgba(255,90,80,.7); }
 .chk { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); cursor: pointer; padding: 2px 4px; }
