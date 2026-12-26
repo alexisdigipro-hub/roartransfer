@@ -9,7 +9,7 @@
   // Free (Alex, 21 Oct): 1 day up to 5 GB, or 3 days up to 3 GB; 7 days up to 1 GB since 23 Oct
   var GB = 1024 * 1024 * 1024
   // without an account (Alex, 21 Oct): link only, 24 hours, up to 1 GB, 3 transfers a day (roartransfer-r2 GUEST)
-  // Pro (Alex, 26 Dec 2026): one space of 500 GB for the Studio and the transfers; a transfer may be as big as what is left
+  // Pro (Alex, 26 Dec 2026): one space of 500 GB for the Studio and the transfers; a transfer is up to 200 GB, or what is left
   // of it, for 1, 3, 7 days or the days left of what they paid for (a yearly one: 30 days and 3 months too). The numbers
   // come with roartransfer-r2 'pro' (space: left, limit, days, most, until)
   var spaceNow = function () { return (pro && pro.space) || { left: 50e9, limit: 500e9, days: [1, 3, 7], most: 7, until: null } }
@@ -19,8 +19,10 @@
   // MyDrive was there last time on this device: open it at once and put it right when the answer comes, so the card does not change shape a moment later (Alex, 2 Dec: "something kicks")
   var proHint = false, proKnown = false
   try { proHint = !!(JSON.parse(localStorage.getItem('rt-nav') || '{}').d) } catch (e) {}
-  var lim = function () { return isProNow() ? spaceNow().left : limG() * GB }
-  var limG = function () { return !user ? 1 : isProNow() ? Math.floor(spaceNow().left / (spaceNow().left < 1e10 ? 1e8 : 1e9)) / (spaceNow().left < 1e10 ? 10 : 1) : DAYS === 1 ? 5 : DAYS === 7 ? 1 : 3 }
+  // one transfer is up to 200 GB, or what is left of the space when that is less (Alex, 26 Dec)
+  var SEND_MAX = 200e9, sendCap = function () { return Math.min(spaceNow().left, SEND_MAX) }
+  var lim = function () { return isProNow() ? sendCap() : limG() * GB }
+  var limG = function () { return !user ? 1 : isProNow() ? Math.floor(sendCap() / (sendCap() < 1e10 ? 1e8 : 1e9)) / (sendCap() < 1e10 ? 10 : 1) : DAYS === 1 ? 5 : DAYS === 7 ? 1 : 3 }
   var guestLeft = null
   var PIECE = 6 * 1024 * 1024
   var TUS = URL_.replace('.supabase.co', '.storage.supabase.co') + '/storage/v1/upload/resumable'
@@ -566,7 +568,7 @@
     }).join('')
     $('meter').classList.toggle('over', over)
     $('meter-i').style.width = Math.min(100, t / MAX * 100) + '%'
-    $('meter-t').innerHTML = '<b>' + size(t) + '</b> ' + (isProNow() ? w('ofLeft')(limG()) : w('of')(limG())) + ' · ' + files.length + ' ' + (files.length === 1 ? w('file') : w('files'))
+    $('meter-t').innerHTML = '<b>' + size(t) + '</b> ' + (isProNow() && spaceNow().left < SEND_MAX ? w('ofLeft')(limG()) : w('of')(limG())) + ' · ' + files.length + ' ' + (files.length === 1 ? w('file') : w('files'))
     $('go').disabled = over
     $('go-t').textContent = over ? w('over')(limG()) : mode === 'mail' ? w('goMail') : w('goLink')
     // the steps' words only when there is a choice to make (a guest has neither)

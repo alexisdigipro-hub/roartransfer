@@ -1027,7 +1027,8 @@
       sb.from('roarstudio_projects').select('id, title, artist, owner, cover, updated_at, created_at').order('updated_at', { ascending: false }),
       sb.from('roarstudio_tracks').select('id, project_id'),
       api('usage'),
-      proCheck()
+      proCheck(),
+      sb.from('roarstudio_ending').select('delete_at, gone_at').maybeSingle()
     ]).then(function (r) {
       if (r[0].error) { view.innerHTML = errorBox(r[0].error.message); return }
       var ps = projOrder(r[0].data || []), counts = {}
@@ -1039,7 +1040,10 @@
       var pmode = store.get('rs-view') === 'list' ? 'list' : 'big'
       // one row as My files' (Alex, 6 Dec): the search across, New project, grid / list, the bell; no title; how many and
       // how big at the foot with the size slider at its right
-      view.innerHTML = (!ps.length ? '' : '<div class="head phead projhead"><div class="projbar"><label class="pq"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></svg><input id="pq" type="search" autocomplete="off" placeholder="Search in your projects" aria-label="Search in your projects"></label>' +
+      // Pro has ended: until when the files stay (Alex, 26 Dec: 14 days)
+      var en = r[3] === false && r[4] && r[4].data
+      var ending = en && !en.gone_at ? '<div class="endbar glass"><span><b>Your Pro has ended</b><small>' + 'Your files stay until ' + '<span data-notr>' + new Date(en.delete_at).toLocaleDateString(window.RSLang && RSLang.lang === 'el' ? 'el-GR' : 'en-GB', { day: 'numeric', month: 'long' }) + '</span></small></span><a class="btn main" href="../pricing/">Renew Pro</a></div>' : ''
+      view.innerHTML = ending + (!ps.length ? '' : '<div class="head phead projhead"><div class="projbar"><label class="pq"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></svg><input id="pq" type="search" autocomplete="off" placeholder="Search in your projects" aria-label="Search in your projects"></label>' +
         '<button class="btn main" id="np">' + ic('plus') + ' New project</button>' +
         '<div class="pviews" id="vmode"><button data-m="big" aria-label="Grid" title="Grid"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g></svg></button><button data-m="list" aria-label="List" title="List"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button><button class="pcols" id="pcols" aria-label="Columns" title="Columns"><svg viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></g></svg></button></div></div><div class="tools"></div></div>') +
         (ps.length ? '<div class="grid g-' + pmode + '" id="pgrid">' + ps.map(function (p) {
@@ -4198,7 +4202,7 @@
       var tr = sp.sent + sp.bin
       all = '<div class="kbar">' + pc(sp.studio, accCol()) + pc(tr, '#e9e2d8') + pc(sp.received, '#8a8f98') + '</div>'
         + '<div class="klegend">' + lg(sp.studio, accCol(), 'Studio') + lg(tr, '#e9e2d8', 'Transfers') + lg(sp.received, '#8a8f98', 'Received') + '<span><i class="free"></i>Left ' + gb10(sp.left) + '</span></div>'
-        + '<p class="muted" style="margin:0;font-size:12.5px">One transfer can be as big as the space you have left. A transfer frees its space when its link ends or when you empty it from the Bin.</p>'
+        + '<p class="muted" style="margin:0;font-size:12.5px">One transfer can be up to 200 GB. A transfer frees its space when its link ends or when you empty it from the Bin.</p>'
     }
     return '<div class="st-sto" id="st-sto"' + (stoOpen ? '' : ' hidden') + '>' + all
       // the kinds of files, only where there is no space to show (an admin has no limit)
