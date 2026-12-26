@@ -9,16 +9,18 @@
   // Free (Alex, 21 Oct): 1 day up to 5 GB, or 3 days up to 3 GB; 7 days up to 1 GB since 23 Oct
   var GB = 1024 * 1024 * 1024
   // without an account (Alex, 21 Oct): link only, 24 hours, up to 1 GB, 3 transfers a day (roartransfer-r2 GUEST)
-  // Pro (Alex, 26 Oct): the shorter, the bigger: 1 day 50 GB, 3 days 40, 7 days 30, 30 days 20 (roartransfer-r2 PRO_GB)
-  var PRO_GB = { 1: 50, 3: 40, 7: 30, 30: 20 }
+  // Pro (Alex, 26 Dec 2026): one space of 500 GB for the Studio and the transfers; a transfer may be as big as what is left
+  // of it, for 1, 3, 7 days or the days left of what they paid for (a yearly one: 30 days and 3 months too). The numbers
+  // come with roartransfer-r2 'pro' (space: left, limit, days, most, until)
+  var spaceNow = function () { return (pro && pro.space) || { left: 50e9, limit: 500e9, days: [1, 3, 7], most: 7, until: null } }
   var isProNow = function () { return !!user && !!pro }
   var wantBrand = false // the page was opened on #brand (the Studio's tab bar links there): go there once Pro is known
   var wantDrive = false // the page was opened on #drive: go there once Pro or admin is known
   // MyDrive was there last time on this device: open it at once and put it right when the answer comes, so the card does not change shape a moment later (Alex, 2 Dec: "something kicks")
   var proHint = false, proKnown = false
   try { proHint = !!(JSON.parse(localStorage.getItem('rt-nav') || '{}').d) } catch (e) {}
-  var lim = function () { return limG() * GB }
-  var limG = function () { return !user ? 1 : isProNow() ? PRO_GB[DAYS] || 20 : DAYS === 1 ? 5 : DAYS === 7 ? 1 : 3 }
+  var lim = function () { return isProNow() ? spaceNow().left : limG() * GB }
+  var limG = function () { return !user ? 1 : isProNow() ? Math.floor(spaceNow().left / (spaceNow().left < 1e10 ? 1e8 : 1e9)) / (spaceNow().left < 1e10 ? 10 : 1) : DAYS === 1 ? 5 : DAYS === 7 ? 1 : 3 }
   var guestLeft = null
   var PIECE = 6 * 1024 * 1024
   var TUS = URL_.replace('.supabase.co', '.storage.supabase.co') + '/storage/v1/upload/resumable'
@@ -27,7 +29,6 @@
   var PAGE = 'https://roartransfer.com/'
   // the bridge to Cloudflare R2: signs each piece, makes the link (supabase/functions/roartransfer-r2 in roarme)
   var FN = URL_ + '/functions/v1/roartransfer-r2'
-  var PART = 16 * 1024 * 1024
 
   var EL = {
     'out': 'Αποσύνδεση',
@@ -45,12 +46,12 @@
     'mn.title': 'Οι <b>αποστολές</b> μου.', 'mn.sub': 'Ό,τι έστειλες, από εδώ, το RoarMail και τις συνομιλίες σου. Τα links ισχύουν 1 με 7 μέρες, ως 30 με Pro.',
     'f.all': 'Όλα', 'f.on': 'Ενεργά', 'f.off': 'Έληξαν',
     'ad.title': 'Όλες οι <b>αποστολές</b>.', 'ad.sub': 'Μόνο εσύ το βλέπεις: ποιος έστειλε τι, πόσο μεγάλο, πότε, πόσες φορές κατέβηκε. Ποτέ τι λένε τα αρχεία.',
-    'ad.days': 'Ανά μέρα', 'ad.kinds': 'Είδη αρχείων', 'ad.top': 'Ποιοι στέλνουν τα περισσότερα', 'ad.acc': 'Λογαριασμοί', 'ad.tx': 'Αποστολές', 'ad.ov': 'Επισκόπηση', 'va.free': 'Δες το σαν Free χρήστης', 'va.pro': 'Δες το σαν Pro χρήστης', 'va.back': 'Πίσω στο Admin', 'em.h': 'Email', 'em.dl': 'Όταν κάποιος κατεβάζει ό,τι έστειλα', 'em.got': 'Όταν κάποιος μου στέλνει αρχεία στη σελίδα μου', 'em.note': 'Τα email εγγραφής και κωδικού έρχονται πάντα.', 'mt.sent': 'Στάλθηκαν', 'mt.got': 'Ήρθαν', 'mt.pro': 'Pro', 'ad.web': 'Ιστότοπος', 'wb.d7': '7 μέρες', 'wb.d30': '30 μέρες', 'wb.d90': '90 μέρες', 'wb.all': 'Από την αρχή', 'wb.days': 'Επισκέπτες ανά μέρα', 'wb.co': 'Χώρες', 'wb.ref': 'Από πού ήρθαν', 'wb.pg': 'Σελίδες', 'wb.dev': 'Συσκευές', 'wb.lang': 'Γλώσσες', 'ad.pro': 'Pro', 'pr.m1': '1 μήνας', 'pr.y1': '1 χρόνος', 'pr.ever': 'Lifetime', 'pr.make': 'Κάνε Pro', 'ad.bg': 'Φόντα', 'op.d30': '30 μέρες', 'op.d30s': 'ως 20 GB', 'ad.store': 'Χώρος', 'ad.all': 'Όλες οι αποστολές', 'ad.more': 'Περισσότερα'
+    'ad.days': 'Ανά μέρα', 'ad.kinds': 'Είδη αρχείων', 'ad.top': 'Ποιοι στέλνουν τα περισσότερα', 'ad.acc': 'Λογαριασμοί', 'ad.tx': 'Αποστολές', 'ad.ov': 'Επισκόπηση', 'va.free': 'Δες το σαν Free χρήστης', 'va.pro': 'Δες το σαν Pro χρήστης', 'va.back': 'Πίσω στο Admin', 'em.h': 'Email', 'em.dl': 'Όταν κάποιος κατεβάζει ό,τι έστειλα', 'em.got': 'Όταν κάποιος μου στέλνει αρχεία στη σελίδα μου', 'em.note': 'Τα email εγγραφής και κωδικού έρχονται πάντα.', 'mt.sent': 'Στάλθηκαν', 'mt.got': 'Ήρθαν', 'mt.pro': 'Pro', 'ad.web': 'Ιστότοπος', 'wb.d7': '7 μέρες', 'wb.d30': '30 μέρες', 'wb.d90': '90 μέρες', 'wb.all': 'Από την αρχή', 'wb.days': 'Επισκέπτες ανά μέρα', 'wb.co': 'Χώρες', 'wb.ref': 'Από πού ήρθαν', 'wb.pg': 'Σελίδες', 'wb.dev': 'Συσκευές', 'wb.lang': 'Γλώσσες', 'ad.pro': 'Pro', 'pr.m1': '1 μήνας', 'pr.y1': '1 χρόνος', 'pr.ever': 'Lifetime', 'pr.make': 'Κάνε Pro', 'ad.bg': 'Φόντα', 'ad.store': 'Χώρος', 'ad.all': 'Όλες οι αποστολές', 'ad.more': 'Περισσότερα'
   }
   var W = {
     en: {
       payFail: 'The link was made but could not be locked. Open it in My transfers and turn on Locked until paid.', goMail: 'Send', goLink: 'Get the link', moreS: 'Title, message, password', mTitle: 'title', mMsg: 'message', mPw: 'password', mPay: 'locked until paid', mPc: 'pCloud',
-      more: 'Add more', more2: 'or drop them here', of: function (g) { return 'of ' + g + ' GB' }, file: 'file', files: 'files', over: function (g) { return 'Over ' + g + ' GB' }, tooBig: function (g) { return 'over ' + g + ' GB' },
+      more: 'Add more', more2: 'or drop them here', of: function (g) { return 'of ' + g + ' GB' }, ofLeft: function (g) { return 'of the ' + g + ' GB you have left' }, file: 'file', files: 'files', over: function (g) { return 'Over ' + g + ' GB' }, tooBig: function (g) { return 'over ' + g + ' GB' },
       to: 'Send to: emails, separated by commas', title: 'Title (optional)', msg: 'Your message (optional)', pw: 'Password (optional)',
       noTo: 'Add at least one email to send to.', badTo: function (e) { return 'This does not look like an email: ' + e },
       mailed: function (n) { return n === 1 ? 'Sent by email to 1 person.' : 'Sent by email to ' + n + ' people.' }, unmailed: 'Some emails could not be sent:',
@@ -96,7 +97,7 @@
     },
     el: {
       payFail: 'Το link έγινε αλλά δεν κλειδώθηκε. Άνοιξέ το στις Αποστολές μου και άναψε το Κλειδωμένο ως την πληρωμή.', goMail: 'Αποστολή', goLink: 'Πάρε το link', moreS: 'Τίτλος, μήνυμα, κωδικός', mTitle: 'τίτλος', mMsg: 'μήνυμα', mPw: 'κωδικός', mPay: 'κλειδωμένο ως την πληρωμή', mPc: 'pCloud',
-      more: 'Πρόσθεσε κι άλλα', more2: 'ή άφησέ τα εδώ', of: function (g) { return 'από ' + g + ' GB' }, file: 'αρχείο', files: 'αρχεία', over: function (g) { return 'Πάνω από ' + g + ' GB' }, tooBig: function (g) { return 'πάνω από ' + g + ' GB' },
+      more: 'Πρόσθεσε κι άλλα', more2: 'ή άφησέ τα εδώ', of: function (g) { return 'από ' + g + ' GB' }, ofLeft: function (g) { return 'από τα ' + g + ' GB που σου μένουν' }, file: 'αρχείο', files: 'αρχεία', over: function (g) { return 'Πάνω από ' + g + ' GB' }, tooBig: function (g) { return 'πάνω από ' + g + ' GB' },
       to: 'Προς: email, χωρισμένα με κόμμα', title: 'Τίτλος (προαιρετικό)', msg: 'Το μήνυμά σου (προαιρετικό)', pw: 'Κωδικός (προαιρετικό)',
       noTo: 'Γράψε τουλάχιστον ένα email παραλήπτη.', badTo: function (e) { return 'Αυτό δεν μοιάζει με email: ' + e },
       mailed: function (n) { return n === 1 ? 'Στάλθηκε με email σε 1 άτομο.' : 'Στάλθηκε με email σε ' + n + ' άτομα.' }, unmailed: 'Κάποια email δεν στάλθηκαν:',
@@ -542,13 +543,11 @@
     var g = !user
     if (g && mode === 'mail') { mode = 'link'; $('mode').querySelectorAll('[data-m]').forEach(function (x) { x.classList.toggle('on', x.dataset.m === 'link') }) }
     $('mode').hidden = g; $('dur').hidden = g; document.querySelectorAll('.eco').forEach(function (x) { x.hidden = g }); $('op-notify').parentNode.hidden = g
-    // Pro (Alex, 25 Oct): a fourth length, 30 days, each length with its own size (PRO_GB), downloads without limit
+    // Pro: the lengths their subscription gives, each with the day it ends, downloads without limit
     var P = isProNow(), D = lang === 'el' ? EL : EN
     // Locked until paid when sending (Pro): set right after the link is made (roartransfer-pro 'edit')
     $('op-pay-row').hidden = !P; if (!P) $('op-pay').checked = false
-    $('d30').hidden = !P; $('dur').classList.toggle('four', P)
-    if (!P && DAYS === 30) { DAYS = 1; $('dur').querySelectorAll('[data-d]').forEach(function (x) { x.classList.toggle('on', x.dataset.d === '1') }) }
-    $('dur').querySelectorAll('small[data-t]').forEach(function (x) { x.textContent = P ? (lang === 'el' ? 'ως ' : 'up to ') + PRO_GB[x.closest('[data-d]').dataset.d] + ' GB' : (D[x.dataset.t] || EN[x.dataset.t]) })
+    durPaint(P, D)
     $('op-eco').hidden = g || P
     document.querySelector('.eco.dl span').textContent = P ? pw('pkDl') + '.' : (D['op.dls'] || EN['op.dls'])
     $('guest-n').hidden = !g; $('guest-n').classList.toggle('out', g && guestLeft === 0)
@@ -565,7 +564,7 @@
     }).join('')
     $('meter').classList.toggle('over', over)
     $('meter-i').style.width = Math.min(100, t / MAX * 100) + '%'
-    $('meter-t').innerHTML = '<b>' + size(t) + '</b> ' + w('of')(limG()) + ' · ' + files.length + ' ' + (files.length === 1 ? w('file') : w('files'))
+    $('meter-t').innerHTML = '<b>' + size(t) + '</b> ' + (isProNow() ? w('ofLeft')(limG()) : w('of')(limG())) + ' · ' + files.length + ' ' + (files.length === 1 ? w('file') : w('files'))
     $('go').disabled = over
     $('go-t').textContent = over ? w('over')(limG()) : mode === 'mail' ? w('goMail') : w('goLink')
     // the steps' words only when there is a choice to make (a guest has neither)
@@ -577,6 +576,31 @@
     if (view === 'v-admin') { paintStats(); paintStore(); paintAcc(); paintAdmList() }
     if (view === 'v-get') paintGet()
     paintIn()
+  }
+  // the buttons after 7 days are made here: the days left of a month, or 30 days and 3 months
+  function durPaint(P, D) {
+    var ds = P ? spaceNow().days : [1, 3, 7], el = lang === 'el', box = $('dur')
+    box.querySelectorAll('[data-more]').forEach(function (x) { if (ds.indexOf(+x.dataset.d) < 0) x.remove() })
+    ds.forEach(function (d) {
+      if (box.querySelector('[data-d="' + d + '"]')) return
+      var b = document.createElement('button'); b.type = 'button'; b.dataset.d = d; b.dataset.more = '1'
+      b.innerHTML = '<b></b><small></small>'; box.appendChild(b)
+    })
+    box.querySelectorAll('[data-more] b').forEach(function (x) { var d = +x.parentNode.dataset.d; x.textContent = d === 90 ? (el ? '3 μήνες' : '3 months') : d + (el ? ' μέρες' : ' days') })
+    if (ds.indexOf(DAYS) < 0) DAYS = 1
+    box.classList.toggle('four', ds.length === 4); box.classList.toggle('five', ds.length === 5)
+    box.querySelectorAll('[data-d]').forEach(function (x) {
+      var d = +x.dataset.d, sm = x.querySelector('small'), end = Date.now() + d * 864e5, u = P && spaceNow().until ? new Date(spaceNow().until).getTime() : 0
+      if (d > 7 && u && u < end) end = u
+      x.classList.toggle('on', d === DAYS)
+      if (!P) { sm.textContent = D[sm.dataset.t] || EN[sm.dataset.t]; return }
+      sm.innerHTML = '<i>' + (el ? 'ως ' : 'until ') + '</i>' + new Date(end).toLocaleDateString(el ? 'el-GR' : 'en-GB', { day: 'numeric', month: 'short' })
+    })
+  }
+  // what is left of the space, asked again after something went up or was deleted
+  function loadSpace() {
+    if (!isProNow() || busy) return
+    bridge({ action: 'pro' }).then(function (d) { if (pro && d && d.space) { pro.space = d.space; if (!busy) paint() } }).catch(function () {})
   }
   $('list').addEventListener('click', function (e) { var b = e.target.closest('.x'); if (b) { files.splice(+b.dataset.n, 1); paint() } })
   $('mode').addEventListener('click', function (e) {
@@ -670,15 +694,17 @@
   var wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms) }) }
   async function upOne(f, before) {
     // Pro (Alex, 25 Oct): an upload cut off (no connection, the page closed) goes on from the last finished piece when
-    // the same file is sent again within 20 hours; meanwhile it waits for the connection instead of failing
+    // the same file is sent again within 5 days (a file of hundreds of GB takes long; roartransfer-r2 keeps it 6); meanwhile it waits for the connection instead of failing
     var resume = isProNow() && !dropping, fp = 'rt-up:' + [f.name, f.size, f.lastModified, DAYS].join('|'), saved = null
     if (resume) { try { saved = JSON.parse(localStorage.getItem(fp) || 'null') } catch (e) {} }
-    if (saved && (!saved.key || Date.now() - saved.t > 20 * 36e5)) saved = null
-    var made = saved ? { key: saved.key, uploadId: saved.uploadId } : await bridge({ action: 'create', name: f.name || 'file', size: f.size, type: f.type || '', days: DAYS, inbox: dropping ? dropSlug : undefined })
+    if (saved && (!saved.key || Date.now() - saved.t > 5 * 864e5)) saved = null
+    var made = saved ? { key: saved.key, uploadId: saved.uploadId, part: saved.part } : await bridge({ action: 'create', name: f.name || 'file', size: f.size, type: f.type || '', days: DAYS, inbox: dropping ? dropSlug : undefined })
+    // the size of each piece, as the bridge says (64 MB past 128 GB, else 16)
+    var PART = made.part || 16 * 1024 * 1024
     var n = Math.max(1, Math.ceil(f.size / PART)), next = 1
     var urls = {}, etags = saved ? saved.etags || {} : {}, loaded = {}
     for (var k0 in etags) loaded[k0] = Math.min(PART, f.size - (k0 - 1) * PART)
-    var keep = function () { if (resume) try { localStorage.setItem(fp, JSON.stringify({ key: made.key, uploadId: made.uploadId, etags: etags, t: saved ? saved.t : Date.now() })) } catch (e) {} }
+    var keep = function () { if (resume) try { localStorage.setItem(fp, JSON.stringify({ key: made.key, uploadId: made.uploadId, part: PART, etags: etags, t: saved ? saved.t : Date.now() })) } catch (e) {} }
     var forget = function () { try { localStorage.removeItem(fp) } catch (e) {} }
     keep()
     var sum = function () { var t = 0; for (var k in loaded) t += loaded[k]; return t }
@@ -853,7 +879,7 @@
       catch (e) { if (sent.length === 1) link = sent[0].url; else errs.push(e.message) }
     }
     busy = false
-    loadGuest()
+    loadGuest(); loadSpace()
     if (isAdmin && $('op-pc').checked && sent.length && !stopped) toPcloud(sent.slice())
     if (stopped && !sent.length) { show('v-pick'); paint(); return }
     if (stopped) errs.push(w('stopped'))
@@ -2570,7 +2596,7 @@
       if (a === 'mail') { var t = stu.t.filter(function (x) { return x.id === v.track_id })[0] || {}; location.href = 'mailto:?subject=' + encodeURIComponent(t.title || v.file_name || '') + '&body=' + encodeURIComponent(u) }
     } catch (x) { window.alert(x.message) }
   })
-  // ---- Upload: the files go up as they are, each its own link, 30 days, no window; a small box at the foot shows it ----
+  // ---- Upload: the files go up as they are, each its own link, 30 days (or what is left of their month), no window; a small box at the foot shows it ----
   var dvUp = null
   var upBox = document.createElement('div'); upBox.className = 'dv-upbox'; upBox.hidden = true
   document.body.appendChild(upBox)
@@ -2592,7 +2618,7 @@
     if (busy) { window.alert(dv('busyUp')); return }
     var folder = dvs.nav.indexOf('f:') === 0 ? dvs.nav.slice(2) : null
     var keepFiles = files, keepDays = DAYS, keepMode = mode
-    files = fs; DAYS = isProNow() ? 30 : 7; mode = 'link'
+    files = fs; DAYS = isProNow() ? Math.min(30, spaceNow().most) : 7; mode = 'link'
     if (total() > lim()) { var msg = w('over')(limG()); files = keepFiles; DAYS = keepDays; mode = keepMode; window.alert(msg); return }
     busy = true; stopped = false
     dvUp = { n: fs.length, i: 0, ok: 0, done: 0, total: total(), name: fs[0].name, end: false, err: '' }
@@ -2647,7 +2673,7 @@
   $('em-dl').addEventListener('change', function () { setMail('downloads', this.checked) })
   $('em-got').addEventListener('change', function () { setMail('received', this.checked) })
   function loadMine() {
-    loadMails(); loadFolders()
+    loadMails(); loadFolders(); loadSpace()
     Promise.all([sb.rpc('roar_my_transfers'), sb.rpc('roar_my_bundles'), sb.rpc('roar_transfer_inbox_files'), sb.rpc('roar_transfer_binned')]).then(function (rs) {
       var r = rs[0]
       if (r.error) { $('mine-err').textContent = r.error.message; $('mine-err').hidden = false; return }
@@ -3044,7 +3070,7 @@
     if (on) {
       // fresh (Alex, 15 Nov: the date field was "awful"): the end in plain words and a row of choices, no calendar box
       var exp = det.pick || new Date(d.expires).getTime(), mx = new Date(d.max).getTime(), now = Date.now()
-      var chips = [1, 3, 7, 30].map(function (n) {
+      var chips = [1, 3, 7, 30, 90].filter(function (n) { return n <= 7 || now + n * 864e5 <= mx + 6e4 }).map(function (n) {
         var at = now + n * 864e5, ok = at <= mx + 6e4
         var on = det.pick && Math.abs(det.pick - at) < 6e4
         return '<button type="button" class="ex-chip' + (on ? ' on' : '') + '" data-dexp="' + at + '"' + (ok ? '' : ' disabled') + '>' + (lang === 'el' ? n + (n === 1 ? ' μέρα' : ' μέρες') : n + (n === 1 ? ' day' : ' days')) + '</button>'
@@ -3968,7 +3994,7 @@
     }).join('')
     // the last download says nothing about how long it stays (Alex, 26 Oct: kept 5 days, not shown)
     // how long is left (Alex, 6 Dec, version I): "3 days left", the day and hour, a bar that empties toward the end;
-    // the whole is the plan's days that hold what is left (1, 3, 7, 30), since the link does not say when it began
+    // the whole is the plan's days that hold what is left (1, 3, 7, 30, 90), since the link does not say when it began
     var ms = new Date(got.expires).getTime()
     $('get-exp').hidden = true
     $('get-exp').querySelector('span').textContent = w('gExpires') + ' ' + day(ms) + ' ' + hour(ms)
@@ -3978,7 +4004,7 @@
       var dd = Math.floor(leftMs / D), hh = Math.floor(leftMs / H)
       $('gc-left').textContent = leftMs <= 0 ? (el2 ? 'Έληξε' : 'Ended') : dd >= 1 ? (el2 ? (dd === 1 ? '1 μέρα ακόμα' : dd + ' μέρες ακόμα') : (dd === 1 ? '1 day left' : dd + ' days left')) : hh >= 1 ? (el2 ? hh + (hh === 1 ? ' ώρα ακόμα' : ' ώρες ακόμα') : hh + (hh === 1 ? ' hour left' : ' hours left')) : (el2 ? 'Λίγα λεπτά ακόμα' : 'Minutes left')
       $('gc-at').textContent = day(ms) + ' · ' + hour(ms)
-      var whole = [1, 3, 7, 30, 365].map(function (d) { return d * D }).filter(function (t) { return t >= leftMs })[0] || leftMs || 1
+      var whole = [1, 3, 7, 30, 90, 365].map(function (d) { return d * D }).filter(function (t) { return t >= leftMs })[0] || leftMs || 1
       $('gc-fill').style.width = Math.max(2, Math.min(100, leftMs / whole * 100)).toFixed(1) + '%'
       $('get-clock').classList.toggle('soon', leftMs < D)
     }
@@ -4355,12 +4381,12 @@
       ok: function (n) { return '<b>Sent.</b> ' + esc(n) + ' got an email with your files.' }, again: 'Send more files',
       gone: 'This page does not take files.', limit: 'Too many files from here today. Try again tomorrow.',
       pkH: 'What Pro gives', plFree: 'Free',
-      stAdmin: 'Pro, lifetime (you are an admin)', mineSub: 'Everything you sent, from here, RoarMail and your chats. Your links last 1 to 30 days.', stEver: 'Pro, lifetime', stUntil: function (d) { return 'Pro until ' + d },
+      stAdmin: 'Pro, lifetime (you are an admin)', mineSub: 'Everything you sent, from here, RoarMail and your chats.', stEver: 'Pro, lifetime', stUntil: function (d) { return 'Pro until ' + d },
       pkRx: 'Receive files: your own page, up to 20 GB a file, kept 30 days', pkDl: 'Unlimited downloads',
       make: 'Make Pro', trial: 'Pro Trial', remove: 'Remove', giveAgain: 'Give again', admin: 'Admin · always', ever: 'Lifetime', until: function (d) { return 'Until ' + d },
       ended: function (d) { return 'Ended ' + d }, accMail: 'Email of the account', none: 'No one is Pro yet.',
       sure: function (n) { return 'Remove Pro from ' + n + '? Their page stops taking files.' },
-      pkGb: 'Up to 50 GB (1 day), 40 GB (3 days), 30 GB (7 days), 20 GB (30 days)', pkDays: 'Links up to 30 days', pkBrand: 'Your name, logo and backgrounds',
+      pkGb: '500 GB for your Studio and transfers, all of it in one transfer if you like', pkDays: 'Links as long as your subscription, up to 3 months', pkBrand: 'Your name, logo and backgrounds',
       pkEdit: 'Change expiry or password after sending', pkStats: 'Who opened and downloaded, when, from where', pkResume: 'Uploads resume after a lost connection',
       bH: 'Your brand', bN: 'Your name, logo and backgrounds on the pages people open from your links, and on your Receive-files page.',
       bName: 'Your name or company (e.g. The Mad Lions)', bLogo: 'Logo', bBgs: 'Backgrounds (up to 8, one shows at random)', bAdd: 'Add', bSaved: 'Saved.', bBgN: 'backgrounds', bNone: 'Not set',
@@ -4390,12 +4416,12 @@
       ok: function (n) { return '<b>Στάλθηκε.</b> Το ' + esc(n) + ' πήρε email με τα αρχεία σου.' }, again: 'Στείλε κι άλλα',
       gone: 'Αυτή η σελίδα δεν δέχεται αρχεία.', limit: 'Πάρα πολλά αρχεία από εδώ σήμερα. Δοκίμασε ξανά αύριο.',
       pkH: 'Τι δίνει το Pro', plFree: 'Free',
-      stAdmin: 'Pro, lifetime (είσαι διαχειριστής)', mineSub: 'Ό,τι έστειλες, από εδώ, το RoarMail και τις συνομιλίες σου. Τα links σου ισχύουν 1 με 30 μέρες.', stEver: 'Pro, lifetime', stUntil: function (d) { return 'Pro ως ' + d },
+      stAdmin: 'Pro, lifetime (είσαι διαχειριστής)', mineSub: 'Ό,τι έστειλες, από εδώ, το RoarMail και τις συνομιλίες σου.', stEver: 'Pro, lifetime', stUntil: function (d) { return 'Pro ως ' + d },
       pkRx: 'Λήψη αρχείων: δική σου σελίδα, ως 20 GB το αρχείο, μένουν 30 μέρες', pkDl: 'Απεριόριστα κατεβάσματα',
       make: 'Κάνε Pro', trial: 'Pro Trial', remove: 'Αφαίρεση', giveAgain: 'Δώσε ξανά', admin: 'Διαχειριστής · για πάντα', ever: 'Lifetime', until: function (d) { return 'Ως ' + d },
       ended: function (d) { return 'Έληξε ' + d }, accMail: 'Email του λογαριασμού', none: 'Κανείς δεν είναι Pro ακόμα.',
       sure: function (n) { return 'Να αφαιρεθεί το Pro από ' + n + '; Η σελίδα του σταματά να δέχεται αρχεία.' },
-      pkGb: 'Ως 50 GB (1 μέρα), 40 GB (3 μέρες), 30 GB (7 μέρες), 20 GB (30 μέρες)', pkDays: 'Links ως 30 μέρες', pkBrand: 'Το όνομα, το λογότυπο και τα φόντα σου',
+      pkGb: '500 GB για το Studio και τις αποστολές σου, και όλα σε μία αποστολή αν θες', pkDays: 'Links όσο κρατά η συνδρομή σου, ως 3 μήνες', pkBrand: 'Το όνομα, το λογότυπο και τα φόντα σου',
       pkEdit: 'Αλλαγή λήξης ή κωδικού μετά την αποστολή', pkStats: 'Ποιος άνοιξε και κατέβασε, πότε, από πού', pkResume: 'Το ανέβασμα συνεχίζει αν κοπεί η σύνδεση',
       bH: 'Το brand σου', bN: 'Το όνομα, το λογότυπο και τα φόντα σου στις σελίδες που ανοίγουν από τα links σου και στη σελίδα Λήψης αρχείων.',
       bName: 'Το όνομά σου ή της εταιρείας (π.χ. The Mad Lions)', bLogo: 'Λογότυπο', bBgs: 'Φόντα (ως 8, ένα εμφανίζεται τυχαία)', bAdd: 'Προσθήκη', bSaved: 'Αποθηκεύτηκε.', bBgN: 'φόντα', bNone: 'Δεν έχει οριστεί',

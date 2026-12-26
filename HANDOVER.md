@@ -1,10 +1,23 @@
 # RoarTransfer · handover (16 December 2026)
 
+## 26 December 2026: Pro has one space of 500 GB, and a transfer may take all that is left of it
+
+- Alex: what is in the Studio stays for the month they pay; with 100 GB there or in transfers already sent, the other 400 can
+  go in one transfer, for 1, 3, 7 days or the days left; with a yearly subscription also 30 days and 3 months.
+- Counted by roar_transfer_space (roarme, supabase/transfer-space.sql): Studio files of one's own projects, sent, received, Bin.
+  Asked by roartransfer-r2, roarstudio, roarstudio-transfer and roartransfer-pro. The admin has no limit. 1, 3 and 7 days are
+  always there, even with fewer days left. Studio takes new files only while the owner of the project has Pro.
+- Here: `spaceNow` and `durPaint` in home.js (each length with the day it ends), Your space in Settings > Account. Files past
+  128 GB go up in 64 MB pieces; an upload cut off goes on within 5 days.
+- The payment, when it is built, writes `until` and `billing` ('month' / 'year') on roar_transfer_pro; `space_gb` is for a bigger plan
+  (Alex thinks of an Enterprise with 2 TB, yearly only).
+- Open: how long the Studio's files stay after a subscription ends, and the emails before they are deleted. Nothing deletes them now.
+  The iPhone app and RoarMe still offer the old sizes until their next version; the server accepts them.
+
 ## 26 December 2026: RoarTransfer Pro is 25 euro a month with 500 GB
 
 - Alex: 25 euro a month plus VAT (23 stay after Paddle), 250 a year (2 months free), 500 GB, on the pricing page (EN and GR)
   and on roarstars.com. What we sell is the Studio, for photographers, videographers and music producers, on a private, encrypted cloud. Paddle keeps 5% + 50 cents of the total with VAT.
-- To do before Pro opens: the 500 GB are only written on the pages; roartransfer-r2 and roarstudio (in roarme) do not count or stop at them yet.
 - Paying: proposed on roarstars.com (its domain is approved by Paddle), with the button here going there. Not built yet.
 
 ## 26 December 2026: no visitor id in the browser
