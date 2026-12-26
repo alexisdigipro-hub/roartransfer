@@ -3807,8 +3807,9 @@
     if (document.prerendering) { document.addEventListener('prerenderingchange', siteHit, { once: true }); return }
     try {
       if (localStorage.getItem('rt-admin')) return
-      var v = sessionStorage.getItem('rt-vid')
-      if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem('rt-vid', v) }
+      // a new number at each opening, kept nowhere: an id stored for counting would need consent like a cookie (26 Dec 2026)
+      sessionStorage.removeItem('rt-vid')
+      var v = Math.random().toString(36).slice(2) + Date.now().toString(36)
       var q = new URLSearchParams(location.search), r = q.get('utm_source') || ''
       if (!r && document.referrer) { try { r = new URL(document.referrer).hostname.replace(/^www\./, '') } catch (e) {} }
       if (/(^|\.)roartransfer\.com$/.test(r)) r = ''
