@@ -1,5 +1,12 @@
 # RoarTransfer · handover (16 December 2026)
 
+## 26 December 2026: no visitor id in the browser
+
+- Alex: cookies checked on everything we have made. The site sets none and needs no notice. The visit counter kept a random
+  id in the tab (rt-vid): an id stored for counting needs consent like a cookie, so it is gone. Each opening sends a new
+  number, so Admin > Website's visitors now count openings and read a little higher. Privacy page updated.
+- Never store an id for statistics, and load no YouTube, Vimeo or Spotify player before a press, without asking first.
+
 ## 25 December 2026: Sign out ends only this device
 
 - Every signOut() here now asks scope local (home.js, studio/app.js). With no scope supabase-js signs the person out on every
