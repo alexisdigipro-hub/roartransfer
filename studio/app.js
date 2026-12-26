@@ -4008,7 +4008,8 @@
       soft(fnCall('roartransfer-pro', { action: 'me' })),
       soft(sb.rpc('roar_is_admin')),
       soft(api('usage')),
-      proCheck()
+      proCheck(),
+      soft(fnCall('roartransfer-pay', { action: 'status' }))
     ]).then(function (r) {
       // the answer replaces the copy shown at once only when something changed, so nothing is drawn twice
       var s1 = '', s0 = ''; try { s1 = JSON.stringify(r); s0 = SET_C && SET_C.u === session.user.id ? JSON.stringify(SET_C.r) : '' } catch (e) {}
@@ -4022,6 +4023,7 @@
       var pf = r[1].data || { user_id: session.user.id, notify_notes: true, notify_approvals: true, notify_versions: true, notify_shared: true, digest: false, upload_naming: false }
       var mails = (r[2] && r[2].data) || { downloads: true, received: true }
       var rx = r[3] && r[3].pro ? r[3] : null, pm = r[4] || {}, admin = !!(r[5] && r[5].data === true), usage = r[6] || {}, pro = r[7] === true
+      var pay = (r[8] && r[8].sub) || null, day = function (d) { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) }
       var sw = function (id, on) { return '<button type="button" class="sw" id="' + id + '" aria-pressed="' + !!on + '"></button>' }
       var row = function (t, d, ctl) { return '<div class="srow"><div><b>' + t + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</div>' + (ctl || '') + '</div>' }
       var card = function (title, sub, body) { return '<section class="scard glass"><h2>' + title + '</h2>' + (sub ? '<p class="muted">' + sub + '</p>' : '') + body + '</section>' }
@@ -4029,12 +4031,14 @@
       var group = function (id, title, cards) { if (!cards) return ''; groups.push([id, title]); return '<section class="sg" id="sg-' + id + '"><h2 class="sg-t">' + title + '</h2><div class="sg-cards">' + cards + '</div></section>' }
       var name = (me && me.name) || (session.user.email || '').split('@')[0]
       var plan = !pro ? 'Free' : pm.admin || admin ? 'Pro · admin' : pm.until ? 'Pro until ' + new Date(pm.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Pro'
+      if (pay && !admin) plan = pay.status === 'past_due' ? 'Your card did not go through. Update it to keep Pro.' : pay.stops ? 'Pro until ' + day(pay.stops) : 'Pro, renews ' + day(pay.ends)
+      var paid = pay || (r[8] && r[8].had) // also after it ended: their invoices are there
       var html = ''
       // 1 · the account
       html += group('acc', 'Account',
         card('Your account', '',
           row('Email', '<span data-notr>' + esc(session.user.email || '') + '</span>') +
-          row('Plan', plan, pro ? '<b class="rt-pro">PRO</b>' : '<a class="btn sm main" href="../pricing/">See Pro</a>') +
+          row('Plan', plan, '<span class="rt-plan">' + (paid ? '<button type="button" class="btn sm" id="st-pay">Manage</button>' : '') + (pro ? '<b class="rt-pro">PRO</b>' : '<a class="btn sm main" href="../pricing/">See Pro</a>') + '</span>') +
           row('Picture', 'Shown beside your notes and in projects', '<button class="set-ava" id="st-pic" aria-label="Change picture" style="' + (me && me.avatar ? "background-image:url('" + String(me.avatar).replace(/'/g, '%27') + "')" : 'background:hsl(' + hue(session.user.id) + ',55%,40%)') + '">' + (me && me.avatar ? '' : esc(initials(name))) + '</button>') +
           (pro || usage.bytes ? row(usage.space && usage.space.limit ? 'Your space' : 'Studio storage', usage.space && usage.space.limit ? gb10(usage.space.used) + ' of ' + gb10(usage.space.limit) + ' used' : 'Files in your Studio projects: ' + (usage.bytes ? size(usage.bytes) : 'nothing yet'), '<button class="btn sm" id="go-sto" aria-expanded="' + !!stoOpen + '">' + ic('disk') + (stoOpen ? ' Hide' : ' See storage') + '</button>') + stoPanel(usage) : '') +
           // Greek is off for now (Alex, 6 Dec: "we do the Greek later"); the row comes back with it
@@ -4129,6 +4133,8 @@
         $$('button', g).forEach(function (b) { b.classList.toggle('on', b.dataset.l === l) }); setTimeout(function () { lens(g) }, 30)
         g.onclick = function (e) { var b = e.target.closest('button'); if (!b || b.dataset.l === l) return; try { localStorage.setItem('roartransfer.lang', b.dataset.l) } catch (er) {} RSLang.set(b.dataset.l) }
       })
+      // Paddle's own page: the card, the invoices, the cancel. The whole window goes there, not the frame
+      on('#st-pay', function (b) { b.onclick = function () { b.disabled = true; fnCall('roartransfer-pay', { action: 'portal' }).then(function (d) { (window.top || window).location.href = d.url }).catch(function (e) { b.disabled = false; toast(e.message) }) } })
       on('#st-out', function (b) { b.onclick = function () { sb.auth.signOut({ scope: 'local' }).then(outHome) } })
       // transfers
       var flip = function (id, fn) { on(id, function (el) { el.onclick = function () { var v = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', v); fn(v, this) } }) }

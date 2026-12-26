@@ -11,6 +11,10 @@
   128 GB go up in 64 MB pieces; an upload cut off goes on within 5 days.
 - The payment, when it is built, writes `until` and `billing` ('month' / 'year') on roar_transfer_pro; `space_gb` is for a bigger plan
   (Alex thinks of an Enterprise with 2 TB, yearly only).
+- Paying (same day, "let us go on with Paddle too"): the button of /pricing/ asks roartransfer-pay (roarme) if buying is open. Closed, the
+  page keeps Coming soon and the waiting list; open, Get Pro makes the order for the signed-in account (signed out: sign in first,
+  then back by itself, `rt-buy`) and Paddle's checkout opens at roarstars.com/checkout/. Settings > Account: Manage opens Paddle's page
+  (card, invoices, cancel). Opens by itself when the price ids and the two secrets are in. Not tried yet with a real Paddle order.
 - Open: how long the Studio's files stay after a subscription ends, and the emails before they are deleted. Nothing deletes them now.
   The iPhone app and RoarMe still offer the old sizes until their next version; the server accepts them.
 
