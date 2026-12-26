@@ -34,7 +34,7 @@
 
   var EL = {
     'out': 'Αποσύνδεση',
-    'in.title': 'Μεγάλα αρχεία, <b>ένας σύνδεσμος</b>.', 'tag': 'Στείλε μεγάλα αρχεία – Δωρεάν & με ασφάλεια', 'clean': 'Χωρίς διαφημίσεις. Κανένα AI δεν εκπαιδεύεται με τα αρχεία σου.',
+    'in.title': 'Μεγάλα αρχεία, <b>ένας σύνδεσμος</b>.', 'in.buy': 'Συνδέσου για <b>να πάρεις το Pro</b>.', 'tag': 'Στείλε μεγάλα αρχεία – Δωρεάν & με ασφάλεια', 'clean': 'Χωρίς διαφημίσεις. Κανένα AI δεν εκπαιδεύεται με τα αρχεία σου.',
     'in.email': 'Email', 'in.pass': 'Κωδικός', 'in.go': 'Σύνδεση',
     'gt.sub': 'Κάποιος σου έστειλε ένα αρχείο με το RoarTransfer.', 'gt.go': 'Λήψη', 'gt.send': 'Στείλε κι εσύ αρχεία', 'gb.t': 'Το πήρες; Σειρά σου.', 'gb.p': 'Στείλε κι εσύ μεγάλα αρχεία δωρεάν, ως 5 GB, με έναν κοντό σύνδεσμο. Ως 1 GB χωρίς λογαριασμό.', 'gb.go': 'Στείλε αρχεία δωρεάν',
     'pk.title': 'Στείλε<b>Μεγάλα</b>Αρχεία', 'pk.drop': 'Άφησε τα αρχεία σου εδώ', 'pk.or': 'ή πάτα για να τα διαλέξεις',
@@ -63,7 +63,7 @@
       lmOpen: 'Open link',
       left: 'Anyone with the link can download until', copy: 'Copy link', copied: 'Copied', allCopied: 'All links copied', cant: 'Could not copy',
       bad: 'Wrong email or password.', offline: 'Could not reach RoarTransfer. Check the connection and try again.',
-      inSub: 'Sign in to send up to 5 GB, by link or email.', upSub: 'Make a free account to send files up to 5 GB.',
+      inSub: 'Sign in to send up to 5 GB, by link or email.', upSub: 'Make a free account to send files up to 5 GB.', inBuy: 'The payment opens right after. No account yet? Press Sign up below.', upBuy: 'Make your account, and the payment opens right after.',
       inGo: 'Sign in', upGo: 'Create account', inQ: 'No account yet?', upQ: 'Already have an account?', inSw: 'Sign up', upSw: 'Sign in',
       upMail: 'Almost there: open the email we just sent you and press Confirm my account. It brings you back here, signed in.', upShort: 'The password needs at least 6 characters.', upTaken: 'There is already an account with this email. Sign in instead.',
       off: 'RoarTransfer is not open to this account yet.', stopped: 'Stopped.', leave: 'Files are still uploading.',
@@ -109,7 +109,7 @@
       lmOpen: 'Άνοιγμα',
       left: 'Όποιος έχει τον σύνδεσμο μπορεί να κατεβάσει ως', copy: 'Αντιγραφή', copied: 'Αντιγράφηκε', allCopied: 'Αντιγράφηκαν όλοι', cant: 'Δεν αντιγράφηκε',
       bad: 'Λάθος email ή κωδικός.', offline: 'Δεν βρέθηκε το RoarTransfer. Έλεγξε τη σύνδεση και δοκίμασε ξανά.',
-      inSub: 'Συνδέσου για να στέλνεις ως 5 GB, με link ή email.', upSub: 'Φτιάξε δωρεάν λογαριασμό για να στέλνεις αρχεία ως 5 GB.',
+      inSub: 'Συνδέσου για να στέλνεις ως 5 GB, με link ή email.', upSub: 'Φτιάξε δωρεάν λογαριασμό για να στέλνεις αρχεία ως 5 GB.', inBuy: 'Η πληρωμή ανοίγει αμέσως μετά. Δεν έχεις λογαριασμό; Πάτα Εγγραφή πιο κάτω.', upBuy: 'Φτιάξε τον λογαριασμό σου και η πληρωμή ανοίγει αμέσως μετά.',
       inGo: 'Σύνδεση', upGo: 'Δημιουργία λογαριασμού', inQ: 'Δεν έχεις λογαριασμό;', upQ: 'Έχεις ήδη λογαριασμό;', inSw: 'Εγγραφή', upSw: 'Σύνδεση',
       upMail: 'Σχεδόν έτοιμο: άνοιξε το email που σου στείλαμε και πάτα Confirm my account. Σε φέρνει πίσω εδώ, συνδεδεμένο.', upShort: 'Ο κωδικός θέλει τουλάχιστον 6 χαρακτήρες.', upTaken: 'Υπάρχει ήδη λογαριασμός με αυτό το email. Συνδέσου.',
       off: 'Το RoarTransfer δεν είναι ακόμα ανοιχτό σε αυτόν τον λογαριασμό.', stopped: 'Διακόπηκε.', leave: 'Τα αρχεία ανεβαίνουν ακόμα.',
@@ -265,8 +265,13 @@
 
   // ---- sign in ----
   var signUp = false
+  // they pressed Get Pro on the pricing page signed out: the sign-in says so, and then sends them back to the checkout.
+  // Kept for an hour on this browser, since a new account is confirmed from its email, in another tab
+  function buying() { try { var b = JSON.parse(localStorage.getItem('rt-buy') || 'null'); return !!b && Date.now() - b.at < 36e5 } catch (e) { return false } }
   function paintIn() {
-    $('in-sub').textContent = w(signUp ? 'upSub' : 'inSub')
+    var toBuy = buying()
+    $('in-h').hidden = toBuy; $('in-hb').hidden = !toBuy
+    $('in-sub').textContent = w(toBuy ? (signUp ? 'upBuy' : 'inBuy') : signUp ? 'upSub' : 'inSub')
     $('in-go-t').textContent = w(signUp ? 'upGo' : 'inGo')
     $('in-q').textContent = w(signUp ? 'upQ' : 'inQ')
     $('in-switch').textContent = w(signUp ? 'upSw' : 'inSw')
@@ -479,7 +484,7 @@
     upSee()
   }
   // left the sign-in for something else: a later sign-in stays here
-  $('in-guest').addEventListener('click', function () { try { sessionStorage.removeItem('rt-buy') } catch (e) {} })
+  $('in-guest').addEventListener('click', function () { try { localStorage.removeItem('rt-buy') } catch (e) {} paintIn() })
   sb.auth.getSession().then(function (r) { if (!r.data.session && !getting && !dropping) { show('v-in'); loadGuest() } })
   // without an account: how many of today's transfers are left
   function loadGuest() { if (user) return; bridge({ action: 'guest' }).then(function (d) { guestLeft = d.left; paint() }).catch(function () {}) }
@@ -969,7 +974,7 @@
   function signedIn() {
     if (graceBack()) return
     // they came from the pricing page to sign in first: back there, to the checkout
-    try { if (sessionStorage.getItem('rt-buy')) { location.replace('/pricing/#buy'); return } } catch (e) {}
+    if (buying()) { location.replace('/pricing/#buy'); return }
     var h = (location.hash || '').slice(1)
     tab = 'send'; sendView = busy ? 'v-up' : 'v-pick'
     wantDrive = h === 'drive' || h === 'mine'
