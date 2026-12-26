@@ -179,7 +179,7 @@ studio.roartransfer.com is sent there by `cloudflare/worker.js`). Plain page, no
   technical grid behind, the mixing desk recoloured purple, 1340 px wide (100 more). **Credits** on the Finals
   (`projects.credits`): templates Music (with lyrics), Video, Photo, Custom; Copy; shown on the Finals link.
 - Database: `supabase/studio.sql` in roarme (roarstudio_* tables with RLS, roarstudio_people, roarstudio_invite).
-- Pricing (Alex, 8 Nov 2026), public since 8 Nov: roartransfer.com/pricing/ (Free / Pro, 25 € a month or 250 € a year plus VAT since 26 Dec 2026, because Studio is in it; before, 7 € and 70 €) and
+- Pricing (Alex, 8 Nov 2026), public since 8 Nov: roartransfer.com/pricing/ (Free / Pro, 18 € a month or 180 € a year plus VAT since 26 Dec 2026, because Studio is in it; before, 7 € and 70 €) and
   roartransfer.com/studio/pricing/ (Studio Free / Studio Pro, 15 € a month or 150 € a year, RoarTransfer Pro included),
   both EN/GR, linked from the footers and in the sitemap. Paying is not open: Pro says Coming soon, with **Reserve my
   spot** under it (an email goes to `roarstudio_waitlist` through the roarstudio function, action `waitlist`, with the
