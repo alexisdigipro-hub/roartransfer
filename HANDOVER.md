@@ -1,5 +1,11 @@
 # RoarTransfer · handover (16 December 2026)
 
+## 26 December 2026: RoarTransfer Pro is 23 euro a month
+
+- Alex: 23 euro a month clean for the company, because Studio is part of Pro. The pricing page (EN and GR) says 23 or 230 a
+  year (still 2 months free) and VAT added at checkout; before it said 7 / 70 with VAT inside. roarstars.com says the same.
+- Paying: proposed on roarstars.com (its domain is approved by Paddle), with the button here going there. Not built yet.
+
 ## 26 December 2026: no visitor id in the browser
 
 - Alex: cookies checked on everything we have made. The site sets none and needs no notice. The visit counter kept a random
