@@ -476,6 +476,8 @@
     else $('who').hidden = false
     upSee()
   }
+  // left the sign-in for something else: a later sign-in stays here
+  $('in-guest').addEventListener('click', function () { try { sessionStorage.removeItem('rt-buy') } catch (e) {} })
   sb.auth.getSession().then(function (r) { if (!r.data.session && !getting && !dropping) { show('v-in'); loadGuest() } })
   // without an account: how many of today's transfers are left
   function loadGuest() { if (user) return; bridge({ action: 'guest' }).then(function (d) { guestLeft = d.left; paint() }).catch(function () {}) }
@@ -964,6 +966,8 @@
   var admKnown = false
   function signedIn() {
     if (graceBack()) return
+    // they came from the pricing page to sign in first: back there, to the checkout
+    try { if (sessionStorage.getItem('rt-buy')) { location.replace('/pricing/#buy'); return } } catch (e) {}
     var h = (location.hash || '').slice(1)
     tab = 'send'; sendView = busy ? 'v-up' : 'v-pick'
     wantDrive = h === 'drive' || h === 'mine'
