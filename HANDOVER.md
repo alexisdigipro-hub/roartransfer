@@ -1,5 +1,12 @@
 # RoarTransfer · handover (16 December 2026)
 
+## 26 December 2026: Get Pro for someone who is not signed in
+Alex pressed Get Pro signed out: the first press took them to the sign-in page, which did not say why; back and a second press said
+"That did not go through". Now every press goes to the sign-in, which says "Sign in to get Pro" (`in.buy`, `inBuy`, `upBuy`,
+`buying()` in home.js), and after it the checkout opens by itself. The wish is kept an hour in localStorage `rt-buy` {b, at},
+because a new account is confirmed from its email in another tab; Send without an account forgets it. Only the checkout that opens
+by itself (`buy(true)` in pricing/) never sends back to the sign-in, so the two pages cannot go round for ever.
+
 ## 26 December 2026: Pro has one space of 500 GB, and a transfer may take all that is left of it
 
 - Alex: what is in the Studio stays for the month they pay; with 100 GB there or in transfers already sent, the other 400 can

@@ -146,22 +146,26 @@ html[lang=en] span[data-l=en], html[lang=el] span[data-l=el] { display: inline }
       return fetch(API + '/functions/v1/roartransfer-pay', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', apikey: KEY2 }, t ? { Authorization: 'Bearer ' + t } : {}), body: JSON.stringify(body) })
     }).then(function (r) { return r.json() })
   }
-  function buy() {
+  // not signed in: to the sign-in first, and from there back here to the checkout (home.js signedIn). Kept for an hour, because
+  // a new account is confirmed from its email, in another tab
+  function keepBuy(v) { try { if (v) localStorage.setItem('rt-buy', JSON.stringify({ b: v, at: Date.now() })); else localStorage.removeItem('rt-buy') } catch (e) {} }
+  function buy(auto) {
     buys.forEach(function (b) { b.disabled = true }); document.querySelectorAll('[data-buymsg]').forEach(function (m) { m.hidden = true })
     pay(has ? { action: 'portal' } : { action: 'checkout', billing: year ? 'year' : 'month' }).then(function (d) {
       if (d.url) { location.href = d.url; return }
-      if (d.error === 'signed-out' && !back) { try { sessionStorage.setItem('rt-buy', year ? 'year' : 'month') } catch (e) {} location.href = '/'; return }
+      // the checkout that opens by itself never sends back to the sign-in, or the two pages could go round for ever
+      if (d.error === 'signed-out' && auto !== true) { keepBuy(year ? 'year' : 'month'); location.href = '/'; return }
       throw d
-    }).catch(function () { back = ''; buys.forEach(function (b) { b.disabled = false; var m = b.parentNode.querySelector('[data-buymsg]'); m.hidden = false; m.classList.add('bad'); m.textContent = b.dataset.err }) })
+    }).catch(function () { buys.forEach(function (b) { b.disabled = false; var m = b.parentNode.querySelector('[data-buymsg]'); m.hidden = false; m.classList.add('bad'); m.textContent = b.dataset.err }) })
   }
-  var back = ''; try { back = sessionStorage.getItem('rt-buy') || ''; sessionStorage.removeItem('rt-buy') } catch (e) {}
+  var back = ''; try { var kb = JSON.parse(localStorage.getItem('rt-buy') || 'null'); if (kb && Date.now() - kb.at < 36e5) back = kb.b } catch (e) {} keepBuy('')
   if (back) setYear(back === 'year')
   pay({ action: 'status' }).then(function (d) {
     has = !!d.sub
     if (!d.open && !has) return
-    buys.forEach(function (b) { b.disabled = false; b.textContent = has ? b.dataset.has : b.dataset.get; b.onclick = buy })
+    buys.forEach(function (b) { b.disabled = false; b.textContent = has ? b.dataset.has : b.dataset.get; b.onclick = function () { buy() } })
     document.querySelectorAll('form.wl').forEach(function (f) { f.hidden = true })
-    if (back && location.hash === '#buy' && !has) buy()
+    if (back && location.hash === '#buy' && !has) buy(true)
   }).catch(function () {})
   // back from Paddle with the browser's arrow: the button works again
   window.addEventListener('pageshow', function (e) { if (e.persisted) buys.forEach(function (b) { if (b.onclick) b.disabled = false }) })

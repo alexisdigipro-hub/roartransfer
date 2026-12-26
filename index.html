@@ -239,7 +239,9 @@
 
   <!-- signed out -->
   <form class="card" id="v-in" hidden>
-    <h1 data-t="in.title" data-html>Big files, <b>one link</b>.</h1>
+    <h1 id="in-h" data-t="in.title" data-html>Big files, <b>one link</b>.</h1>
+    <!-- they pressed Get Pro on the pricing page without being signed in (26 Dec) -->
+    <h1 id="in-hb" data-t="in.buy" data-html hidden>Sign in to <b>get Pro</b>.</h1>
     <p class="sub" id="in-sub"></p>
     <!-- one sign-in for every Roar app (Alex, 3 Nov 2026): the account page on themadlions.com allows it in another tab
          (Edge Function roar-connect in RoarMe's project); the email way stays below -->
@@ -540,7 +542,7 @@
 
 <script src="/supabase-2.45.4.js"></script>
 <script src="/zip.js?v=3"></script>
-<script src="/home.min.js?v=5e4be7b1a5"></script>
+<script src="/home.min.js?v=32b163b2f8"></script>
 <i id="rt-ready" hidden></i>
 </body>
 </html>
