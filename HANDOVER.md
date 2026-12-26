@@ -4,6 +4,8 @@
 
 - Alex: what is in the Studio stays for the month they pay; with 100 GB there or in transfers already sent, the other 400 can
   go in one transfer, for 1, 3, 7 days or the days left; with a yearly subscription also 30 days and 3 months.
+- Later the same day: one transfer is up to 200 GB (`SEND_MAX` in home.js, `SEND` in roartransfer-r2), or what is
+  left when that is less.
 - Counted by roar_transfer_space (roarme, supabase/transfer-space.sql): Studio files of one's own projects, sent, received, Bin.
   Asked by roartransfer-r2, roarstudio, roarstudio-transfer and roartransfer-pro. The admin has no limit. 1, 3 and 7 days are
   always there, even with fewer days left. Studio takes new files only while the owner of the project has Pro.
@@ -15,7 +17,9 @@
   page keeps Coming soon and the waiting list; open, Get Pro makes the order for the signed-in account (signed out: sign in first,
   then back by itself, `rt-buy`) and Paddle's checkout opens at roarstars.com/checkout/. Settings > Account: Manage opens Paddle's page
   (card, invoices, cancel). Opens by itself when the price ids and the two secrets are in. Not tried yet with a real Paddle order.
-- Open: how long the Studio's files stay after a subscription ends, and the emails before they are deleted. Nothing deletes them now.
+- After Pro ends (Alex, same day): the Studio's files stay 14 days. An email when it ends, one 3 days before, a line on the Projects page,
+  then the files and their notes go and the projects stay empty (roarme: supabase/studio-after-pro.sql, roarstudio ending-sweep, every
+  morning). Paying again stops it. Gifts and trials that end count too; who never had Pro and the admins never do.
   The iPhone app and RoarMe still offer the old sizes until their next version; the server accepts them.
 
 ## 26 December 2026: RoarTransfer Pro is 25 euro a month with 500 GB
