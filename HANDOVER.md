@@ -1,4 +1,9 @@
-# RoarTransfer · handover (27 December 2026)
+# RoarTransfer · handover (28 December 2026)
+
+## 28 December 2026: the privacy policy and the terms name the company
+
+- They said The Mad Lions, Athens, and Greek law; the store and Paddle's texts say MAD LIONS LTD, Blagoevgrad, and the law of Bulgaria. Now
+  all of them say the same (the consumer's own rights are kept). What the pages say of the files, the days and Pro was right and did not change.
 
 ## 28 December 2026: the icon is black and white, as every Roar app
 
