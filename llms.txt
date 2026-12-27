@@ -18,10 +18,10 @@
 
 ## Questions
 ### Is RoarTransfer really free?
-Yes. FastTransfer and the RoarTransfer account are free, with no ads. Pro adds 500 GB of space with transfers up to 200 GB, longer links, unlimited downloads, your own branding and link stats, for those who need more; write to lab@themadlions.com for it.
+Yes. FastTransfer and the RoarTransfer account are free, with no ads. Pro adds 500 GB of space with transfers up to 200 GB, longer links, unlimited downloads, your own branding and link stats, for those who need more: 25 euro a month or 250 euro a year, plus VAT where it applies, at https://roartransfer.com/pricing/
 
 ### How big can a transfer be?
-Up to 5 GB kept for 1 day, 3 GB for 3 days or 1 GB for 7 days with a free account; up to 500 GB with Pro, as much as the space left. Without an account, up to 1 GB for 24 hours, 3 transfers a day.
+Up to 5 GB kept for 1 day, 3 GB for 3 days or 1 GB for 7 days with a free account; up to 200 GB with Pro, or what is left of its 500 GB of space when that is less. Without an account, up to 1 GB for 24 hours, 3 transfers a day.
 
 ### Does the person receiving it need an account?
 No. They open the link, see who sent it, and download. Nothing to install, nothing to sign up for.
