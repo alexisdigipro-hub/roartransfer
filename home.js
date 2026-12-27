@@ -91,7 +91,7 @@
       daily: 'A free account can send up to 15 GB a day. Go Pro for more, or send the rest tomorrow.',
       repAsk: 'Report this transfer: what is wrong with it? (optional)', repDone: 'Thanks, we will look at it.',
       only: 'Only', everyone: 'Everyone', guestN: 'Guest',
-      stOf: 'of 10 GB free', stLeft: function (g) { return g + ' left' }, stOver: function (g) { return g + ' over the free 10 GB' }, stFiles: function (n) { return nf(n) + (n === 1 ? ' file' : ' files') }, stAcc: 'Accounts', stOther: 'Other', stOpen: function (n) { return nf(n) + ' unfinished ' + (n === 1 ? 'upload' : 'uploads') + ' (cleared in 7 days)' },
+      stOf: 'of 10 GB free', stLeft: function (g) { return g + ' left' }, stOver: function (g) { return g + ' over the free 10 GB' }, stFiles: function (n) { return nf(n) + (n === 1 ? ' file' : ' files') }, stAcc: 'Accounts', stRoar: 'On RoarMe', stOther: 'Other', stOpen: function (n) { return nf(n) + ' unfinished ' + (n === 1 ? 'upload' : 'uploads') + ' (cleared in 7 days)' },
       stHint: function (c) { return 'Files delete themselves when their link ends, so this is about the last few days of uploads. Above 10 GB Cloudflare charges about $0.015 per GB a month: about $' + c + ' a month at today’s size.' },
       accSum: function (w7, sent, unc) { return nf(w7) + ' new this week · ' + nf(sent) + ' have sent · ' + nf(unc) + ' not confirmed yet' }, joined: 'Joined', unconfC: 'Not confirmed', lastSent: 'last sent', lastIn: 'last in', noAcc: 'No accounts yet.',
       rcOld: 'The request expired. Press Roar Account again.', rcBlocked: 'The browser blocked the new tab. Press Open the page again.', mfBad: 'That code is not right. Type the newest one from the app.', mfShort: 'Type the 6 digits.',
@@ -137,7 +137,7 @@
       daily: 'Με δωρεάν λογαριασμό στέλνεις ως 15 GB τη μέρα. Γίνε Pro για περισσότερα ή στείλε τα υπόλοιπα αύριο.',
       repAsk: 'Αναφορά αυτής της αποστολής: τι πρόβλημα έχει; (προαιρετικό)', repDone: 'Ευχαριστούμε, θα το δούμε.',
       only: 'Μόνο', everyone: 'Όλοι', guestN: 'Επισκέπτης',
-      stOf: 'από τα 10 GB δωρεάν', stLeft: function (g) { return 'μένουν ' + g }, stOver: function (g) { return g + ' πάνω από τα δωρεάν 10 GB' }, stFiles: function (n) { return nf(n) + (n === 1 ? ' αρχείο' : ' αρχεία') }, stAcc: 'Λογαριασμοί', stOther: 'Άλλα', stOpen: function (n) { return nf(n) + ' ημιτελή ανεβάσματα (σβήνονται σε 7 μέρες)' },
+      stOf: 'από τα 10 GB δωρεάν', stLeft: function (g) { return 'μένουν ' + g }, stOver: function (g) { return g + ' πάνω από τα δωρεάν 10 GB' }, stFiles: function (n) { return nf(n) + (n === 1 ? ' αρχείο' : ' αρχεία') }, stAcc: 'Λογαριασμοί', stRoar: 'Στο RoarMe', stOther: 'Άλλα', stOpen: function (n) { return nf(n) + ' ημιτελή ανεβάσματα (σβήνονται σε 7 μέρες)' },
       stHint: function (c) { return 'Τα αρχεία σβήνονται μόνα τους όταν λήξει το link τους, οπότε αυτό είναι περίπου τα ανεβάσματα των τελευταίων ημερών. Πάνω από 10 GB το Cloudflare χρεώνει περίπου $0.015 το GB τον μήνα: περίπου $' + c + ' τον μήνα με το σημερινό μέγεθος.' },
       accSum: function (w7, sent, unc) { return nf(w7) + ' νέοι αυτή την εβδομάδα · ' + nf(sent) + ' έχουν στείλει · ' + nf(unc) + ' δεν επιβεβαίωσαν ακόμα' }, joined: 'Εγγραφή', unconfC: 'Χωρίς επιβεβαίωση', lastSent: 'τελευταία αποστολή', lastIn: 'τελευταία σύνδεση', noAcc: 'Κανένας λογαριασμός ακόμα.',
       rcOld: 'Το αίτημα έληξε. Πάτα ξανά Roar Account.', rcBlocked: 'Ο browser μπλόκαρε τη νέα καρτέλα. Πάτα Άνοιξε ξανά τη σελίδα.', mfBad: 'Ο κωδικός δεν είναι σωστός. Γράψε τον πιο πρόσφατο από την εφαρμογή.', mfShort: 'Γράψε τα 6 ψηφία.',
@@ -1221,7 +1221,7 @@
     q = (q || '').trim().toLowerCase()
     return list.filter(function (m) {
       if (f === 'on' ? !live(m) : f === 'off' ? live(m) : false) return false
-      return !q || [m.name, m.room_title, m.username, m.display_name, m.email].concat((m.files || []).map(function (f) { return f.name })).concat(m.sentTo || []).some(function (x) { return (x || '').toLowerCase().indexOf(q) >= 0 })
+      return !q || [m.name, m.type, m.room_title, m.username, m.display_name, m.email].concat((m.files || []).map(function (f) { return f.name })).concat(m.sentTo || []).some(function (x) { return (x || '').toLowerCase().indexOf(q) >= 0 })
     })
   }
   function segs(id, set) {
@@ -2812,6 +2812,8 @@
     if (!isAdmin) return
     $('adm-err').hidden = true
     sb.rpc('roar_admin_transfer_stats', { days: Number(adm.days || 0) }).then(function (r) { if (r.error) admErr(r.error.message); else { adm.stats = r.data; paintStats() } })
+    // what sits on RoarMe's own storage and not on R2 (its Admin showed it until 27 Dec): only the version with no days counts it
+    sb.rpc('roar_admin_transfer_stats').then(function (r) { if (!r.error) { adm.roar = r.data; paintStore() } })
     adm.usage = null; paintStore()
     bridge({ action: 'usage' }).then(function (d) { adm.usage = d; paintStore(); paintStats() }).catch(function (e) { adm.usage = { error: e.message }; paintStore() })
     sb.rpc('roar_admin_transfer_accounts').then(function (r) { if (r.error) admErr(r.error.message); else { adm.acc = r.data || []; paintAcc() } })
@@ -2850,19 +2852,20 @@
     var top = s.top || []
     $('adm-top').innerHTML = top.length ? top.map(function (u, n) {
       return '<li data-who="' + n + '"><span class="rank">' + (n + 1) + '</span>' + av(u) + '<span class="ft"><b>' + esc(nameOf(u)) + '</b><small>' + esc(u.email || '') + '</small>'
-        + '<span class="chips"><i class="dl">' + sz(u.bytes) + '</i><i>' + w('nTransfers')(Number(u.n)) + '</i><i>' + w('dls')(Number(u.downloads)) + '</i></span></span></li>'
+        + '<span class="chips"><i class="dl">' + sz(u.bytes) + '</i><i>' + w('nTransfers')(Number(u.n)) + '</i><i>' + w('dls')(Number(u.downloads)) + '</i>' + (u.last ? '<i>' + w('lastSent') + ' ' + dayT(u.last) + '</i>' : '') + '</span></span></li>'
     }).join('') : note(w('noneAll'))
   }
   function paintStore() {
     var u = adm.usage, el = $('adm-store')
     if (!u) { el.innerHTML = loading; return }
-    if (u.error) { el.innerHTML = note(esc(u.error)); return }
+    var rm = adm.roar && adm.roar.stored != null ? '<i>' + w('stRoar') + ' ' + sz(adm.roar.stored_bytes) + ' · ' + w('stFiles')(Number(adm.roar.stored)) + '</i>' : ''
+    if (u.error) { el.innerHTML = note(esc(u.error)) + (rm ? '<div class="chips">' + rm + '</div>' : ''); return }
     var inc = 1e10, used = Number(u.bytes), pct = Math.min(100, used / inc * 100), over = used > inc
     var GBd = function (n) { return (n / 1e9).toFixed(2) + ' GB' }
     var cost = over ? (Math.ceil((used - inc) / 1e9 * 100) / 100 * 0.015).toFixed(2) : '0.00'
     el.innerHTML = '<div class="meter' + (over ? ' over' : pct > 80 ? ' warn' : '') + '"><span class="bar"><i style="width:' + pct.toFixed(1) + '%"></i></span>'
       + '<small><b>' + GBd(used) + '</b> ' + w('stOf') + ' · ' + (over ? w('stOver')(GBd(used - inc)) : w('stLeft')(GBd(inc - used))) + ' · ' + w('stFiles')(Number(u.files)) + '</small></div>'
-      + '<div class="chips"><i>' + w('stAcc') + ' ' + sz(u.free) + '</i><i>FastTransfer ' + sz(u.guest) + '</i><i>Pro ' + sz(u.pro) + '</i>' + (Number(u.other) ? '<i>' + w('stOther') + ' ' + sz(u.other) + '</i>' : '') + (Number(u.open) ? '<i class="bad">' + w('stOpen')(Number(u.open)) + '</i>' : '') + '</div>'
+      + '<div class="chips"><i>' + w('stAcc') + ' ' + sz(u.free) + '</i><i>FastTransfer ' + sz(u.guest) + '</i><i>Pro ' + sz(u.pro) + '</i>' + (Number(u.other) ? '<i>' + w('stOther') + ' ' + sz(u.other) + '</i>' : '') + rm + (Number(u.open) ? '<i class="bad">' + w('stOpen')(Number(u.open)) + '</i>' : '') + '</div>'
       + '<p class="hint">' + w('stHint')(cost) + '</p>'
   }
   function paintAcc() {
