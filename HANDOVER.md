@@ -1,5 +1,13 @@
 # RoarTransfer · handover (27 December 2026)
 
+## 27 December 2026: Admin has all the numbers that RoarMe's Admin had
+
+- Alex: the transfers' statistics are not needed inside the chat, so RoarMe's Admin loses its RoarTransfer tab. Everything it showed
+  was compared with Overview and Transfers here; what was missing came first:
+- Storage: "On RoarMe", the files still on RoarMe's own storage (bucket roar-transfers), from `roar_admin_transfer_stats()` with
+  no days, the only version that counts them. Who sends the most: "last sent". The search finds the type of a file too (audio, video).
+- Both versions of the function stay: installed RoarMe apps still ask the one with no days.
+
 ## 27 December 2026: the plans say the same thing everywhere
 
 - Alex: what we changed in the packages has to be the same wherever it is written, in the mail, in the chat, anywhere. What holds is
