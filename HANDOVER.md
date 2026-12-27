@@ -1,5 +1,10 @@
 # RoarTransfer · handover (27 December 2026)
 
+## 28 December 2026: the icon is black and white, as every Roar app
+
+- Alex: "transfer in white, not the red line, the same size as the others". The cloud with its arrow, white on #0e0e10, its mark 54 % of the
+  square as RoarMe's. Source: scripts/lab-icons/make.py in themadlions-projects. The iPhone app takes it with its next version.
+
 ## 27 December 2026: Admin has all the numbers that RoarMe's Admin had
 
 - Alex: the transfers' statistics are not needed inside the chat, so RoarMe's Admin loses its RoarTransfer tab. Everything it showed
