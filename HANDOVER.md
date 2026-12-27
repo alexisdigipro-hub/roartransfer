@@ -1,4 +1,14 @@
-# RoarTransfer · handover (16 December 2026)
+# RoarTransfer · handover (27 December 2026)
+
+## 27 December 2026: the plans say the same thing everywhere
+
+- Alex: what we changed in the packages has to be the same wherever it is written, in the mail, in the chat, anywhere. What holds is
+  roartransfer-r2: Free 5 GB for 1 day, 3 GB for 3, 1 GB for 7; without an account 1 GB for 24 hours; Pro one space of 500 GB, one
+  transfer up to 200 GB, 1, 3, 7 days or the days left, yearly 30 days and 3 months too.
+- Put right here: about/ and el/ said 500 GB in one transfer, the pricing page left out the 7 days of Free, llms.txt told people to
+  write for Pro, the send page's Pro line did not say 200 GB, iphone/ left out the 7 days.
+- Every other place that states them: RoarMe (src/r2upload.js, transfer.jsx, i18n), RoarMail (roarme.ts, Composer.tsx, i18n.ts),
+  themadlions.com (lab/, lab/roarmail/, pricing/, llms.txt), roarstars.com (branch roarstars, _src). Change them together.
 
 ## 26 December 2026: Get Pro for someone who is not signed in
 Alex pressed Get Pro signed out: the first press took them to the sign-in page, which did not say why; back and a second press said
