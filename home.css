@@ -21,10 +21,6 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 .bg img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.08); transition: opacity 1.4s ease, transform 14s cubic-bezier(.16,1,.3,1); }
 .bg.on img { opacity: 1; transform: scale(1); }
 .bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 70% at 50% 50%, rgba(10,11,13,.38), rgba(10,11,13,.16) 70%), linear-gradient(180deg, rgba(10,11,13,.55), transparent 22%, transparent 70%, rgba(10,11,13,.7)); }
-.credit { display: flex; align-items: center; gap: 12px; padding-left: 14px; margin-left: 4px; border-left: 1px solid rgba(255,255,255,.22); text-decoration: none; line-height: 1.2; min-width: 0; }
-.credit small { display: block; font-size: 11px; letter-spacing: .04em; color: rgba(255,255,255,.66); }
-.credit b { display: block; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.credit:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .top .more { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.92); color: #16181c; font-size: 13px; font-weight: 700; text-decoration: none; transition: background .2s; }
 .top .more:hover { background: #fff; }
 /* the way to RoarTransfer Studio (Alex, 7 Nov): a purple glass pill next to About Us */
@@ -455,7 +451,7 @@ h2 { margin: 4px 0 0; font-family: var(--mono); font-size: 10.5px; letter-spacin
 @media (max-width: 640px) { .facts.f4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .chart .cols { gap: 2px; padding: 8px; } }
 @media (max-width: 520px) { .files li.tx { flex-wrap: wrap; } .files li.tx .acts { width: 100%; padding-left: 45px; } }
 
-@media (max-width: 700px) { .credit, .top .more { display: none; } }
+@media (max-width: 700px) { .top .more { display: none; } }
 @media (max-width: 480px) {
   .top .mark b { font-size: 20px; }
   /* on a phone the signed-in pill is only Sign out, so it and EN/GR fit beside the wordmark (Alex, 22 Oct) */
@@ -1290,8 +1286,8 @@ html.bg-now .bg img { transition: none !important; opacity: 1 !important; }
 
 /* From tab to tab one soft move (Alex, 2 Dec: "everything kicks, the menus hop; something smooth, soft"). Until now each
    row, line and box of a window came in on its own (30 to 48 small animations a change of tab); now the window alone comes
-   in, a short fade with 6 px of rise, and nothing inside it moves by itself. */
-@keyframes win-soft { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+   in, a short fade in its place (28 Dec: no rise any more, it hopped on top of the slide), and nothing inside it moves by itself. */
+@keyframes win-soft { from { opacity: 0; } to { opacity: 1; } }
 .card { animation: win-soft .32s cubic-bezier(.2, .7, .2, 1) backwards; }
 .card > *, .pane, .pane > *, .rp, .files li, .dv-tr, .dv-tile { animation: none; }
 @media (min-width: 761px) { .card.wide.is-drive .dv-side, .card.wide.is-drive .dv-main { animation: win-soft .32s cubic-bezier(.2, .7, .2, 1) backwards; } }
@@ -1349,8 +1345,6 @@ html { scrollbar-gutter: stable; }
 
 /* My Files (Alex, 3 Dec): one tab with Transfers | Drive at the top, MyDrive no longer a tab of its own */
 #tab-drive { display: none !important }
-.fm-seg { justify-self: center; align-self: center; margin: 0 auto 4px }
-.card.is-drive > #files-mode:not([hidden]) { display: inline-flex !important; margin: 0 auto 12px }
 .card.wide.is-drive { display: grid }
 
 /* ===================== SHEEN (Alex, 3 Dec: "in the end I want this", version A of https://claude.ai/artifact/Qi3DZs7mZCNrm5ADvXMnuL)
@@ -2078,3 +2072,6 @@ html.stu-undim .bg::before { animation: stu-undim 2.6s cubic-bezier(.4, 0, .2, 1
 @media (max-width: 900px) {
   html .card.wide.is-drive .dv-main { padding: 14px !important; border-radius: 24px !important; border: 1px solid rgba(255,255,255,.14) !important; background: linear-gradient(170deg, rgba(43,48,56,.5), rgba(20,22,26,.6)) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 24px 60px -10px rgba(0,0,0,.45) !important }
 }
+
+/* Admin's overview keeps the room of its numbers until they come, so nothing under them drops (28 Dec 2026) */
+@media (min-width: 901px) { #adm-facts:empty { min-height: 207px } #adm-store { min-height: 141px } }

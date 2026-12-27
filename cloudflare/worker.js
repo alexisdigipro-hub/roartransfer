@@ -281,7 +281,7 @@ function guard(r) {
   out.headers.set('X-Content-Type-Options', 'nosniff')
   out.headers.set('X-Frame-Options', 'SAMEORIGIN')
   out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
-  out.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  out.headers.set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()')
   return out
 }
 

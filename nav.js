@@ -51,37 +51,50 @@
   window.rtSlide = function (el) {
     if (!el) return
     el.classList.remove('rt-in-fwd', 'rt-in-back'); void el.offsetWidth
-    el.classList.add('rt-in-' + window.rtDir())
+    el.classList.add('rt-in-' + window.rtDir()); el.rtAt = Date.now()
   }
 
+  // one rule for all the parts that come in and go out with a view transition
+  function vt(pre, k, rule) { return ['rt-sbody', 'rt-page', 'rt-p-pick', 'rt-p-mine', 'rt-p-admin'].map(function (n) { return pre + '::view-transition-' + k + '(' + n + ')' }).join() + '{' + rule + '}' }
   var css = ''
     + '@view-transition{navigation:auto}'
     + ':active-view-transition :is(#tabs,#rt-tabs){view-transition-name:rt-tabs}'
     + ':active-view-transition header.top{view-transition-name:rt-head}'
     + ':active-view-transition main>.card:not([hidden]):not(#v-fast),html.rt-in:active-view-transition #view{view-transition-name:rt-page}'
-    // a page that is another size (Send's card beside My Files) grows or shrinks into it without stretching what is inside (Alex, 6 Dec)
-    + '::view-transition-image-pair(rt-page){overflow:hidden;border-radius:30px}'
-    + '::view-transition-old(rt-page),::view-transition-new(rt-page){position:absolute;top:50%;left:50%;width:auto;height:auto;translate:-50% -50%}'
+    // each window under a name of its own (28 Dec 2026): with one name for all, the browser grew Send's card into My Files and cut
+    // its words on the way; now the one that leaves fades where it stands and the new one comes in at its own size
+    + ':active-view-transition main>#v-pick:not([hidden]){view-transition-name:rt-p-pick}'
+    + ':active-view-transition main>#v-mine:not([hidden]){view-transition-name:rt-p-mine}'
+    + ':active-view-transition main>#v-admin:not([hidden]){view-transition-name:rt-p-admin}'
+    // the wordmark stands still on every page of the site; never two of it one over the other
+    + ':active-view-transition :is(.mark,.rt-mark){view-transition-name:rt-mark}'
+    + '::view-transition-old(rt-mark){display:none}::view-transition-new(rt-mark){animation:none}'
+    // a tap during the change is not lost
+    + '::view-transition{pointer-events:none}'
+    // between two tabs of this page the header and the bar are the same: only the lens moves, by itself
+    + 'html.rt-tabgo::view-transition-old(rt-head),html.rt-tabgo::view-transition-old(rt-tabs){display:none}html.rt-tabgo::view-transition-new(rt-head),html.rt-tabgo::view-transition-new(rt-tabs){animation:none}'
+    // a window that comes in with the change of tab has that one move, not its own fade on top
+    + 'main>.card.rt-noin,main>.card.rt-noin :is(.dv,.dv-side,.dv-main){animation:none!important}'
     + ':active-view-transition :is(.s4-h,.bset-h){view-transition-name:rt-stitle}'
     + ':active-view-transition body>footer{view-transition-name:rt-foot}'
     // the footer is the same on every page: it never fades or slides, it simply stands where the page ends (Alex, 5 Dec)
     + '::view-transition-group(rt-foot),::view-transition-new(rt-foot){animation:none!important}::view-transition-old(rt-foot){display:none}'
     + ':active-view-transition :is(.s4-tw,.bset-tw:not(.sub)){view-transition-name:rt-stabs}'
     + ':active-view-transition :is(.set4 .s4-body,.bset-body){view-transition-name:rt-sbody}'
-    + '::view-transition-group(*){animation-duration:.42s;animation-timing-function:cubic-bezier(.22,.8,.24,1)}'
+    + '::view-transition-group(*){animation-duration:.36s;animation-timing-function:cubic-bezier(.22,.8,.24,1)}'
     + '::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}'
-    + '::view-transition-old(rt-sbody),::view-transition-old(rt-page){animation:rt-out-fwd .22s ease both}'
-    + '::view-transition-new(rt-sbody),::view-transition-new(rt-page){animation:rt-in-fwd .42s cubic-bezier(.22,.8,.24,1) both}'
-    + 'html[data-dir=back]::view-transition-old(rt-sbody),html[data-dir=back]::view-transition-old(rt-page){animation-name:rt-out-back}'
-    + 'html[data-dir=back]::view-transition-new(rt-sbody),html[data-dir=back]::view-transition-new(rt-page){animation-name:rt-in-back}'
+    + vt('', 'old', 'animation:rt-out-fwd .18s ease both') + vt('', 'new', 'animation:rt-in-fwd .36s cubic-bezier(.22,.8,.24,1) both')
+    + vt('html[data-dir=back]', 'old', 'animation-name:rt-out-back') + vt('html[data-dir=back]', 'new', 'animation-name:rt-in-back')
     + '::view-transition-old(rt-tabs),::view-transition-new(rt-tabs),::view-transition-old(rt-stabs),::view-transition-new(rt-stabs){animation-duration:.3s}'
-    + '@keyframes rt-in-fwd{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}'
-    + '@keyframes rt-in-back{from{opacity:0;transform:translateX(-34px)}to{opacity:1;transform:none}}'
-    + '@keyframes rt-out-fwd{to{opacity:0;transform:translateX(-24px)}}'
-    + '@keyframes rt-out-back{to{opacity:0;transform:translateX(24px)}}'
-    + '.rt-in-fwd{animation:rt-in-fwd .4s cubic-bezier(.22,.8,.24,1) both}'
-    + '.rt-in-back{animation:rt-in-back .4s cubic-bezier(.22,.8,.24,1) both}'
-    + '@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.rt-in-fwd,.rt-in-back{animation:none}}'
+    + '@keyframes rt-in-fwd{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}'
+    + '@keyframes rt-in-back{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}'
+    + '@keyframes rt-out-fwd{to{opacity:0;transform:translateX(-12px)}}'
+    + '@keyframes rt-out-back{to{opacity:0;transform:translateX(12px)}}'
+    // the same move for what comes in without a view transition (to and from Studio's frame, Settings' pages); it wins over
+    // the page's own rules, which left Studio's first opening and My Files with no move at all
+    + 'html .rt-in-fwd.rt-in-fwd,html #view.rt-in-fwd{animation:rt-in-fwd .36s cubic-bezier(.22,.8,.24,1) backwards!important}'
+    + 'html .rt-in-back.rt-in-back,html #view.rt-in-back{animation:rt-in-back .36s cubic-bezier(.22,.8,.24,1) backwards!important}'
+    + '@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}html .rt-in-fwd.rt-in-fwd,html .rt-in-back.rt-in-back,html #view.rt-in-fwd,html #view.rt-in-back{animation:none!important}}'
 
   // Privacy and Terms open in a frame over the page you are on, with a way back (Alex, 5 Dec: "it throws you
   // somewhere else"); the page itself stays the same address, and a link inside the frame changes what it shows
