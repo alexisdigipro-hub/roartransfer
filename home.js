@@ -52,6 +52,7 @@
   }
   var W = {
     en: {
+      linkFail: 'The files went up, but the link could not be finished, so nothing was shared. Please send them again.',
       payFail: 'The link was made but could not be locked. Open it in My transfers and turn on Locked until paid.', goMail: 'Send', goLink: 'Get the link', moreS: 'Title, message, password', mTitle: 'title', mMsg: 'message', mPw: 'password', mPay: 'locked until paid', mPc: 'pCloud',
       more: 'Add more', more2: 'or drop them here', of: function (g) { return 'of ' + g + ' GB' }, ofLeft: function (g) { return 'of the ' + g + ' GB you have left' }, file: 'file', files: 'files', over: function (g) { return 'Over ' + g + ' GB' }, tooBig: function (g) { return 'over ' + g + ' GB' },
       to: 'Send to: emails, separated by commas', title: 'Title (optional)', msg: 'Your message (optional)', pw: 'Password (optional)',
@@ -98,6 +99,7 @@
       wait: 'Too many tries. Wait a few minutes and try again.', badMail: 'This does not look like an email.', unconf: 'Confirm your email first: open the email we sent you.', forgotMail: 'Write your email above, then press Forgot password.', resetSent: 'If there is an account with this email, a link to choose a new password is on its way.', linkOld: 'This link has expired or was already used. Try again.', k_video: 'Video', k_image: 'Pictures', k_audio: 'Audio', k_other: 'Other'
     },
     el: {
+      linkFail: 'Τα αρχεία ανέβηκαν, αλλά το link δεν ολοκληρώθηκε, οπότε δεν μοιράστηκε τίποτα. Στείλ’ τα ξανά.',
       payFail: 'Το link έγινε αλλά δεν κλειδώθηκε. Άνοιξέ το στις Αποστολές μου και άναψε το Κλειδωμένο ως την πληρωμή.', goMail: 'Αποστολή', goLink: 'Πάρε το link', moreS: 'Τίτλος, μήνυμα, κωδικός', mTitle: 'τίτλος', mMsg: 'μήνυμα', mPw: 'κωδικός', mPay: 'κλειδωμένο ως την πληρωμή', mPc: 'pCloud',
       more: 'Πρόσθεσε κι άλλα', more2: 'ή άφησέ τα εδώ', of: function (g) { return 'από ' + g + ' GB' }, ofLeft: function (g) { return 'από τα ' + g + ' GB που σου μένουν' }, file: 'αρχείο', files: 'αρχεία', over: function (g) { return 'Πάνω από ' + g + ' GB' }, tooBig: function (g) { return 'πάνω από ' + g + ' GB' },
       to: 'Προς: email, χωρισμένα με κόμμα', title: 'Τίτλος (προαιρετικό)', msg: 'Το μήνυμά σου (προαιρετικό)', pw: 'Κωδικός (προαιρετικό)',
@@ -477,7 +479,7 @@
   sb.auth.onAuthStateChange(function (ev, session) {
     if (gate) { gated = true; return }
     if (session && !getting && !dropping && codeDue(session)) {
-      gate = gated = true; hope = false; user = null
+      gate = gated = true; hope = false; user = null; tab = 'send'
       $('who').hidden = true; $('tabs').hidden = true; show('v-in')
       $('mfa-c').value = ''; $('mfa-err').hidden = true; rcMode(true, 'mfa'); $('mfa-c').focus()
       return
@@ -910,7 +912,7 @@
         }
         if (bun.mailErrors && bun.mailErrors.length) errs.push(w('unmailed') + ' ' + bun.mailErrors.join(', '))
       }
-      catch (e) { if (sent.length === 1 && plain) link = sent[0].url; else errs.push(e.message === 'signed-out' ? w('bad') : /fetch|network|load failed/i.test(e.message || '') ? w('offline') : e.message) }
+      catch (e) { if (sent.length === 1 && plain) link = sent[0].url; else errs.push(e.message === 'signed-out' ? w('bad') : e.fatal ? e.message : w('linkFail')) }
     }
     busy = false
     loadGuest(); loadSpace()
@@ -959,7 +961,8 @@
     $('done-ic').classList.toggle('fail', !ok)
     $('done-ic').innerHTML = '<svg><use href="#' + (ok ? 'i-check' : 'i-x') + '"/></svg>'
     $('done-h').textContent = !ok ? w('none') : sent.length === 1 ? w('sentOne') : w('sentMany')(sent.length)
-    $('done-until').hidden = !ok
+    $('done-until').hidden = !(ok && link)
+    $('done-ic').classList.toggle('fail', !(ok && link))
     if (ok) { var ms = new Date(sent[0].expires).getTime(); $('done-until').querySelector('span').textContent = w('left') + ' ' + day(ms) + ' ' + hour(ms) }
     $('done-err').hidden = !errs.length; $('done-err').textContent = errs.join(' · ')
     $('done-acts').hidden = !(ok && link)
@@ -4621,7 +4624,7 @@
   if (hope && !user && !getting && !dropping) {
     try {
       var ks = JSON.parse(localStorage.getItem('roarme-auth-2') || 'null'), ku = ks && (ks.user || (ks.currentSession && ks.currentSession.user))
-      if (ku && ku.id && view === 'v-wait') { user = ku; $('who-mail').textContent = ku.email || ''; signedIn() }
+      if (ku && ku.id && view === 'v-wait' && !codeDue(ks.user ? ks : ks.currentSession)) { user = ku; $('who-mail').textContent = ku.email || ''; signedIn() }
     } catch (e) {}
   }
 })()

@@ -1477,7 +1477,7 @@
       try { seen = sessionStorage.getItem(coverKey) === '1' } catch (e) {}
       if (!seen && photos.length) {
         var ct = photos.filter(function (t) { return t.id === S.cover })[0] || photos[0]
-        view.innerHTML = '<div class="sg-cover" style="background-image:url(' + cssu(thumbOf(ct) || '') + ')" id="sg-cover-bg">' + wmOver(S, true) + '<div class="sg-cover-in"><small>' + esc(share.data.project.owner_name || '') + '</small><h1>' + esc(name) + '</h1><span>' + photos.length + ' photo' + (photos.length === 1 ? '' : 's') + (S.limit ? ' · choose up to ' + S.limit : '') + '</span><button class="btn main" id="sg-enter">View the photos</button></div></div>'
+        view.innerHTML = '<div class="sg-cover" style="background-image:url(' + cssu(thumbOf(ct) || '') + ')" id="sg-cover-bg">' + wmOver(S, true) + '<div class="sg-cover-in"><small>' + esc(share.data.project.owner_name || '') + '</small><h1>' + esc(name) + '</h1><span>' + photos.length + ' photo' + (photos.length === 1 ? '' : 's') + (S.limit ? ' · choose up to ' + (Number(S.limit) || 0) : '') + '</span><button class="btn main" id="sg-enter">View the photos</button></div></div>'
         api('share-url', { version: latest(ct.id).id }).then(function (d) { var bg = $('#sg-cover-bg'); if (bg && d.url) { var im = new Image(); im.onload = function () { bg.style.backgroundImage = 'url("' + d.url.replace(/["\\]/g, encodeURIComponent) + '")' }; im.src = d.url } }).catch(function () {})
         $('#sg-enter').onclick = function () { try { sessionStorage.setItem(coverKey, '1') } catch (e) {} drawSelection(c, folder) }
         return

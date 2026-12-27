@@ -94,9 +94,10 @@ footer a { color: var(--muted); margin: 0 8px; }
 <li><strong>Files</strong>: a file is deleted from storage when its link ends, at the time shown. Files sent to a Receive files page are kept 30 days.</li>
 <li><strong>One last download</strong>: the files of a Free account may be kept up to 3 more days after the link ends, so that a recipient who creates a new account can download each file one last time. Then they are deleted.</li>
 <li><strong>The record of a link</strong> (file names, sizes, dates, the title, message and email addresses, the number of opens and downloads, and the list of opens and downloads with country and kind of device) is kept for 30 days after the link ends, so the sender can still see it under Expired. Then it is deleted.</li>
-<li><strong>A link you delete</strong> stops working and its files are deleted at once; its record is hidden from you and deleted within 30 days.</li>
+<li><strong>A link you delete</strong> stops working at once. Its files go to your Bin, where you can bring them back, and are deleted after 30 days; if you empty the Bin or press Delete for good, they are deleted within a few hours. Its record is deleted within 30 days after the date the link would have ended.</li>
 <li><strong>IP addresses</strong>: with a transfer sent without an account or to a Receive files page, the IP address is kept with the transfer’s record and deleted with it, at most 30 days after the link ends. Wrong password tries are deleted after 24 hours, sign-up and password-reset requests after 30 days, messages sent to a Receive files page after 60 days, and abuse reports (with the reporter’s IP address) after 12 months. You can ask us to delete them sooner.</li>
 <li><strong>Visit counts</strong> (section 5): kept for up to 13 months, then deleted.</li>
+<li><strong>Safety copies</strong>: every night we copy the database (accounts and records, not the files you send), so that nothing is lost if something breaks. A copy is kept for up to 60 days, so something you delete can remain in the copies until then; they are used only to restore the service.</li>
 <li><strong>Your account</strong>, with your settings and your brand: until you delete it (Settings > Delete account in the iPhone app) or ask us to. It is deleted at once, with your transfers.</li>
 <li><strong>Studio</strong>: your project files and notes stay for as long as your Pro is active and 14 days after, or until you delete them. Deleting a version, a file or a project deletes its files from storage and its data from the database, stills, stems and spoken notes included. A Studio link stops working on its end date or when you delete it. Studio activity is deleted after 30 days.</li>
 </ul>
@@ -104,11 +105,13 @@ footer a { color: var(--muted); margin: 0 8px; }
 <h2>4. Who helps us run it</h2>
 <p>We use a small number of providers, each only for its part, under data processing terms:</p>
 <ul>
-<li><strong>Supabase</strong>: accounts, sign-in and the records of transfers.</li>
+<li><strong>Supabase</strong>: accounts, sign-in and the records of transfers, kept in London, United Kingdom, a country the European Commission recognises as protecting personal data adequately.</li>
 <li><strong>Cloudflare</strong> (R2 storage, our domain and Cloudflare Web Analytics): the files themselves, the country of each visit, and cookie-free page-view counts.</li>
 <li><strong>Resend</strong>: the emails RoarTransfer sends: to recipients, the sign-up and password emails, and to you when someone downloads your files or sends you files. You can turn off the “someone downloaded” and “someone sent me files” emails in Settings; the sign-up and password emails always come.</li>
 <li><strong>Paddle</strong>, only if you buy Pro: it takes the payment as our reseller, with the email, country and card you give it. We send it your account’s id, and we keep from it the state and dates of your subscription, never your card.</li>
 <li><strong>GitHub Pages</strong>: hosts the web page itself.</li>
+<li><strong>Google Fonts</strong>: the letters of our emails, and of a Pro’s page when they chose one of these fonts for their brand; your browser or email app asks Google for them, so Google sees your IP address.</li>
+<li><strong>Suno and Spotify</strong>, only when a Studio project or link shows a song from them: their player comes from their own site, which sees your visit under its own privacy policy.</li>
 <li><strong>pCloud</strong>: a few transfers sent by the service’s administrators are stored in pCloud; opening one connects your browser to pCloud.</li>
 <li><strong>Apple</strong>: the App Store, and iOS for the iPhone app’s Keychain and Photos (section 5).</li>
 </ul>
@@ -164,9 +167,10 @@ footer a { color: var(--muted); margin: 0 8px; }
 <li><strong>Αρχεία</strong>: ένα αρχείο σβήνεται από την αποθήκευση όταν λήξει ο σύνδεσμός του, την ώρα που φαίνεται. Τα αρχεία που στέλνονται σε μια σελίδα Λήψης αρχείων μένουν 30 μέρες.</li>
 <li><strong>Μία τελευταία λήψη</strong>: τα αρχεία ενός δωρεάν λογαριασμού μπορεί να μείνουν ως 3 μέρες ακόμα αφότου λήξει ο σύνδεσμος, ώστε ένας παραλήπτης που φτιάχνει νέο λογαριασμό να κατεβάσει κάθε αρχείο μία τελευταία φορά. Μετά σβήνονται.</li>
 <li><strong>Η εγγραφή ενός συνδέσμου</strong> (ονόματα και μεγέθη αρχείων, ημερομηνίες, ο τίτλος, το μήνυμα και τα email, πόσες φορές άνοιξε και κατέβηκε, και η λίστα με τα ανοίγματα και τις λήψεις, με χώρα και είδος συσκευής) μένει 30 μέρες αφότου λήξει ο σύνδεσμος, για να τη βλέπει ο αποστολέας στην καρτέλα «Έληξαν». Μετά σβήνεται.</li>
-<li><strong>Ένας σύνδεσμος που σβήνεις</strong> σταματά να δουλεύει και τα αρχεία του σβήνονται αμέσως· η εγγραφή του κρύβεται από σένα και σβήνεται μέσα σε 30 μέρες.</li>
+<li><strong>Ένας σύνδεσμος που σβήνεις</strong> σταματά αμέσως να δουλεύει. Τα αρχεία του πάνε στον Κάδο σου, από όπου μπορείς να τα επαναφέρεις, και σβήνονται μετά από 30 μέρες· αν αδειάσεις τον Κάδο ή πατήσεις οριστική διαγραφή, σβήνονται μέσα σε λίγες ώρες. Η εγγραφή του σβήνεται μέσα σε 30 μέρες από την ημερομηνία που θα έληγε ο σύνδεσμος.</li>
 <li><strong>Διευθύνσεις IP</strong>: σε αποστολή χωρίς λογαριασμό ή σε σελίδα Λήψης αρχείων, η IP κρατιέται μαζί με την εγγραφή της αποστολής και σβήνεται μαζί της, το πολύ 30 μέρες μετά τη λήξη του συνδέσμου. Οι λάθος προσπάθειες κωδικού σβήνονται μετά από 24 ώρες, τα αιτήματα εγγραφής και αλλαγής κωδικού μετά από 30 μέρες, τα μηνύματα σε σελίδα Λήψης αρχείων μετά από 60 μέρες, και οι αναφορές κατάχρησης (με την IP όποιου τις έκανε) μετά από 12 μήνες. Μπορείς να μας ζητήσεις να τις σβήσουμε νωρίτερα.</li>
 <li><strong>Μετρήσεις επισκέψεων</strong> (ενότητα 5): μένουν ως 13 μήνες και μετά σβήνονται.</li>
+<li><strong>Αντίγραφα ασφαλείας</strong>: κάθε βράδυ αντιγράφουμε τη βάση δεδομένων (λογαριασμούς και εγγραφές, όχι τα αρχεία που στέλνεις), για να μη χαθεί τίποτα αν κάτι χαλάσει. Κάθε αντίγραφο μένει ως 60 μέρες, οπότε κάτι που σβήνεις μπορεί να υπάρχει στα αντίγραφα μέχρι τότε· χρησιμοποιούνται μόνο για να επανέλθει η υπηρεσία.</li>
 <li><strong>Ο λογαριασμός σου</strong>, μαζί με τις ρυθμίσεις και το brand σου: ώσπου να τον σβήσεις (Ρυθμίσεις > Διαγραφή λογαριασμού στην εφαρμογή για iPhone) ή να μας ζητήσεις να τον σβήσουμε. Σβήνεται αμέσως, μαζί με τις αποστολές σου.</li>
 <li><strong>Studio</strong>: τα αρχεία και οι σημειώσεις των projects σου μένουν όσο είναι ενεργό το Pro σου και 14 μέρες μετά, ή μέχρι να τα σβήσεις. Όταν σβήνεις μια εκδοχή, ένα αρχείο ή ένα project, σβήνονται τα αρχεία του από τον χώρο αποθήκευσης και τα στοιχεία του από τη βάση, μαζί με καρέ, stems και φωνητικές σημειώσεις. Ένα link του Studio σταματά να δουλεύει στη λήξη του ή όταν το σβήσεις. Η δραστηριότητα του Studio σβήνεται μετά από 30 μέρες.</li>
 </ul>
@@ -174,11 +178,13 @@ footer a { color: var(--muted); margin: 0 8px; }
 <h2>4. Ποιοι μας βοηθούν</h2>
 <p>Χρησιμοποιούμε λίγους παρόχους, τον καθένα μόνο για το κομμάτι του, με συμβάσεις επεξεργασίας δεδομένων:</p>
 <ul>
-<li><strong>Supabase</strong>: λογαριασμοί, σύνδεση και οι εγγραφές των αποστολών.</li>
+<li><strong>Supabase</strong>: λογαριασμοί, σύνδεση και οι εγγραφές των αποστολών, στο Λονδίνο, στο Ηνωμένο Βασίλειο, χώρα που η Ευρωπαϊκή Επιτροπή αναγνωρίζει ότι προστατεύει επαρκώς τα προσωπικά δεδομένα.</li>
 <li><strong>Cloudflare</strong> (αποθήκευση R2, το domain μας και Cloudflare Web Analytics): τα ίδια τα αρχεία, η χώρα κάθε επίσκεψης και μετρήσεις προβολών σελίδων χωρίς cookies.</li>
 <li><strong>Resend</strong>: τα email που στέλνει το RoarTransfer: στους παραλήπτες, τα email εγγραφής και κωδικού, και σε σένα όταν κάποιος κατεβάσει τα αρχεία σου ή σου στείλει αρχεία. Μπορείς να κλείσεις τα email «κάποιος κατέβασε» και «κάποιος μου έστειλε αρχεία» στις Ρυθμίσεις· τα email εγγραφής και κωδικού έρχονται πάντα.</li>
 <li><strong>Paddle</strong>, μόνο αν αγοράσεις Pro: παίρνει την πληρωμή ως μεταπωλητής μας, με το email, τη χώρα και την κάρτα που του δίνεις. Του στέλνουμε τον αριθμό του λογαριασμού σου και κρατάμε από αυτό την κατάσταση και τις ημερομηνίες της συνδρομής σου, ποτέ την κάρτα σου.</li>
 <li><strong>GitHub Pages</strong>: φιλοξενεί την ίδια τη σελίδα.</li>
+<li><strong>Google Fonts</strong>: τα γράμματα των email μας, και της σελίδας ενός Pro όταν έχει διαλέξει τέτοια γράμματα για το brand του· τα ζητά ο browser ή το email σου από την Google, που βλέπει έτσι την IP σου.</li>
+<li><strong>Suno και Spotify</strong>, μόνο όταν ένα project ή link του Studio δείχνει τραγούδι από εκεί: ο player έρχεται από τον δικό τους ιστότοπο, που βλέπει την επίσκεψή σου με τη δική του πολιτική απορρήτου.</li>
 <li><strong>pCloud</strong>: λίγες αποστολές των διαχειριστών της υπηρεσίας αποθηκεύονται στο pCloud· όταν ανοίγεις μία, ο browser σου συνδέεται με το pCloud.</li>
 <li><strong>Apple</strong>: το App Store, και το iOS για το Keychain και τις Φωτογραφίες της εφαρμογής για iPhone (ενότητα 5).</li>
 </ul>

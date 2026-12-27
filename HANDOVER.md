@@ -1,5 +1,22 @@
 # RoarTransfer · handover (28 December 2026)
 
+## 28 December 2026: site audit, on the branch claude/site-audit-smooth
+
+- Alex: read all the code, clean it, make it lighter, find mistakes and security holes, stop the pages from hopping, check the terms and
+  the privacy policy, run the list an outside auditor would. The results and the server's open points are with him, not in this repository.
+- Motion: one move for every tab (nav.js): the old window fades in .18s, the new one comes 22px from the side in .36s. Header, tabs, logo
+  and footer stand still. win-soft only fades. The nine static pages share site.css (fonts, header, scroll bar room, page to page fade).
+- Put right: a dropped file went up once for every Studio file opened before; a slow project was drawn over the page opened after it; the
+  two-step code was asked only at the password form, now at a reload and at Google, Apple and email links too; the last step of a transfer
+  is tried three times, and a link that lost its password or lock is never shown; an old reset link no longer blocks the sign-in; a
+  failed Pro check no longer turns Pro off; pricing is written as open and says Coming soon only when the server says closed.
+- Out: pages.css, fresh.css, fresh.js, twelve small stills nobody asked for, code that nothing called.
+- Privacy: the Bin (30 days), the nightly copies, London, Google Fonts, Suno and Spotify.
+- After the merge, in this order: (1) deploy cloudflare/worker.js (http goes to https, notes and tools are 404, HEAD on /__dl/ is not a
+  download, the microphone for spoken notes, a small CSP); (2) point four rows of roar_transfer_backgrounds to the new WebP:
+  mun08e, bkbclx, u84xue and sxcjnb to /stills/bg-<name>-hq.webp (3.3 MB become 1.6).
+- Open: iphone/ and el/iphone/ promise Save to Photos, which the site stopped doing on 14 November. Alex decides: the button or the words.
+
 ## 28 December 2026: the privacy policy and the terms name the company
 
 - They said The Mad Lions, Athens, and Greek law; the store and Paddle's texts say MAD LIONS LTD, Blagoevgrad, and the law of Bulgaria. Now

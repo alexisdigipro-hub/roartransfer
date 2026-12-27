@@ -2710,3 +2710,6 @@ html #view #pgrid.g-big .proj:hover .pinfo, html #view #pgrid.g-big .proj:focus-
   .fqhead .pq { order: 4; flex: 1 1 100%; height: 46px }
   .fqhead > .tools { order: 5; width: 100%; justify-content: center }
 }
+
+/* the small footer links are easier to press on a phone: the area around each grows, the look stays (28 Dec 2026) */
+@media (max-width: 900px) { footer.rt-foot .legal a { position: relative } footer.rt-foot .legal a::after { content: ""; position: absolute; inset: -9px -7px } }

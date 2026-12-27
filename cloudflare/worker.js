@@ -16,6 +16,8 @@ const SITE = 'https://roartransfer.com'
 export default {
   async fetch(req) {
     const url = new URL(req.url)
+    // plain http goes to https before anything is sent (site audit, 28 Dec 2026: it opened unencrypted)
+    if (url.protocol === 'http:') { url.protocol = 'https:'; return Response.redirect(url.href, 301) }
     // RoarStudio's own address for now: the page lives at roartransfer.com/studio/, with the same sign-in as RoarTransfer
     if (url.hostname === 'studio.roartransfer.com') return Response.redirect(`${SITE}/studio/${url.pathname.replace(/^\/+/, '')}${url.search}`, 302)
     // Download all as one .zip made here (Alex, 13 Dec 2026: Safari cannot stream a zip to the disk, and past 2 GB the
@@ -23,11 +25,15 @@ export default {
     // .zip back, file after file from R2, any size, saved by the browser like any download
     if (req.method === 'POST' && url.pathname === '/__zipall') return zipAll(req)
     if (req.method !== 'GET' && req.method !== 'HEAD') return fetch(req)
+    // the project's own notes and tools are in the repository but are no pages of the site (site audit, 28 Dec 2026)
+    if (/^\/(?:(?:README|HANDOVER|CLAUDE)\.md|build\.sh|(?:cloudflare|dev|\.claude|\.github)(?:\/.*)?)$/i.test(url.pathname)) return guard(new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }))
     // Download all as one .zip (Alex, 1 Nov 2026): the page reads each file to put it in the zip, and a browser may read
     // only what comes from its own site, so the file comes through here: /__dl/<token>[?c=<claim>] asks roar-transfer-get
     // for it (counted there as a download, as a click is) and passes R2's bytes on as they come, never all at once.
     // Only roar-transfer-get and only R2: this is no open proxy.
     const dl = url.pathname.match(/^\/__dl\/([A-Za-z0-9]{6,32})$/)
+    // a HEAD only asks whether it is there (link checkers, some download managers): it must not use up a download
+    if (dl && req.method === 'HEAD') return new Response(null, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } })
     if (dl) {
       const c = url.searchParams.get('c') || ''
       const ask = `${FN}?t=${dl[1]}&dl=1` + (/^[0-9a-f-]{36}$/.test(c) ? `&c=${c}` : '')
@@ -281,6 +287,7 @@ function guard(r) {
   out.headers.set('X-Content-Type-Options', 'nosniff')
   out.headers.set('X-Frame-Options', 'SAMEORIGIN')
   out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  if (!out.headers.has('Content-Security-Policy')) out.headers.set('Content-Security-Policy', "base-uri 'self'; object-src 'none'; frame-ancestors 'self'")
   out.headers.set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()')
   return out
 }

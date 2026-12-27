@@ -2075,3 +2075,6 @@ html.stu-undim .bg::before { animation: stu-undim 2.6s cubic-bezier(.4, 0, .2, 1
 
 /* Admin's overview keeps the room of its numbers until they come, so nothing under them drops (28 Dec 2026) */
 @media (min-width: 901px) { #adm-facts:empty { min-height: 207px } #adm-store { min-height: 141px } }
+
+/* the small footer links are easier to press on a phone: the area around each grows, the look stays (28 Dec 2026) */
+@media (max-width: 900px) { footer .legal a { position: relative } footer .legal a::after { content: ""; position: absolute; inset: -9px -7px } }

@@ -33,10 +33,10 @@ Never. RoarTransfer sends files exactly as they are, in their original quality a
 Files go up in 16 MB pieces and a piece that fails is sent again by itself. Keep the page open until it says Uploaded.
 
 ### Who can see my files?
-Only people who have the link, and the password if you set one. We never open, watch or sell your files. Read the Privacy Policy for the details.
+Only people who have the link, and the password if you set one. We never watch, analyse or sell your files, and they never train AI. The Privacy Policy says when an administrator may open a link (help, abuse reports).
 
 ### Can I delete a transfer before it ends?
-Yes. In My transfers, press Delete: the link stops at once and the file is erased.
+Yes. In My transfers, press Delete: the link stops at once. The file waits in your Bin for 30 days in case you want it back, or goes at once if you empty the Bin.
 
 ### Will I know when it was downloaded?
 Turn on “Email me when it is downloaded” and you get an email, at most one an hour per transfer. My transfers also counts every open and download.
