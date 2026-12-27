@@ -560,6 +560,14 @@
   // ---- pick ----
   var files = []
   var total = function () { return files.reduce(function (n, f) { return n + f.size }, 0) }
+  // what was dropped, without folders: a browser gives a folder as a file that can never be read (28 Dec 2026)
+  function dropped(dt) {
+    if (!dt) return []
+    var fs = [].slice.call(dt.files || []), its = [].slice.call(dt.items || []).filter(function (x) { return x.kind === 'file' })
+    var out = its.length === fs.length ? fs.filter(function (f, i) { var e = its[i].webkitGetAsEntry && its[i].webkitGetAsEntry(); return !(e && e.isDirectory) }) : fs
+    if (out.length < fs.length) setTimeout(function () { window.alert(lang === 'el' ? 'Οι φάκελοι δεν ανεβαίνουν όπως είναι. Ρίξε τα αρχεία που έχουν μέσα, ή κάνε τον φάκελο zip.' : 'Folders cannot go up as they are. Drop the files inside, or make the folder a zip.') }, 0)
+    return out
+  }
   function add(list) {
     [].slice.call(list || []).forEach(function (f) { if (!files.some(function (x) { return x.name === f.name && x.size === f.size })) files.push(f) })
     paint()
@@ -652,10 +660,10 @@
   var drop = $('drop')
   ;['dragenter', 'dragover'].forEach(function (k) { drop.addEventListener(k, function (e) { e.preventDefault(); drop.classList.add('over') }) })
   drop.addEventListener('dragleave', function () { drop.classList.remove('over') })
-  drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); add(e.dataTransfer && e.dataTransfer.files) })
+  drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); add(dropped(e.dataTransfer)) })
   // a file dropped anywhere on the page counts too, instead of the browser opening it
   window.addEventListener('dragover', function (e) { e.preventDefault() })
-  window.addEventListener('drop', function (e) { e.preventDefault(); if (view === 'v-pick') add(e.dataTransfer && e.dataTransfer.files); else if (view === 'v-drop' && !inb.done && !inb.gone) dropAdd(e.dataTransfer && e.dataTransfer.files) })
+  window.addEventListener('drop', function (e) { e.preventDefault(); if (view === 'v-pick') add(dropped(e.dataTransfer)); else if (view === 'v-drop' && !inb.done && !inb.gone) dropAdd(e.dataTransfer && e.dataTransfer.files) })
 
   // ---- send: each file in 16 MB pieces straight to Cloudflare R2, three at a time; a piece that fails is tried again ----
   var busy = false, stopped = false, xhrs = [], link = '', mailed = 0
@@ -754,14 +762,17 @@
       }
       return urls[i]
     }
+    var dead = false // a piece that failed for good: the other two stop as well
+    var rest = async function (ms) { for (var t = Date.now(); Date.now() - t < ms && !stopped && !dead;) await wait(250) }
     async function worker() {
       for (;;) {
-        if (stopped) throw new Error('cancelled')
+        if (stopped || dead) throw new Error('cancelled')
         var i = next++
         if (i > n) return
         if (etags[i]) continue
         var from = (i - 1) * PART, piece = f.slice(from, Math.min(from + PART, f.size)), tries = 0
         for (;;) {
+          if (stopped || dead) throw new Error('cancelled')
           try {
             var r = await put(await urlFor(i), piece, function (x) { loaded[i] = x; progress(before + sum()) })
             if (r.status >= 200 && r.status < 300) { etags[i] = r.getResponseHeader('ETag') || ''; loaded[i] = piece.size; progress(before + sum()); keep(); break }
@@ -770,14 +781,15 @@
           } catch (e) {
             if (stopped || e.message === 'cancelled' || e.fatal) throw e
             loaded[i] = 0
-            if (resume && !navigator.onLine) { await new Promise(function (ok) { window.addEventListener('online', ok, { once: true }) }); tries = 0; continue }
+            if (resume && !navigator.onLine) { while (!navigator.onLine && !stopped && !dead) await wait(250); tries = 0; continue }
             if (++tries > (resume ? 20 : 6)) throw e
-            await wait(Math.min(30000, 1000 * Math.pow(2, tries)))
+            await rest(Math.min(30000, 1000 * Math.pow(2, tries)))
           }
         }
       }
     }
     try { await Promise.all([worker(), worker(), worker()]) } catch (e) {
+      dead = true; xhrs.slice().forEach(function (x) { x.abort() })
       // a kept upload whose pieces can no longer be signed (it was cleared): start this file afresh
       if (saved && e.fatal && !stopped) { forget(); return upOne(f, before) }
       if (stopped || !resume) { forget(); bridge({ action: 'abort', key: made.key, uploadId: made.uploadId, inbox: dropping ? dropSlug : undefined }).catch(function () {}) }
@@ -1995,7 +2007,7 @@
     })
     $(id).addEventListener('dragleave', function (e) { if (dropOn && !(e.relatedTarget && dropOn.contains(e.relatedTarget)) && e.target.closest(DROP) === dropOn) dropLight(null) })
     $(id).addEventListener('drop', async function (e) {
-      if (dragTok == null) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); dvUpload(e.dataTransfer.files) } return }
+      if (dragTok == null) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); dvUpload(dropped(e.dataTransfer)) } return }
       var b = e.target.closest(DROP); if (!b) return
       e.preventDefault(); dropMineOn(b)
     })
@@ -2571,11 +2583,14 @@
   document.body.appendChild(upBox)
   function upPaint() {
     if (!dvUp) { upBox.hidden = true; return }
-    var u = dvUp, p = u.total ? Math.min(1, u.done / u.total) : 0
+    var u = dvUp, p = u.total ? Math.min(1, u.done / u.total) : 0, line = u.name + ' · ' + Math.round(p * 100) + '%' + (u.left ? ' · ' + u.left : '')
     upBox.hidden = false
+    // only the words and the bar change while a file goes up, so a press on Stop is never lost
+    if (!u.end && upPaint.at === u && upPaint.i === u.i && upBox.querySelector('.dv-bar i')) { upBox.querySelector('small').textContent = line; upBox.querySelector('.dv-bar i').style.width = Math.round(p * 100) + '%'; return }
+    upPaint.at = u; upPaint.i = u.end ? -1 : u.i
     upBox.innerHTML = '<div class="dv-up-h"><b>' + esc(u.end ? (u.ok ? dv('upped')(u.ok) : dv('upNone')) : dv('upping')(Math.min(u.i + 1, u.n), u.n)) + '</b>'
       + (u.end ? '<button type="button" class="dv-up-x" data-upx aria-label="Close">' + sv('<path d="M6 6l12 12M18 6 6 18"/>') + '</button>' : '<button type="button" class="pill sm" data-upstop>' + esc(dv('upStop')) + '</button>') + '</div>'
-      + (u.end ? (u.err ? '<small class="dv-up-err">' + esc(u.err) + '</small>' : '') : '<small>' + esc(u.name) + ' · ' + Math.round(p * 100) + '%' + (u.left ? ' · ' + esc(u.left) : '') + '</small><i class="dv-bar"><i style="width:' + Math.round(p * 100) + '%"></i></i>')
+      + (u.end ? (u.err ? '<small class="dv-up-err">' + esc(u.err) + '</small>' : '') : '<small>' + esc(line) + '</small><i class="dv-bar"><i style="width:' + Math.round(p * 100) + '%"></i></i>')
   }
   upBox.addEventListener('click', function (e) {
     if (e.target.closest('[data-upx]')) { dvUp = null; upPaint(); return }
@@ -2588,9 +2603,10 @@
     var folder = dvs.nav.indexOf('f:') === 0 ? dvs.nav.slice(2) : null
     var keepFiles = files, keepDays = DAYS, keepMode = mode
     files = fs; DAYS = isProNow() ? Math.min(30, spaceNow().most) : 7; mode = 'link'
-    if (total() > lim()) { var msg = w('over')(limG()); files = keepFiles; DAYS = keepDays; mode = keepMode; window.alert(msg); return }
+    var all = total(), tooMuch = all > lim(); files = keepFiles // Send's own list is only borrowed for the sum
+    if (tooMuch) { var msg = w('over')(limG()); DAYS = keepDays; mode = keepMode; window.alert(msg); return }
     busy = true; stopped = false
-    dvUp = { n: fs.length, i: 0, ok: 0, done: 0, total: total(), name: fs[0].name, end: false, err: '' }
+    dvUp = { n: fs.length, i: 0, ok: 0, done: 0, total: all, name: fs[0].name, end: false, err: '' }
     upPaint()
     var before = 0
     for (var i = 0; i < fs.length; i++) {
@@ -2609,7 +2625,7 @@
       }
       before += f.size; dvUp.done = before; upPaint()
     }
-    busy = false; files = keepFiles; DAYS = keepDays; mode = keepMode
+    busy = false; DAYS = keepDays; mode = keepMode
     if (stopped && !dvUp.err) dvUp.err = w('stopped')
     dvUp.end = true; upPaint()
     var me = dvUp; setTimeout(function () { if (dvUp === me && !me.err) { dvUp = null; upPaint() } }, 5000)
@@ -2660,9 +2676,14 @@
       binSet = {}; binR.forEach(function (x) { binSet[x.path] = x.binned_at })
       binR.forEach(function (f) { if (f.drop_id) gotRows.push({ got: true, drop: f.drop_id, from: f.sender_name || f.sender_email || 'Someone', fromEmail: f.sender_email || '', path: f.path, token: f.token, name: f.name, size: f.size, type: f.type,
         created_at: f.received_at || f.binned_at, expires: f.binned_at, source: 'link', downloads: 0, opens: 0, stopped: true, deleted: false }) })
+      var kOf = function (m) { return [m.token, m.path, m.created_at].join('|') }, was = (mine || []).map(kOf), lmK = lmM() ? kOf(lmM()) : '', pvK = pv.m ? kOf(pv.m) : ''
       $('mine-err').hidden = true; mine = byUpload(r.data || [], rs[1].error ? [] : rs[1].data || []).concat(gotRows)
       mine.forEach(function (m) { m.binned = isBinned(m) })
-      paintMine(); if (lmN >= 0) lmPaint()
+      // a window or a menu that is open keeps to its own file when the list has changed (28 Dec 2026)
+      if (lmK) lmN = mine.map(kOf).indexOf(lmK)
+      if (pvK) { pv.n = mine.map(kOf).indexOf(pvK); if (pv.n >= 0) pv.m = mine[pv.n] }
+      if (was.join() !== mine.map(kOf).join() && !$('dv-pop').hidden) dvPopClose()
+      paintMine(); if (lmK) lmPaint()
     })
     loadPro()
   }
@@ -2961,7 +2982,13 @@
     lmPaint()
   }
   function lmClose() { var c = $('lm-card'); if (c.parentNode !== $('lm')) $('lm').appendChild(c); lmInline = false; document.documentElement.classList.remove('lm-in'); lmAct = false; lmTab = ''; lmMailMsg = null; lmN = -1; det = { token: '', data: null, busy: false, msg: '' }; $('lm').hidden = true; document.documentElement.classList.remove('lm-on') }
+  // an address half typed stays when the window is drawn again
   function lmPaint() {
+    var x = $('lm-mail-to'), m = lmM(), k = m && m.token, v = x && lmPaint.k === k && !(lmMailMsg && !lmMailMsg.bad) ? x.value : '', foc = x && document.activeElement === x
+    lmDraw(); lmPaint.k = k
+    var y = $('lm-mail-to'); if (y && v) { y.value = v; if (foc) y.focus() }
+  }
+  function lmDraw() {
     var m = lmM(); if (!m) { if (!$('lm').hidden || lmInline) lmClose(); return }
     var on = live(m), left = new Date(m.expires).getTime() - Date.now()
     var st = m.deleted ? w('deleted') : m.stopped ? w('stoppedT') : on ? w('active') + ' · ' + leftText(left) : w('expired')
@@ -4097,6 +4124,11 @@
     // the waveform: the file itself, decoded here, when it is small enough (a long WAV would not fit a phone's memory)
     var job = ++audJob, cap = (IOS ? 40 : 120) * 1024 * 1024, AC = window.AudioContext || window.webkitAudioContext
     if (!AC || Number(f.size || 0) > cap) return
+    // a big one is read only once they press play (28 Dec 2026): opening a link used to bring the whole file, played or not
+    if (Number(f.size || 0) > 8 * 1024 * 1024 && el.paused) { el.addEventListener('play', function () { if (job === audJob) audShape(f, job, AC) }, { once: true }); return }
+    audShape(f, job, AC)
+  }
+  function audShape(f, job, AC) {
     fetch(f.view, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer() }).then(function (buf) {
       if (job !== audJob) return
       var ctx = new AC()
@@ -4570,7 +4602,7 @@
   $('dr-pick').addEventListener('change', function (e) { dropAdd(e.target.files); e.target.value = '' })
   ;['dragenter', 'dragover'].forEach(function (k) { $('dr-drop').addEventListener(k, function (e) { e.preventDefault(); $('dr-drop').classList.add('over') }) })
   $('dr-drop').addEventListener('dragleave', function () { $('dr-drop').classList.remove('over') })
-  $('dr-drop').addEventListener('drop', function (e) { e.preventDefault(); $('dr-drop').classList.remove('over'); dropAdd(e.dataTransfer && e.dataTransfer.files) })
+  $('dr-drop').addEventListener('drop', function (e) { e.preventDefault(); $('dr-drop').classList.remove('over'); dropAdd(dropped(e.dataTransfer)) })
   $('dr-list').addEventListener('click', function (e) { var b = e.target.closest('.x'); if (b) { inb.files.splice(+b.dataset.n, 1); paintDrop() } })
   $('dr-again').addEventListener('click', function () { inb.done = false; inb.files = []; $('dr-msg').value = ''; paintDrop() })
   $('dr-go').addEventListener('click', async function () {

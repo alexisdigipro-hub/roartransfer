@@ -522,7 +522,8 @@
   }
   function download(v) {
     if (kindOf(v) === 'suno') { window.open(linkOf(v).open, '_blank', 'noopener'); return }
-    (share ? api('share-url', { version: v.id, download: true }) : api('url', { version: v.id, download: true })).then(function (d) {
+    (share ? api('share-url', { version: v.id, download: true, pin: store.get('rs-pin-ok-' + share.token) || '' }) : api('url', { version: v.id, download: true })).then(function (d) {
+      if (d.error === 'pin') { store.set('rs-pin-ok-' + share.token, ''); toast('This link needs its download PIN. Press Download again.'); return }
       if (!d.url) { toast(d.error || 'Could not download'); return }
       var a = document.createElement('a'); a.href = d.url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove()
     })
@@ -1607,7 +1608,7 @@
     }
     if (!S.pin || store.get('rs-pin-ok-' + share.token)) return go1()
     prompt1('Download PIN', 'The photographer gave you a PIN for downloads', '', 'Download', function (p) {
-      return api('share-pin', { pin: p }).then(function (d) { if (!d.ok) { toast(d.error || 'That PIN is not right.'); return } store.set('rs-pin-ok-' + share.token, '1'); go1() })
+      return api('share-pin', { pin: p }).then(function (d) { if (!d.ok) { toast(d.error || 'That PIN is not right.'); return } store.set('rs-pin-ok-' + share.token, p); go1() })
     })
   }
   // on a selection link with no downloads: no long press, right click or drag on the photos, and the photos go dark
@@ -1839,11 +1840,18 @@
   }
 
   // ---- uploads: read the sound, then 16 MB pieces straight to R2, four at a time ----
+  // what was dropped, without folders: a browser gives a folder as a file that can never be read (28 Dec 2026)
+  function dropped(dt) {
+    var fs = [].slice.call((dt && dt.files) || []), its = [].slice.call((dt && dt.items) || []).filter(function (x) { return x.kind === 'file' })
+    var out = its.length === fs.length ? fs.filter(function (f, i) { var e = its[i].webkitGetAsEntry && its[i].webkitGetAsEntry(); return !(e && e.isDirectory) }) : fs
+    if (out.length < fs.length) toast('Folders cannot go up as they are. Drop the files inside, or a zip.')
+    return out
+  }
   function wireDrop(drop, input, fn) {
     input.onchange = function () { fn(Array.prototype.slice.call(input.files)); input.value = '' }
     ;['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over') }) })
     ;['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over') }) })
-    drop.addEventListener('drop', function (e) { fn(Array.prototype.slice.call(e.dataTransfer.files || [])) })
+    drop.addEventListener('drop', function (e) { fn(dropped(e.dataTransfer)) })
   }
   var uploading = 0
   // Upload naming (Settings): a title for each new file, or a name for a new version, before it goes up
@@ -1957,14 +1965,18 @@
     })
   }
   window.addEventListener('beforeunload', function (e) { if (uploading) { e.preventDefault(); e.returnValue = '' } })
+  // two files at a time (28 Dec 2026): each is read whole for its sound, and many big ones together filled the memory
+  var upBusy = 0, upWait = [], upDone = 0
+  function upTurn() { return new Promise(function (ok) { upWait.push(ok); upNext() }) }
+  function upNext() { while (upBusy < 2 && upWait.length) { upBusy++; upWait.shift()() } }
   function uploadFile(file, opt) {
     var box = document.createElement('div'); box.className = 'up glass'
-    box.innerHTML = '<div class="spread"><span><b>' + esc(file.name) + '</b> <span class="muted">' + size(file.size) + '</span></span><span class="muted st">Reading the sound…</span></div><div class="bar"><i></i></div>'
+    box.innerHTML = '<div class="spread"><span><b>' + esc(file.name) + '</b> <span class="muted">' + size(file.size) + '</span></span><span class="muted st">Waiting its turn…</span></div><div class="bar"><i></i></div>'
     var list = $('#ups'); if (list) list.appendChild(box)
     var st = function (t) { $('.st', box).textContent = t }, bar = function (p) { $('.bar i', box).style.width = Math.round(p * 100) + '%' }
     uploading++
     var meta = null
-    return (opt.stemOf ? Promise.resolve(null) : analyseAny(file)).then(function (m) {
+    return upTurn().then(function () { st('Reading the file…'); return opt.stemOf ? null : analyseAny(file) }).then(function (m) {
       meta = m; st('Starting…')
       return api('upload-create', { project: opt.project, name: file.name, size: file.size, type: file.type || 'application/octet-stream' })
     }).then(function (made) {
@@ -1975,31 +1987,46 @@
         var want = []; for (var k = from; k <= Math.min(n, from + 19); k++) if (!urls[k]) want.push(k)
         return want.length ? api('upload-sign', { project: opt.project, key: made.key, uploadId: made.uploadId, parts: want }).then(function (d) { if (!d.urls) throw new Error(d.error || 'Could not sign'); for (var k in d.urls) urls[k] = d.urls[k] }) : Promise.resolve()
       }
+      // the connection dropped: the upload waits for it and goes on from the same piece, for up to half an hour (28 Dec 2026)
+      var lost = 0, off = function (e) { return /^(network|No connection)/.test(e.message || '') }
+      var back = function () {
+        if (!lost) lost = Date.now()
+        st('Waiting for the connection…')
+        return new Promise(function (r) { var go = function () { clearTimeout(t); window.removeEventListener('online', go); r() }, t = setTimeout(go, 5000); window.addEventListener('online', go) })
+      }
       var putPart = function (i, tries) {
         return sign(i).then(function () {
           return new Promise(function (ok, no) {
             var piece = file.slice((i - 1) * PART, Math.min(file.size, i * PART)), x = new XMLHttpRequest()
             x.open('PUT', urls[i]); x.upload.onprogress = function (e) { loaded[i] = e.loaded; bar(sum() / file.size) }
-            x.onload = function () { if (x.status >= 200 && x.status < 300) { etags[i] = x.getResponseHeader('ETag') || ''; loaded[i] = piece.size; ok() } else no(new Error('R2 ' + x.status)) }
+            x.onload = function () { if (x.status >= 200 && x.status < 300) { etags[i] = x.getResponseHeader('ETag') || ''; loaded[i] = piece.size; if (lost) { lost = 0; st('Uploading…') } ok() } else no(new Error('R2 ' + x.status)) }
             x.onerror = function () { no(new Error('network')) }
             x.send(piece)
           })
-        }).catch(function (e) { delete urls[i]; if (tries < 4) return new Promise(function (r) { setTimeout(r, 1500 * (tries + 1)) }).then(function () { return putPart(i, tries + 1) }); throw e })
+        }).catch(function (e) { delete urls[i]; if (off(e) && (!lost || Date.now() - lost < 18e5)) return back().then(function () { return putPart(i, tries) }); if (tries < 4) return new Promise(function (r) { setTimeout(r, 1500 * (tries + 1)) }).then(function () { return putPart(i, tries + 1) }); throw e })
       }
       var worker = function () { if (next > n) return Promise.resolve(); var i = next++; return putPart(i, 0).then(worker) }
       st('Uploading…')
       return Promise.all([worker(), worker(), worker(), worker()]).then(function () {
         st('Finishing…')
         var parts = Object.keys(etags).map(function (k) { return { n: +k, etag: etags[k] } })
-        return api('upload-complete', { project: opt.project, key: made.key, uploadId: made.uploadId, parts: parts, name: file.name, size: file.size, type: file.type, track: opt.track || null, title: opt.title || null, stem_of: opt.stemOf || null, folder: opt.folder || null, label: opt.label || '', meta: meta || {} })
+        // asked again if the answer was lost on the way; the server gives back the same version, never a second one
+        var finish = function () {
+          return api('upload-complete', { project: opt.project, key: made.key, uploadId: made.uploadId, parts: parts, name: file.name, size: file.size, type: file.type, track: opt.track || null, title: opt.title || null, stem_of: opt.stemOf || null, folder: opt.folder || null, label: opt.label || '', meta: meta || {} })
+            .then(function (d) { return d._status === 0 && (!lost || Date.now() - lost < 18e5) ? back().then(finish) : d })
+        }
+        return finish()
       }).catch(function (e) { api('upload-abort', { project: opt.project, key: made.key, uploadId: made.uploadId }); throw e })
     }).then(function (d) {
       if (!d.version && !d.stem) throw new Error(d.error || 'Could not finish the upload')
-      bar(1); st(meta && meta.lufs != null ? 'Done · ' + lufsText(meta.lufs) : 'Done'); uploading--
+      bar(1); st(meta && meta.lufs != null ? 'Done · ' + lufsText(meta.lufs) : 'Done'); uploading--; upBusy--; upDone++; upNext()
       setTimeout(function () { box.remove() }, 2500)
-      if (opt.onDone) opt.onDone(d.version); else if (!uploading) render()
+      if (opt.onDone) opt.onDone(d.version); else if (!uploading) { upDone = 0; render() }
       return d.version
-    }).catch(function (e) { uploading--; st(''); box.querySelector('.st').innerHTML = '<span class="err">' + esc(e.message === 'network' ? 'The connection dropped. Try again.' : e.message) + '</span>' })
+    }).catch(function (e) { uploading--; upBusy--; upNext()
+      // the last one failed: the ones that went up before it are shown, and the reason stays on the screen
+      if (!uploading && upDone && !opt.onDone) { upDone = 0; render(); toast(file.name + ': ' + (e.message === 'network' ? 'The connection dropped. Try again.' : e.message)); return }
+      st(''); box.querySelector('.st').innerHTML = '<span class="err">' + esc(e.message === 'network' ? 'The connection dropped. Try again.' : e.message) + '</span>' })
   }
 
   // realtime: a note or a version from someone else shows without a reload
@@ -2156,6 +2183,7 @@
     }
     function setVersion(vid, keep) {
       tview.version = vid; var x = curV()
+      if (replyTo) { replyTo = null; if ($('#cmp-t')) $('#cmp-t').placeholder = '' }
       paintVersions(); paintMedia(); paintFacts(); paintNotes(); paintAppr(); drawWave()
       load(x, keep, false).catch(function (e) { toast(e.message) })
     }
@@ -3250,6 +3278,7 @@
 
     // posting a note: at the playhead, or about the whole version
     var replyTo = null
+    if ($('#cmp-t')) $('#cmp-t').addEventListener('keydown', function (e) { if (e.key === 'Escape' && replyTo) { e.stopPropagation(); replyTo = null; this.placeholder = '' } }) // Escape: an ordinary note again
     if ($('#cmp')) {
       // Enter posts the note, Shift+Enter is a new line (Alex, 7 Nov); never while a Greek accent is being composed
       $('#cmp-t').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if ($('#cmp-t').value.trim() && !$('#cmp-go').disabled) $('#cmp').requestSubmit() } })
@@ -3462,7 +3491,7 @@
   window.addEventListener('pagehide', function () { if (tview && tview.wflush) tview.wflush() })
   function wireDropOn(el, fn) {
     var over = function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault() }
-    el.addEventListener('dragover', over); el.addEventListener('drop', function (e) { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); fn(Array.prototype.slice.call(e.dataTransfer.files)) })
+    el.addEventListener('dragover', over); el.addEventListener('drop', function (e) { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); fn(dropped(e.dataTransfer)) })
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#layer').firstChild) close() })
   var vstep = null, vspace = null
@@ -4444,7 +4473,12 @@
         if (d.studio && d.studio.backdrop) { document.body.style.setProperty('--bd', 'url(' + cssu(d.studio.backdrop) + ')'); document.body.classList.add('custom-bd') }
         ctx = { project: d.project, tracks: d.tracks || [], versions: d.versions || [], comments: d.comments || [], people: {}, peopleList: [], role: 'guest', picks: d.picks || [] }
         var start = function () { if (d.kind === 'review' && d.tracks && d.tracks.length === 1 && !location.hash) { location.replace('#t/' + d.tracks[0].id); return } renderShare() }
-        if (viewerWm() && !store.get('rs-guest')) { view.innerHTML = ''; prompt1('Your name', 'This studio shows your name on what you watch', '', 'Continue', function (v) { store.set('rs-guest', String(v).trim().slice(0, 60) || 'Guest'); start() }); return }
+        if (viewerWm() && !store.get('rs-guest')) {
+          // closed without a name, the page keeps a way to go on (it stayed empty)
+          var askIt = function () { prompt1('Your name', 'This studio shows your name on what you watch', '', 'Continue', function (v) { store.set('rs-guest', String(v).trim().slice(0, 60) || 'Guest'); start() }) }
+          setTop([]); view.innerHTML = '<div class="empty glass"><h2>' + esc(d.project && d.project.title || 'RoarTransfer Studio') + '</h2><p>Write your name to open it.</p><button class="btn main" id="ask-nm">Continue</button></div>'
+          $('#ask-nm').onclick = askIt; askIt(); return
+        }
         start()
       }).catch(function () {
         // no connection: say so, with a way to try again (it left an empty page)

@@ -12,6 +12,12 @@
   failed Pro check no longer turns Pro off; pricing is written as open and says Coming soon only when the server says closed.
 - Out: pages.css, fresh.css, fresh.js, twelve small stills nobody asked for, code that nothing called.
 - Privacy: the Bin (30 days), the nightly copies, London, Google Fonts, Suno and Spotify.
+- Pricing drawn again (Alex: "the page, the design, the logo, everything in pricing"): header, photographs, glass and footer as About, Free
+  and Pro with the same rows in the same order, Pro marked by its badge and the red button. Prices, limits and Paddle did not change.
+- Studio uploads wait for a lost connection (up to half an hour) and go on from the same piece; two files at a time. A big sound in a link
+  is read for its waveform only at the first play. An open window or menu in My files keeps to its own file when the list changes. Stop
+  is heard while an upload waits. Dropped folders are refused with a word. Escape ends a reply.
+- roarme has the server's half on its own branch, claude/roartransfer-server-audit. Its supabase/roartransfer-audit.sql runs before its functions.
 - After the merge, in this order: (1) deploy cloudflare/worker.js (http goes to https, notes and tools are 404, HEAD on /__dl/ is not a
   download, the microphone for spoken notes, a small CSP); (2) point four rows of roar_transfer_backgrounds to the new WebP:
   mun08e, bkbclx, u84xue and sxcjnb to /stills/bg-<name>-hq.webp (3.3 MB become 1.6).
