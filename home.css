@@ -2078,3 +2078,8 @@ html.stu-undim .bg::before { animation: stu-undim 2.6s cubic-bezier(.4, 0, .2, 1
 
 /* the small footer links are easier to press on a phone: the area around each grows, the look stays (28 Dec 2026) */
 @media (max-width: 900px) { footer .legal a { position: relative } footer .legal a::after { content: ""; position: absolute; inset: -9px -7px } }
+
+/* the App Store badge (appstore.js): Apple's own artwork, never redrawn, 40px high or more */
+.appstore { display: inline-flex; flex: none; border-radius: 7px; } .appstore img { display: block; width: auto; height: 40px; }
+.appstore[hidden], .appstore-row[hidden] { display: none !important; }
+body:has(#v-in[hidden]) .top .appstore { display: none; }

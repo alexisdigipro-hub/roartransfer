@@ -1,5 +1,14 @@
 # RoarTransfer · handover (28 December 2026)
 
+## 28 December 2026: the App Store badge
+
+- Alex: a "Download on the App Store" button here, on roarstars.com and in the Lab, seen only where the app can be had. It stands beside the
+  sign-in (never on a download page: who receives needs no app), on About and el/, and on both iPhone pages with a line that says so.
+- appstore.js shows every [data-appstore] when cloudflare/worker.js answers /__app with here: true. The same file is on the other two sites.
+- Checked that day in Apple's store: there in all 24 countries asked outside the EU, missing in all 27 of the EU (no trader form yet).
+  **When the EU opens: empty NOT_IN in cloudflare/worker.js and put the Worker online.** All three sites change at once. Then llms.txt too.
+- /__app?c=GR answers for another country. appstore.svg is Apple's own artwork: never redraw or recolour it.
+
 ## 28 December 2026: visits in Studio
 
 - visits.js (one file for every site of ours, source themadlions-projects/scripts/visits.js) tells Studio at themadlions.com/admin which page opened, with city, browser, system and time. No cookies. A private link is told only as /link/. dev/csp.js allows hub.themadlions.com/api/visit. The own counter (roar_site_hit) stays. Privacy, section 5, says it.

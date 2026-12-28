@@ -42,3 +42,9 @@ header .mark, header .home { view-transition-name: rt-mark; }
 ::view-transition-old(rt-mark) { display: none; }
 ::view-transition-new(rt-mark) { animation: none; }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+
+/* the App Store badge (appstore.js): Apple's own artwork, never redrawn, 40px high or more */
+.appstore { display: inline-flex; flex: none; border-radius: 7px; } .appstore img { display: block; width: auto; height: 40px; }
+.appstore[hidden], .appstore-row[hidden] { display: none !important; }
+.ctas { align-items: center; } .ctas .appstore img { height: 46px; }
+.appstore-row { display: flex; align-items: center; gap: 14px; margin-top: 22px; } .appstore-row p { margin: 0; max-width: 30em; font-size: 13.5px; line-height: 1.45; color: rgba(255,255,255,.72); }
