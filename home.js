@@ -1,5 +1,7 @@
 // roartransfer.com home page (moved out of index.html on 8 Nov 2026 so browsers keep it)
 (function () {
+  // a picture that did not load goes away, or gives its place to the one named in data-gone (no on...="" in the HTML: dev/csp.js)
+  document.addEventListener('error', function (e) { var t = e.target, g = t && t.tagName === 'IMG' && t.getAttribute('data-gone'); if (g == null || g === false) return; t.removeAttribute('data-gone'); if (g) t.src = g; else t.remove() }, true)
   // RoarMe's own project and public key (src/lib.js); what each person may write is enforced by the database
   var URL_ = 'https://bzmjhbnwhdwmncxkqkdl.supabase.co'
   var KEY = 'sb_publishable_7mQ3e0NH5lCmdoIKx2-FUA_EgCoXx9X'
@@ -1385,7 +1387,7 @@
   var DV_EXT = /\.(mp3|wav|wave|aif|aiff|flac|m4a|aac|ogg|opus)$/i
   function kindOfName(f) { var t = f.type || ''; return /^video\//.test(t) ? 'video' : /^image\//.test(t) ? 'image' : /^audio\//.test(t) || DV_EXT.test(f.name || '') ? 'audio' : 'other' }
   // a small picture of a video or a photo in its row's icon (Alex, 2 Dec: "a thumbnail, something light"): the link's own preview picture, asked only for rows in sight, and only while the link lives
-  function thumbOf(m) { var k = ''; try { k = dvKindOf(m) } catch (e) {} return live(m) && m.cover && (k === 'video' || k === 'image') ? '<img class="row-pic" src="/og/' + esc(m.cover) + '.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '' }
+  function thumbOf(m) { var k = ''; try { k = dvKindOf(m) } catch (e) {} return live(m) && m.cover && (k === 'video' || k === 'image') ? '<img class="row-pic" src="/og/' + esc(m.cover) + '.jpg" alt="" loading="lazy" decoding="async" data-gone>' : '' }
   function dvKindOf(m) {
     if (!m.files) return kindOfName(m)
     var n = {}; m.files.forEach(function (f) { var k = kindOfName(f); n[k] = (n[k] || 0) + 1 })
@@ -1642,7 +1644,7 @@
         return foldTile('data-fold="' + f.id + '"' + (f.drop ? ' draggable="true"' : ''), f.name, dv('nFiles')(fcount(f)), tileBtn('dv-star', 'data-gstar="' + f.id + '"', DV_STAR, dOn ? dv('unfav') : dv('fav'), dOn) + tileBtn('dv-more', 'data-fmore="' + f.id + '"', DOTS3, 'More'))
       }).join('') + list.map(function (m) {
         var n = mine.indexOf(m), k = dvKindOf(m), on2 = live(m), left = new Date(m.expires).getTime() - Date.now()
-        var pic = on2 && m.cover ? '<img src="/og/' + esc(m.cover) + '.jpg" alt="" loading="lazy" onerror="this.remove()">' : ''
+        var pic = on2 && m.cover ? '<img src="/og/' + esc(m.cover) + '.jpg" alt="" loading="lazy" data-gone>' : ''
         // the picture alone, the star and the menu on it (Alex, 6 Dec); the name and the rest are the tile's tooltip
         var tip = m.name + ' · ' + sz(m.size) + ' · ' + (m.deleted ? w('deleted') : on2 ? leftText(left) : w('expired'))
         return '<div class="dv-tile dv-tile2' + (on2 ? '' : ' off') + '" data-dn="' + n + '" role="button" tabindex="0" title="' + esc(tip) + '" aria-label="' + esc(m.name) + '" draggable="' + (on2 ? 'true' : 'false') + '">'
@@ -2492,7 +2494,7 @@
         + tracks.map(function (t) {
           var v = stu.v[t.id], k = stuKind(v)
           return '<div class="dv-tr dv-stu' + (v ? '' : ' off') + '" data-st="' + t.id + '"' + (v ? ' data-sv="' + v.id + '"' : '') + ' role="button" tabindex="0" draggable="true">'
-            + '<span class="c-name"><span class="dv-ic" style="--kc:' + KC[k] + '">' + sv(DV_IC[k]) + (v && v.thumb ? '<img src="' + esc(v.thumb) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span><span class="dv-nm"><b title="' + esc(tname(t, v)) + '">' + esc(tname(t, v)) + '</b><small>' + esc(v ? 'v' + v.n + (v.label ? ' · ' + v.label : '') : dv('noPv')) + '</small></span></span>'
+            + '<span class="c-name"><span class="dv-ic" style="--kc:' + KC[k] + '">' + sv(DV_IC[k]) + (v && v.thumb ? '<img src="' + esc(v.thumb) + '" alt="" loading="lazy" data-gone>' : '') + '</span><span class="dv-nm"><b title="' + esc(tname(t, v)) + '">' + esc(tname(t, v)) + '</b><small>' + esc(v ? 'v' + v.n + (v.label ? ' · ' + v.label : '') : dv('noPv')) + '</small></span></span>'
             + '<span class="c-d">' + esc(v ? sz(v.size) : '') + '</span><span class="c-d">' + esc(when(v)) + '</span></div>'
         }).join('') + '</div>'
     } else {
@@ -2501,7 +2503,7 @@
           var v = stu.v[t.id], k = stuKind(v)
           var tip = tname(t, v) + (v ? ' · v' + v.n + ' · ' + sz(v.size) : '')
           return '<div class="dv-tile dv-tile2' + (v ? '' : ' off') + '" data-st="' + t.id + '"' + (v ? ' data-sv="' + v.id + '"' : '') + ' role="button" tabindex="0" title="' + esc(tip) + '" aria-label="' + esc(tname(t, v)) + '" draggable="true">'
-            + '<span class="dv-pic" style="--kc:' + KC[k] + '">' + sv(DV_IC[k]) + (v && v.thumb ? '<img src="' + esc(v.thumb) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<span class="dv-stn">' + esc(tname(t, v)) + '</span></span></div>'
+            + '<span class="dv-pic" style="--kc:' + KC[k] + '">' + sv(DV_IC[k]) + (v && v.thumb ? '<img src="' + esc(v.thumb) + '" alt="" loading="lazy" data-gone>' : '') + '<span class="dv-stn">' + esc(tname(t, v)) + '</span></span></div>'
         }).join('') : '') + '</div>'
     }
     H('dv-body').innerHTML = h
