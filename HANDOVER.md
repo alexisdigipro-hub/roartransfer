@@ -36,12 +36,22 @@
   server's half (roarme pull request 1359). In Cloudflare: TLS 1.2 is the oldest allowed; roartransfer.com sends no mail and says so (SPF
   -all, DMARC reject, null MX). Mail leaves as noreply@themadlions.com, whose DMARC stays at p=none until its reports are read.
 
+## 28 December 2026: videos play from a light copy too (Alex: "make the videos play from a light copy as well")
+
+- studio/light-video.js: a worker that reads .mp4, .mov and .m4v in pieces of 4 MB (from the device at an upload, by ranges from R2 for a
+  film already up), decodes with WebCodecs, writes 720p H.264 and muxes the .mp4 itself. Each frame keeps its time, so notes and frame
+  steps fall on the same frame. AAC sound goes over as it is; the uncompressed sound of a master becomes AAC 160k.
+- Until the copy is ready, or when it cannot be made (ProRes in Chrome), a link without Download plays the original.
+- The sound of light copies (light.js too) says 'roll' in its table: without it Apple's players begin 44 ms early.
+- Chrome, on any film, shows the next frame when it jumps to the second half of the last frame before a key frame. Not ours; the Studio's
+  own steps land on the start of a frame, where it is right.
+
 ## 28 December 2026: the audit's second round (Alex: "do all the corrections, all of them")
 
 - Studio links without Download: sound and pictures open as a light copy, never the original. The owner's or an editor's browser makes it
   (studio/light.js: m4a 128k, or a picture up to 2048 px) after an upload, after a link is made, and when a project with such a link is
-  opened. Columns and rules: roarme supabase/roartransfer-light.sql, then roartransfer-light-after.sql. A video, and a file whose copy is
-  not made yet, still plays from the original. The Share window says so.
+  opened. Columns and rules: roarme supabase/roartransfer-light.sql, then roartransfer-light-after.sql. A file whose copy is
+  not made yet still plays from the original.
 - A selection's download asks the server each time, with its PIN.
 - The members' app reads has_password; the password's hash stays with the server.
 - Every page carries a full content policy with the fingerprints of its own inline scripts: dev/csp.js, run by build.sh. A new outside
