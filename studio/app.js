@@ -187,7 +187,7 @@
   function lufsText(v) { return v == null ? '' : (v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + ' LUFS' }
   function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove() }, 2800) }
   // picture addresses from the database go into the page only from our own storage or as inline pictures (security check, 8 Nov)
-  function cssu(u) { u = String(u || ''); return /^(https:\/\/bzmjhbnwhdwmncxkqkdl\.supabase\.co\/storage\/v1\/object\/public\/|data:image\/(jpeg|png|webp);base64,|blob:https:\/\/roartransfer\.com\/)/.test(u) ? u.replace(/["'()\\\s<>]/g, function (c) { return encodeURIComponent(c) }) : '' }
+  function cssu(u) { u = String(u || ''); return /^(https:\/\/bzmjhbnwhdwmncxkqkdl\.supabase\.co\/storage\/v1\/object\/public\/|data:image\/(jpeg|png|webp);base64,|blob:https:\/\/roartransfer\.com\/)/.test(u) ? u.replace(/["'()\\\s<>&]/g, function (c) { return { "'": '%27', '(': '%28', ')': '%29' }[c] || encodeURIComponent(c) }) : '' }
   function coverStyle(id) { var h = hue(id); if (document.documentElement.getAttribute('data-look') === 'rt') return 'background:radial-gradient(110% 90% at 85% 5%,hsla(' + ((h % 40) + 350) % 360 + ',85%,52%,.55) 0%,transparent 55%),linear-gradient(160deg,hsl(' + h + ',8%,26%),hsl(' + h + ',10%,11%))'; return 'background:radial-gradient(120% 90% at 80% 10%,hsl(' + ((h + 40) % 360) + ',70%,45%) 0%,transparent 55%),linear-gradient(160deg,hsl(' + h + ',55%,22%),hsl(' + ((h + 320) % 360) + ',70%,30%))' }
   function lens(g) { var on = $('button.on', g), l = $('.lens', g); if (on && l) { l.style.left = on.offsetLeft + 'px'; l.style.width = on.offsetWidth + 'px' } }
 
@@ -231,7 +231,7 @@
     if (session && action !== 'share-submit') h.Authorization = 'Bearer ' + session.access_token
     return fetch(FN, { method: 'POST', headers: h, body: JSON.stringify(body) }).then(function (r) {
       return r.json().catch(function () { return { error: 'Error ' + r.status } }).then(function (d) { if (!r.ok && !d.error) d.error = 'Error ' + r.status; d._status = r.status; return d })
-    })
+    }).catch(function () { return { error: 'No connection. Try again.', _status: 0 } })
   }
 
   // ---- what a file is: sound, picture in motion, or a still ----
@@ -254,14 +254,6 @@
   }
   // a song from Suno (Alex, 9 Nov): a link, played in Suno's own player (roarstudio-import)
   function sunoOf(v) { return (String((v && v.mime) || '').match(/id=([0-9a-f-]{36})/) || [])[1] || '' }
-  function addSuno(project, track, folder, then) {
-    prompt1(track ? 'A new version from Suno or Spotify' : 'Add from Suno or Spotify', 'Paste the link (Share, Copy link): a Suno song (public), or a Spotify song, album or playlist. It plays here in their own player.', '', 'Add', function (url) {
-      var h = { apikey: KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }
-      return fetch(URL_ + '/functions/v1/roarstudio-import', { method: 'POST', headers: h, body: JSON.stringify({ action: 'link', project: project, track: track || null, folder: folder || null, url: url }) })
-        .then(function (r) { return r.json() }).then(function (d) { if (d.error) throw new Error(d.error); toast('“' + (d.title || 'Song') + '” added'); if (then) then(d) })
-        .catch(function (e) { toast(e.message); return new Promise(function () {}) })
-    })
-  }
   // From RoarTransfer (Alex, 30 Nov: "all the files I have uploaded, to use them as deliveries"): the person's own live
   // RoarTransfer files, ticked and copied into this project (the function copies them inside the storage, so they stay
   // when the RoarTransfer link ends); then each copy is read here once for its waveform, loudness, size and still.
@@ -346,7 +338,12 @@
   // the screen redraws 60 times a second only while something plays; paused, 4 times a second is plenty (Alex, 8 Nov: faster)
   function frameLater(fn) { if (audio.paused) setTimeout(fn, 250); else requestAnimationFrame(fn) }
   // a file whose copy in the cloud is gone (Alex, 8 Nov: a cleanup job deleted the Studio's files): say so plainly
-  ;[audEl, vidEl].forEach(function (el) { el.addEventListener('error', function () { if (el.src && /r2\.cloudflarestorage/.test(el.src) && el.error && el.error.code !== 1) fileLost() }) })
+  ;[audEl, vidEl].forEach(function (el) { el.addEventListener('error', function () { if (el.src && /r2\.cloudflarestorage/.test(el.src) && el.error && el.error.code !== 1) lostOrNot(el.src) }) })
+  // only a copy that is truly gone (404) says so; anything else is a kind of file this browser cannot show, or the network
+  function lostOrNot(u) {
+    var c = window.AbortController ? new AbortController() : null
+    fetch(u, c ? { signal: c.signal } : {}).then(function (r) { if (c) c.abort(); if (r.status === 404) fileLost(); else if (r.ok) toast('This browser cannot show this kind of file. Download it instead.'); else toast('The file did not open. Reload the page and try again.') }).catch(function () { toast('No connection. Try again.') })
+  }
   // the file's copy in the cloud is gone (the 8 Nov cleanup bug): a clear panel on the player with Upload again (Alex, 8 Nov)
   function fileLost() {
     var box = $('#media'); if (!box || $('.lost', box)) return
@@ -525,7 +522,8 @@
   }
   function download(v) {
     if (kindOf(v) === 'suno') { window.open(linkOf(v).open, '_blank', 'noopener'); return }
-    (share ? api('share-url', { version: v.id, download: true }) : api('url', { version: v.id, download: true })).then(function (d) {
+    (share ? api('share-url', { version: v.id, download: true, pin: store.get('rs-pin-ok-' + share.token) || '' }) : api('url', { version: v.id, download: true })).then(function (d) {
+      if (d.error === 'pin') { store.set('rs-pin-ok-' + share.token, ''); toast('This link needs its download PIN. Press Download again.'); return }
       if (!d.url) { toast(d.error || 'Could not download'); return }
       var a = document.createElement('a'); a.href = d.url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove()
     })
@@ -650,8 +648,6 @@
     var t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
     if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') || (!typing && e.key === '/')) { if (session && !share) { e.preventDefault(); searchBox() } }
   })
-  function langBtn() { var el = window.RSLang && RSLang.lang === 'el'; return '<button class="langb" id="langb" data-notr title="' + (el ? 'Switch to English' : 'Ελληνικά') + '">' + (el ? 'EN' : 'ΕΛ') + '</button>' }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#langb'); if (b && window.RSLang) RSLang.set(RSLang.lang === 'el' ? 'en' : 'el') })
   function paintMe() {
     var b = $('#me-btn'); if (!b || !session || b.classList.contains('rt-set')) return
     var name = (me && me.name) || (session.user.email || '').split('@')[0]
@@ -730,14 +726,27 @@
   }
   try { new MutationObserver(function () { dockTools() }).observe($('#view'), { childList: true, subtree: true }) } catch (e) {}
 
+  // what a file dropped on the page does while a file's page is open (28 Dec 2026: every page opened before kept its own
+  // listener, so one drop became a new version of all of them)
+  var trackDrop = null, stopRec = null
+  // true while the page that asked is still the one shown: a late answer never paints over the page opened after it
+  function still() { var h = location.hash; return function () { return location.hash === h } }
   function render() {
     var view = $('#view')
+    trackDrop = null; if (stopRec) { stopRec(); stopRec = null }
+    $$('.sgv, .plb').forEach(function (b) { b.remove() }); document.body.classList.remove('sgv-open')
     if (vidEl.parentNode && !vidEl.paused) { var mv = $('#mini-v'); if (mv) mv.appendChild(vidEl) }
     // the same page drawn again within a few seconds (the account, the people and Pro each answer in turn) keeps still: its entrance plays once (Alex, 2 Dec: "the frames and buttons flicker as it loads")
     var rk = (share ? 's' : session ? 'in' : 'out') + location.hash, again = rk === render.k && Date.now() - (render.at || 0) < 5000
     render.k = rk; render.at = Date.now()
     view.classList.toggle('rs-again', again)
-    if (!again) { view.classList.remove('enter', 'lux'); void view.offsetWidth; view.classList.add('enter') }
+    if (!again) {
+      // between Studio and Settings the page slides in as between any two tabs; inside Studio it fades in its place (28 Dec 2026)
+      var set = /^#(settings|storage|admin)/.test(location.hash), slid = Date.now() - (view.rtAt || 0) < 300
+      view.classList.remove('enter', 'lux'); if (!slid) view.classList.remove('rt-in-fwd', 'rt-in-back'); void view.offsetWidth; view.classList.add('enter')
+      if (!slid && render.set !== undefined && render.set !== set && window.rtSlide) rtSlide(view)
+      render.set = set
+    }
     unlisten(); close()
     if (share) return renderShare()
     if (!session) { setTop([]); return renderSignedOut(view) }
@@ -994,7 +1003,7 @@
     })
   }
   function projOrder(list) {
-    var o = store.get('rs-porder') || [], at = {}; if (!Array.isArray(o)) o = []
+    var o = String(store.get('rs-porder') || '').split(',').filter(Boolean), at = {}
     o.forEach(function (id, i) { at[id] = i })
     var fresh = list.filter(function (p) { return at[p.id] == null }), known = list.filter(function (p) { return at[p.id] != null }).sort(function (a, b) { return at[a.id] - at[b.id] })
     return fresh.concat(known)
@@ -1002,7 +1011,7 @@
   function moveProj(ps, id, to) {
     var ids = ps.map(function (p) { return p.id }), from = ids.indexOf(id); if (from < 0) return
     ids.splice(from, 1); ids.splice(Math.max(0, Math.min(ids.length, to)), 0, id)
-    store.set('rs-porder', ids); renderProjects()
+    store.set('rs-porder', ids.join(',')); renderProjects()
   }
   function projCtx(ps, id, x, y) {
     var p = ps.filter(function (q) { return q.id === id })[0]; if (!p) return
@@ -1022,7 +1031,7 @@
   }
   function renderProjects() {
     setTop([])
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
+    var view = $('#view'), on = still(); view.innerHTML = '<div class="spin"></div>'
     Promise.all([
       sb.from('roarstudio_projects').select('id, title, artist, owner, cover, updated_at, created_at').order('updated_at', { ascending: false }),
       sb.from('roarstudio_tracks').select('id, project_id'),
@@ -1030,6 +1039,7 @@
       proCheck(),
       sb.from('roarstudio_ending').select('delete_at, gone_at').maybeSingle()
     ]).then(function (r) {
+      if (!on()) return
       if (r[0].error) { view.innerHTML = errorBox(r[0].error.message); return }
       var ps = projOrder(r[0].data || []), counts = {}
       // Studio is part of Pro (Alex, 2 Dec): without Pro and with nobody's project shared, the page says so instead
@@ -1143,7 +1153,7 @@
   function proCheck() {
     if (!session) { isPro = null; proAsked = null; return Promise.resolve(false) }
     if (proAsked && proAsked.uid === session.user.id) return proAsked.p
-    var p = sb.rpc('roar_transfer_pro_me').then(function (r) { isPro = r.data === true; $$('#rt-tabs [data-pro]').forEach(function (a) { a.hidden = !isPro }); tabSee(); var pb = $('#rt-pro'); if (pb) pb.hidden = !isPro; navSet({ d: isPro, b: isPro, s: isPro, p: isPro }); return isPro }, function () { return false })
+    var p = sb.rpc('roar_transfer_pro_me').then(function (r) { if (r.error) { proAsked = null; return isPro === true } isPro = r.data === true; $$('#rt-tabs [data-pro]').forEach(function (a) { a.hidden = !isPro }); tabSee(); var pb = $('#rt-pro'); if (pb) pb.hidden = !isPro; navSet({ d: isPro, b: isPro, s: isPro, p: isPro }); return isPro }, function () { proAsked = null; return isPro === true })
     proAsked = { uid: session.user.id, p: p }
     // Admin in the tab bar for the admin, as on RoarTransfer
     sb.rpc('roar_is_admin').then(function (r) { $$('#rt-tabs [data-admin]').forEach(function (a) { a.hidden = r.data !== true }); tabSee(); navSet({ a: r.data === true }) }, function () {})
@@ -1189,6 +1199,7 @@
   // =====================================================================================================
   var ctx = null // { project, role, tracks, versions, comments, people:{id:{name,avatar}} }
   function loadProject(id) {
+    var on = still()
     return Promise.all([
       sb.from('roarstudio_projects').select('*').eq('id', id).maybeSingle(),
       sb.from('roarstudio_tracks').select('*').eq('project_id', id).order('position').order('created_at'),
@@ -1203,8 +1214,9 @@
       if (!r[0].data) throw new Error('This project does not exist, or you are not in it.')
       var people = {}
       ;(r[4].data || []).forEach(function (x) { people[x.user_id] = { name: x.name, avatar: x.avatar, role: x.role, email: x.email } })
+      if (!on()) return null // another page was opened meanwhile
       ctx = { project: r[0].data, tracks: r[1].data || [], versions: r[2].data || [], comments: r[3].data || [], people: people, peopleList: r[4].data || [], role: r[5].data || 'listener', folders: r[6].data || [], playlists: r[7].data || [], studio: null, picks: (r[8].data || []).map(function (k) { return { track_id: k.track_id, user_id: k.user_id, by: k.user_id ? (people[k.user_id] ? people[k.user_id].name : 'Member') : (k.guest_name || 'Guest') } }) }
-      return sb.from('roarstudio_studios').select('*').eq('owner', r[0].data.owner).maybeSingle().then(function (q) { ctx.studio = q.data || null; return ctx })
+      return sb.from('roarstudio_studios').select('*').eq('owner', r[0].data.owner).maybeSingle().then(function (q) { if (!on()) return null; ctx.studio = q.data || null; return ctx })
     })
   }
   var RANK = ['listener', 'commenter', 'editor', 'owner']
@@ -1212,9 +1224,9 @@
 
   function renderProject(id) {
     curFolder = null
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
+    var view = $('#view'), on = still(); view.innerHTML = '<div class="spin"></div>'
     var p = share ? Promise.resolve(ctx) : loadProject(id)
-    p.then(function (c) { drawProject(c) }).catch(function (e) { setTop([]); view.innerHTML = errorBox(e.message) })
+    p.then(function (c) { if (on()) drawProject(c) }).catch(function (e) { if (!on()) return; setTop([]); view.innerHTML = errorBox(e.message) })
   }
   function latest(trackId) { var vs = ctx.versions.filter(function (v) { return v.track_id === trackId }); return vs[vs.length - 1] }
   var curFolder = null // the folder open in a project, null for its top
@@ -1292,8 +1304,6 @@
         var fk = { audio: 0, video: 0, image: 0, file: 0, suno: 0 }; f.forEach(function (v) { fk[kindOf(v)]++ })
         extraTop = '<button class="finbar" id="fin-btn"><span class="fb-ic">' + ic('star') + '</span><span class="nm"><small>Delivery</small><b>Finals</b></span><span class="fb-k">' + ['audio', 'video', 'image', 'file'].filter(function (k) { return fk[k] }).map(function (k) { return '<span><i class="kdot k-' + k + '"></i>' + fk[k] + ' ' + KIND_PLURAL[k] + '</span>' }).join('') + '</span><span class="fb-size">' + f.length + ' file' + (f.length === 1 ? '' : 's') + ' · ' + size(f.reduce(function (a, v) { return a + Number(v.size || 0) }, 0)) + '</span><span class="fb-go">' + ic('next') + '</span></button>'
       }
-      if (false) (c.playlists || []).forEach(function (pl) { tiles += '<button class="tile glass" data-pl="' + pl.id + '"><span class="fi" style="background:linear-gradient(160deg,#f0e6da,#b9aa98);color:#2a211a">' + ic('list') + '</span><span class="nm"><b>' + esc(pl.title) + '</b><span>Playlist · ' + (pl.items || []).length + ' file' + ((pl.items || []).length === 1 ? '' : 's') + '</span></span></button>' })
-      if (false) (c.folders || []).forEach(function (fd) { var n = c.tracks.filter(function (t) { return t.folder_id === fd.id }).length; tiles += '<button class="tile glass" data-fd="' + fd.id + '">' + (fd.photos ? '<span class="fi lib-fi">' + ic('heart') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#f0e6da,#b9aa98);color:#2a211a">' + ic('folder') + '</span>') + '<span class="nm"><b>' + esc(fd.name) + '</b><span>' + (fd.photos ? 'Selection folder · ' + n + ' photo' + (n === 1 ? '' : 's') : n + ' file' + (n === 1 ? '' : 's')) + '</span></span></button>' })
       extra = extraTop + (tiles ? '<div class="tiles">' + tiles + '</div>' : '')
     }
     function row(t) {
@@ -1468,8 +1478,8 @@
       try { seen = sessionStorage.getItem(coverKey) === '1' } catch (e) {}
       if (!seen && photos.length) {
         var ct = photos.filter(function (t) { return t.id === S.cover })[0] || photos[0]
-        view.innerHTML = '<div class="sg-cover" style="background-image:url(' + cssu(thumbOf(ct) || '') + ')" id="sg-cover-bg">' + wmOver(S, true) + '<div class="sg-cover-in"><small>' + esc(share.data.project.owner_name || '') + '</small><h1>' + esc(name) + '</h1><span>' + photos.length + ' photo' + (photos.length === 1 ? '' : 's') + (S.limit ? ' · choose up to ' + S.limit : '') + '</span><button class="btn main" id="sg-enter">View the photos</button></div></div>'
-        api('share-url', { version: latest(ct.id).id }).then(function (d) { var bg = $('#sg-cover-bg'); if (bg && d.url) { var im = new Image(); im.onload = function () { bg.style.backgroundImage = 'url(' + cssu(d.url) + ')' }; im.src = d.url } }).catch(function () {})
+        view.innerHTML = '<div class="sg-cover" style="background-image:url(' + cssu(thumbOf(ct) || '') + ')" id="sg-cover-bg">' + wmOver(S, true) + '<div class="sg-cover-in"><small>' + esc(share.data.project.owner_name || '') + '</small><h1>' + esc(name) + '</h1><span>' + photos.length + ' photo' + (photos.length === 1 ? '' : 's') + (S.limit ? ' · choose up to ' + (Number(S.limit) || 0) : '') + '</span><button class="btn main" id="sg-enter">View the photos</button></div></div>'
+        api('share-url', { version: latest(ct.id).id }).then(function (d) { var bg = $('#sg-cover-bg'); if (bg && d.url) { var im = new Image(); im.onload = function () { bg.style.backgroundImage = 'url("' + d.url.replace(/["\\]/g, encodeURIComponent) + '")' }; im.src = d.url } }).catch(function () {})
         $('#sg-enter').onclick = function () { try { sessionStorage.setItem(coverKey, '1') } catch (e) {} drawSelection(c, folder) }
         return
       }
@@ -1598,7 +1608,7 @@
     }
     if (!S.pin || store.get('rs-pin-ok-' + share.token)) return go1()
     prompt1('Download PIN', 'The photographer gave you a PIN for downloads', '', 'Download', function (p) {
-      return api('share-pin', { pin: p }).then(function (d) { if (!d.ok) { toast(d.error || 'That PIN is not right.'); return } store.set('rs-pin-ok-' + share.token, '1'); go1() })
+      return api('share-pin', { pin: p }).then(function (d) { if (!d.ok) { toast(d.error || 'That PIN is not right.'); return } store.set('rs-pin-ok-' + share.token, p); go1() })
     })
   }
   // on a selection link with no downloads: no long press, right click or drag on the photos, and the photos go dark
@@ -1787,11 +1797,11 @@
     })
   }
   function renderFolder(fid) {
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
+    var view = $('#view'), on = still(); view.innerHTML = '<div class="spin"></div>'
     sb.from('roarstudio_folders').select('project_id').eq('id', fid).maybeSingle().then(function (r) {
       if (!r.data) throw new Error('This folder is no longer here.')
-      curFolder = fid; return loadProject(r.data.project_id)
-    }).then(drawProject).catch(function (e) { setTop([]); view.innerHTML = errorBox(e.message) })
+      if (on()) curFolder = fid; return loadProject(r.data.project_id)
+    }).then(function (c) { if (on()) drawProject(c) }).catch(function (e) { if (!on()) return; setTop([]); view.innerHTML = errorBox(e.message) })
   }
   function folderMenu(c, folder) {
     modal('<div class="spread"><h2>' + esc(folder.name) + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="opts"><button class="btn" id="fm-r">' + ic('pen') + ' Rename folder</button><button class="btn danger" id="fm-d">' + ic('trash') + ' Delete folder</button></div>', function (m) {
@@ -1830,11 +1840,18 @@
   }
 
   // ---- uploads: read the sound, then 16 MB pieces straight to R2, four at a time ----
+  // what was dropped, without folders: a browser gives a folder as a file that can never be read (28 Dec 2026)
+  function dropped(dt) {
+    var fs = [].slice.call((dt && dt.files) || []), its = [].slice.call((dt && dt.items) || []).filter(function (x) { return x.kind === 'file' })
+    var out = its.length === fs.length ? fs.filter(function (f, i) { var e = its[i].webkitGetAsEntry && its[i].webkitGetAsEntry(); return !(e && e.isDirectory) }) : fs
+    if (out.length < fs.length) toast('Folders cannot go up as they are. Drop the files inside, or a zip.')
+    return out
+  }
   function wireDrop(drop, input, fn) {
     input.onchange = function () { fn(Array.prototype.slice.call(input.files)); input.value = '' }
     ;['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over') }) })
     ;['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over') }) })
-    drop.addEventListener('drop', function (e) { fn(Array.prototype.slice.call(e.dataTransfer.files || [])) })
+    drop.addEventListener('drop', function (e) { fn(dropped(e.dataTransfer)) })
   }
   var uploading = 0
   // Upload naming (Settings): a title for each new file, or a name for a new version, before it goes up
@@ -1948,14 +1965,18 @@
     })
   }
   window.addEventListener('beforeunload', function (e) { if (uploading) { e.preventDefault(); e.returnValue = '' } })
+  // two files at a time (28 Dec 2026): each is read whole for its sound, and many big ones together filled the memory
+  var upBusy = 0, upWait = [], upDone = 0
+  function upTurn() { return new Promise(function (ok) { upWait.push(ok); upNext() }) }
+  function upNext() { while (upBusy < 2 && upWait.length) { upBusy++; upWait.shift()() } }
   function uploadFile(file, opt) {
     var box = document.createElement('div'); box.className = 'up glass'
-    box.innerHTML = '<div class="spread"><span><b>' + esc(file.name) + '</b> <span class="muted">' + size(file.size) + '</span></span><span class="muted st">Reading the sound…</span></div><div class="bar"><i></i></div>'
+    box.innerHTML = '<div class="spread"><span><b>' + esc(file.name) + '</b> <span class="muted">' + size(file.size) + '</span></span><span class="muted st">Waiting its turn…</span></div><div class="bar"><i></i></div>'
     var list = $('#ups'); if (list) list.appendChild(box)
     var st = function (t) { $('.st', box).textContent = t }, bar = function (p) { $('.bar i', box).style.width = Math.round(p * 100) + '%' }
     uploading++
     var meta = null
-    return (opt.stemOf ? Promise.resolve(null) : analyseAny(file)).then(function (m) {
+    return upTurn().then(function () { st('Reading the file…'); return opt.stemOf ? null : analyseAny(file) }).then(function (m) {
       meta = m; st('Starting…')
       return api('upload-create', { project: opt.project, name: file.name, size: file.size, type: file.type || 'application/octet-stream' })
     }).then(function (made) {
@@ -1966,40 +1987,62 @@
         var want = []; for (var k = from; k <= Math.min(n, from + 19); k++) if (!urls[k]) want.push(k)
         return want.length ? api('upload-sign', { project: opt.project, key: made.key, uploadId: made.uploadId, parts: want }).then(function (d) { if (!d.urls) throw new Error(d.error || 'Could not sign'); for (var k in d.urls) urls[k] = d.urls[k] }) : Promise.resolve()
       }
+      // the connection dropped: the upload waits for it and goes on from the same piece, for up to half an hour (28 Dec 2026)
+      var lost = 0, off = function (e) { return /^(network|No connection)/.test(e.message || '') }
+      var back = function () {
+        if (!lost) lost = Date.now()
+        st('Waiting for the connection…')
+        return new Promise(function (r) { var go = function () { clearTimeout(t); window.removeEventListener('online', go); r() }, t = setTimeout(go, 5000); window.addEventListener('online', go) })
+      }
       var putPart = function (i, tries) {
         return sign(i).then(function () {
           return new Promise(function (ok, no) {
             var piece = file.slice((i - 1) * PART, Math.min(file.size, i * PART)), x = new XMLHttpRequest()
             x.open('PUT', urls[i]); x.upload.onprogress = function (e) { loaded[i] = e.loaded; bar(sum() / file.size) }
-            x.onload = function () { if (x.status >= 200 && x.status < 300) { etags[i] = x.getResponseHeader('ETag') || ''; loaded[i] = piece.size; ok() } else no(new Error('R2 ' + x.status)) }
+            x.onload = function () { if (x.status >= 200 && x.status < 300) { etags[i] = x.getResponseHeader('ETag') || ''; loaded[i] = piece.size; if (lost) { lost = 0; st('Uploading…') } ok() } else no(new Error('R2 ' + x.status)) }
             x.onerror = function () { no(new Error('network')) }
             x.send(piece)
           })
-        }).catch(function (e) { delete urls[i]; if (tries < 4) return new Promise(function (r) { setTimeout(r, 1500 * (tries + 1)) }).then(function () { return putPart(i, tries + 1) }); throw e })
+        }).catch(function (e) { delete urls[i]; if (off(e) && (!lost || Date.now() - lost < 18e5)) return back().then(function () { return putPart(i, tries) }); if (tries < 4) return new Promise(function (r) { setTimeout(r, 1500 * (tries + 1)) }).then(function () { return putPart(i, tries + 1) }); throw e })
       }
       var worker = function () { if (next > n) return Promise.resolve(); var i = next++; return putPart(i, 0).then(worker) }
       st('Uploading…')
       return Promise.all([worker(), worker(), worker(), worker()]).then(function () {
         st('Finishing…')
         var parts = Object.keys(etags).map(function (k) { return { n: +k, etag: etags[k] } })
-        return api('upload-complete', { project: opt.project, key: made.key, uploadId: made.uploadId, parts: parts, name: file.name, size: file.size, type: file.type, track: opt.track || null, title: opt.title || null, stem_of: opt.stemOf || null, folder: opt.folder || null, label: opt.label || '', meta: meta || {} })
+        // asked again if the answer was lost on the way; the server gives back the same version, never a second one
+        var finish = function () {
+          return api('upload-complete', { project: opt.project, key: made.key, uploadId: made.uploadId, parts: parts, name: file.name, size: file.size, type: file.type, track: opt.track || null, title: opt.title || null, stem_of: opt.stemOf || null, folder: opt.folder || null, label: opt.label || '', meta: meta || {} })
+            .then(function (d) { return d._status === 0 && (!lost || Date.now() - lost < 18e5) ? back().then(finish) : d })
+        }
+        return finish()
       }).catch(function (e) { api('upload-abort', { project: opt.project, key: made.key, uploadId: made.uploadId }); throw e })
     }).then(function (d) {
       if (!d.version && !d.stem) throw new Error(d.error || 'Could not finish the upload')
-      bar(1); st(meta && meta.lufs != null ? 'Done · ' + lufsText(meta.lufs) : 'Done'); uploading--
+      bar(1); st(meta && meta.lufs != null ? 'Done · ' + lufsText(meta.lufs) : 'Done'); uploading--; upBusy--; upDone++; upNext()
       setTimeout(function () { box.remove() }, 2500)
-      if (opt.onDone) opt.onDone(d.version); else if (!uploading) render()
+      if (opt.onDone) opt.onDone(d.version); else if (!uploading) { upDone = 0; render() }
       return d.version
-    }).catch(function (e) { uploading--; st(''); box.querySelector('.st').innerHTML = '<span class="err">' + esc(e.message === 'network' ? 'The connection dropped. Try again.' : e.message) + '</span>' })
+    }).catch(function (e) { uploading--; upBusy--; upNext()
+      // the last one failed: the ones that went up before it are shown, and the reason stays on the screen
+      if (!uploading && upDone && !opt.onDone) { upDone = 0; render(); toast(file.name + ': ' + (e.message === 'network' ? 'The connection dropped. Try again.' : e.message)); return }
+      st(''); box.querySelector('.st').innerHTML = '<span class="err">' + esc(e.message === 'network' ? 'The connection dropped. Try again.' : e.message) + '</span>' })
   }
 
   // realtime: a note or a version from someone else shows without a reload
   var reloadSoon = null
+  // someone else's change is drawn at once, but never over a window or words you are in the middle of
+  function soonRender() {
+    if (uploading) return
+    var a = document.activeElement, typing = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.value
+    if ($('#layer').firstChild || typing || $('.sgv, .plb')) { clearTimeout(reloadSoon); reloadSoon = setTimeout(soonRender, 2000); return }
+    render()
+  }
   function listen(projectId, onChange) {
     unlisten()
     live = sb.channel('rs-' + projectId)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'roarstudio_comments', filter: 'project_id=eq.' + projectId }, function () { clearTimeout(reloadSoon); reloadSoon = setTimeout(onChange || function () { if (!uploading) render() }, 400) })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'roarstudio_versions', filter: 'project_id=eq.' + projectId }, function () { clearTimeout(reloadSoon); reloadSoon = setTimeout(onChange || function () { if (!uploading) render() }, 400) })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'roarstudio_comments', filter: 'project_id=eq.' + projectId }, function () { clearTimeout(reloadSoon); reloadSoon = setTimeout(onChange || function () { soonRender() }, 400) })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'roarstudio_versions', filter: 'project_id=eq.' + projectId }, function () { clearTimeout(reloadSoon); reloadSoon = setTimeout(onChange || function () { soonRender() }, 400) })
       .subscribe()
   }
 
@@ -2008,7 +2051,7 @@
   // =====================================================================================================
   var pendingPlay = false, pendingNote = null, tview = null
   function renderTrack(id) {
-    var view = $('#view')
+    var view = $('#view'), on = still()
     var p
     if (share) p = Promise.resolve(ctx)
     else {
@@ -2016,7 +2059,7 @@
       p = keep ? loadProject(keep) : sb.from('roarstudio_tracks').select('project_id').eq('id', id).maybeSingle().then(function (r) { if (!r.data) throw new Error('This track does not exist, or you are not in its project.'); return loadProject(r.data.project_id) })
     }
     if (!tview || tview.track !== id) view.innerHTML = '<div class="spin"></div>'
-    p.then(function () { return loadNotes(id) }).then(function (notes) { drawTrack(id, notes) }).catch(function (e) { setTop([]); view.innerHTML = errorBox(e.message) })
+    p.then(function () { return on() ? loadNotes(id) : null }).then(function (notes) { if (on()) drawTrack(id, notes) }).catch(function (e) { if (!on()) return; setTop([]); view.innerHTML = errorBox(e.message) })
   }
   function loadNotes(trackId) {
     var ids = ctx.versions.filter(function (v) { return v.track_id === trackId }).map(function (v) { return v.id })
@@ -2123,7 +2166,7 @@
         box.hidden = false
         box.innerHTML = '<div class="still"' + (x.thumb ? ' style="background-image:url(' + cssu(x.thumb) + ')"' : '') + '><span class="pwrap" id="pwrap"><img id="still" alt="' + esc(x.file_name) + '">' + wmLayer() + '<span class="ppins" id="ppins"></span><span class="loupe" id="loupe" hidden></span></span></div>' +
           '<div class="ptools">' + (!(share && share.data.kind === 'finals') ? heartBtn(x.track_id) : '') + '<span class="grow"></span>' + (imgVersions().length > 1 ? '<button class="btn sm" id="pcmp">' + ic('split') + ' Before / after</button>' : '') + '<button class="btn sm" id="ploupe" title="See the picture at 100% under the pointer">' + ic('loupe') + ' 100%</button>' + '<button class="btn sm" id="pview" title="Open the picture big (or click it)">' + ic('full') + ' View</button>' + (canDo('commenter') ? '<button class="btn sm" id="ppinb" title="Then click the spot the note is about">' + ic('pin') + ' Pin a note</button>' : '') + '</div>'
-        urlFor(x).then(function (u) { var im = $('#still'); if (im && curV() === x) { im.crossOrigin = 'anonymous'; im.onload = function () { im.classList.add('on'); paintPPins(); ex.lastT = -3 }; im.onerror = fileLost; im.src = u } }).catch(function () {})
+        urlFor(x).then(function (u) { var im = $('#still'); if (im && curV() === x) { im.crossOrigin = 'anonymous'; im.onload = function () { im.classList.add('on'); paintPPins(); ex.lastT = -3 }; im.onerror = function () { lostOrNot(u) }; im.src = u } }).catch(function () {})
         var dk = $('#dock'), npt = $('.ptools', box); if (dk) { dropOldTools(); if (npt) dk.insertBefore(npt, dk.firstChild) }
         setupPicture(x)
       } else if (k === 'suno') {
@@ -2140,6 +2183,7 @@
     }
     function setVersion(vid, keep) {
       tview.version = vid; var x = curV()
+      if (replyTo) { replyTo = null; if ($('#cmp-t')) $('#cmp-t').placeholder = '' }
       paintVersions(); paintMedia(); paintFacts(); paintNotes(); paintAppr(); drawWave()
       load(x, keep, false).catch(function (e) { toast(e.message) })
     }
@@ -2308,14 +2352,14 @@
       try { fetch(FN, { method: 'POST', headers: h, body: JSON.stringify(body), keepalive: true }).catch(function () {}) } catch (e) {}
     }
     tview.wflush = wflush
-    tview.wtimer = setInterval(function () {
+    var wt = tview.wtimer = setInterval(function () {
+      if (!tview || tview.wtimer !== wt) { clearInterval(wt); return }
       if (!document.body.contains(vidEl) && !$('#wave')) { clearInterval(tview.wtimer); wflush(); return }
       var x = curV(); if (!x || kindOf(x) === 'image' || cur.version !== x) return
       if (!W || W.v !== x.id) { wflush(); W = { v: x.id, set: {}, n: 0, max: 0, dur: x.duration || audio.duration || null, start: true, dirty: false, sent: Date.now() } }
       if (!audio.paused) { var t = Math.floor(audio.currentTime); if (!W.set[t]) { W.set[t] = 1; W.n++; W.dirty = true } W.max = Math.max(W.max, audio.currentTime); if (!W.dur && audio.duration) W.dur = audio.duration }
       if (W.dirty && (audio.paused || Date.now() - W.sent > 10000)) wflush()
     }, 1000)
-    window.addEventListener('pagehide', function () { if (tview && tview.wflush) tview.wflush() })
     function loadViews() {
       var x = curV(), box = $('#views'); if (!box || share) return
       box.innerHTML = '<div class="spin"></div>'
@@ -2843,14 +2887,17 @@
       if (rec) return
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast('This browser cannot record sound'); return }
       rec = { pending: true, t0: Date.now(), at: atv }
+      // leaving the page lets go of the microphone; what was half said is not posted
+      stopRec = function () { if (!rec) return; var r = rec; r.drop = true; clearInterval(r.timer); clearTimeout(r.max); if (r.stream) r.stream.getTracks().forEach(function (t) { t.stop() }); try { if (r.mr && r.mr.state !== 'inactive') r.mr.stop() } catch (e) {} rec = null }
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
         if (!rec) { stream.getTracks().forEach(function (t) { t.stop() }); return }
         var mt = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'].filter(function (q) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(q) })[0] || ''
-        var mr = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined), chunks = []
+        var mr = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined), chunks = [], mine = rec
         rec.mr = mr; rec.stream = stream; rec.pending = false; rec.t0 = Date.now()
         mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data) }
         mr.onstop = function () {
           stream.getTracks().forEach(function (t) { t.stop() })
+          if (mine.drop) return
           var sec = (Date.now() - rec.t0) / 1000, at0 = rec.at, type = mr.mimeType || mt || 'audio/webm'; clearInterval(rec.timer); rec = null; micPaint()
           if (sec < 0.7) { toast('Too short: hold the microphone while you speak'); return }
           sendVoice(new Blob(chunks, { type: type }), sec, at0)
@@ -3231,6 +3278,7 @@
 
     // posting a note: at the playhead, or about the whole version
     var replyTo = null
+    if ($('#cmp-t')) $('#cmp-t').addEventListener('keydown', function (e) { if (e.key === 'Escape' && replyTo) { e.stopPropagation(); replyTo = null; this.placeholder = '' } }) // Escape: an ordinary note again
     if ($('#cmp')) {
       // Enter posts the note, Shift+Enter is a new line (Alex, 7 Nov); never while a Greek accent is being composed
       $('#cmp-t').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if ($('#cmp-t').value.trim() && !$('#cmp-go').disabled) $('#cmp').requestSubmit() } })
@@ -3332,7 +3380,8 @@
     if (!share && edit) {
       $('#nv').onclick = function () { $('#nvf').click() }
       $('#nvf').onchange = function () { var f = this.files[0]; this.value = ''; if (f) startUploads([f], { project: ctx.project.id, track: id, onDone: function (nv) { ctx.versions.push(nv); tview.version = nv.id; render() } }) }
-      wireDropOn(view, function (files) { if (files[0]) startUploads([files[0]], { project: ctx.project.id, track: id, onDone: function (nv) { ctx.versions.push(nv); tview.version = nv.id; render() } }) })
+      trackDrop = function (f) { startUploads([f], { project: ctx.project.id, track: id, onDone: function (nv) { ctx.versions.push(nv); tview.version = nv.id; render() } }) }
+      if (!view.dataset.trDrop) { view.dataset.trDrop = '1'; wireDropOn(view, function (fs) { if (trackDrop && fs[0]) trackDrop(fs[0]) }) }
       $('#tsh').onclick = function () { shareBox(ctx, track) }
       $('#tm').onclick = function () {
         modal('<div class="spread"><h2>' + esc(track.title) + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="opts"><button class="btn" id="tm-r">' + ic('pen') + ' Rename</button><button class="btn" id="tm-f">' + ic('folder') + ' Move to a folder</button><button class="btn danger" id="tm-d">' + ic('trash') + ' Delete track</button></div>', function (m) {
@@ -3368,10 +3417,11 @@
         if ($('#views')) $('#views').hidden = tab !== 'w'
         if (tab === 's') loadStills()
         if (tab === 'w') loadViews()
-        if (pad && !$('#npad-t').dataset.loaded) sb.from('roarstudio_notepads').select('body').eq('user_id', session.user.id).eq('track_id', id).maybeSingle().then(function (r) { var t = $('#npad-t'); if (!t) return; t.value = (r.data && r.data.body) || ''; t.dataset.loaded = '1'; t.focus() })
+        if (pad && !$('#npad-t').dataset.loaded) sb.from('roarstudio_notepads').select('body').eq('user_id', session.user.id).eq('track_id', id).maybeSingle().then(function (r) { var t = $('#npad-t'); if (!t) return; if (r.error) { toast('Could not open your notes. Try again.'); return } t.value = (r.data && r.data.body) || ''; t.dataset.loaded = '1'; t.focus() })
       }
       var padTimer = null
       if ($('#npad-t')) $('#npad-t').oninput = function () {
+        if (!this.dataset.loaded) return
         var v = this.value; $('#npad-s').textContent = 'Saving…'; clearTimeout(padTimer)
         padTimer = setTimeout(function () { sb.from('roarstudio_notepads').upsert({ user_id: session.user.id, track_id: id, body: v, updated_at: new Date().toISOString() }).then(function (r) { if ($('#npad-s')) $('#npad-s').textContent = r.error ? 'Could not save' : 'Saved' }) }, 700)
       }
@@ -3438,9 +3488,10 @@
     else if (pendingPlay) { pendingPlay = false; load(curV(), false, true).catch(function (e) { toast(e.message) }) }
     else if (audio.paused) load(curV(), false, false).catch(function () {})
   }
+  window.addEventListener('pagehide', function () { if (tview && tview.wflush) tview.wflush() })
   function wireDropOn(el, fn) {
     var over = function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault() }
-    el.addEventListener('dragover', over); el.addEventListener('drop', function (e) { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); fn(Array.prototype.slice.call(e.dataTransfer.files)) })
+    el.addEventListener('dragover', over); el.addEventListener('drop', function (e) { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); fn(dropped(e.dataTransfer)) })
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#layer').firstChild) close() })
   var vstep = null, vspace = null
@@ -3456,8 +3507,8 @@
   // Finals (Alex, 7 Nov): the project's final files in one folder, to look at, download and send as one link
   // =====================================================================================================
   function renderFinals(id) {
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
-    ;(share ? Promise.resolve(ctx) : loadProject(id)).then(drawFinals).catch(function (e) { setTop([]); view.innerHTML = errorBox(e.message) })
+    var view = $('#view'), on = still(); view.innerHTML = '<div class="spin"></div>'
+    ;(share ? Promise.resolve(ctx) : loadProject(id)).then(function (c) { if (on()) drawFinals(c) }).catch(function (e) { if (!on()) return; setTop([]); view.innerHTML = errorBox(e.message) })
   }
   function drawFinals(c) {
     var view = $('#view'), edit = !share && canDo('editor')
@@ -3626,7 +3677,7 @@
     urlFor(v).then(function (u) {
       var box = $('#pv', m); if (!box) return
       if (k === 'image') { box.innerHTML = '<img src="' + esc(u) + '" alt="">'; return }
-      if (k === 'video') { box.innerHTML = '<video src="' + esc(u) + '" controls autoplay playsinline' + (v.thumb ? ' poster="' + v.thumb + '"' : '') + '></video>'; return }
+      if (k === 'video') { box.innerHTML = '<video src="' + esc(u) + '" controls autoplay playsinline' + (v.thumb ? ' poster="' + esc(v.thumb) + '"' : '') + '></video>'; return }
       // sound: our own waveform, a play button, the time
       box.innerHTML = '<div class="pva"><button class="play" id="pva-p" aria-label="Play">' + ic('pause') + '</button><div class="pva-w" id="pva-w"><canvas id="pva-c"></canvas></div><span class="time" id="pva-t">0:00</span></div>'
       if (pvAudio) pvAudio.pause()
@@ -3664,17 +3715,18 @@
   // Playlists (Alex, 7 Nov, as mixup): files in an order, played one after the other, with their own link
   // =====================================================================================================
   function renderPlaylist(id) {
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
+    var view = $('#view'), on = still(); view.innerHTML = '<div class="spin"></div>'
     sb.from('roarstudio_playlists').select('*').eq('id', id).maybeSingle().then(function (r) {
       if (!r.data) throw new Error('This playlist is no longer here.')
       var pl = r.data
-      return loadProject(pl.project_id).then(function (c) { drawPlaylist(c, pl) })
-    }).catch(function (e) { setTop([]); view.innerHTML = errorBox(e.message) })
+      return loadProject(pl.project_id).then(function (c) { if (on()) drawPlaylist(c, pl) })
+    }).catch(function (e) { if (!on()) return; setTop([]); view.innerHTML = errorBox(e.message) })
   }
   function drawPlaylist(c, pl) {
     var view = $('#view'), edit = !share && canDo('editor')
     var items = (pl.items || []).map(function (tid) { return c.tracks.filter(function (t) { return t.id === tid })[0] }).filter(Boolean)
-    var playable = function (t) { var v = latest(t.id); return v && kindOf(v) !== 'image' }
+    pl.items = items.map(function (t) { return t.id }) // a file deleted from the project leaves the list too, so the buttons act on the row they are in
+    var playable = function (t) { var v = latest(t.id); return v && /^(audio|video)$/.test(kindOf(v)) }
     var total = items.reduce(function (a, t) { var v = latest(t.id); return a + ((v && v.duration) || 0) }, 0)
     var at = -1
     setTop([c.project.title, pl.title])
@@ -3706,8 +3758,8 @@
       $('#nb-pp').innerHTML = ic(audio.paused ? 'play' : 'pause')
     }
     ;[audEl, vidEl].forEach(function (el) {
-      el.onended = function () { if (document.body.contains($('#plist'))) playAt(at + 1) }
-      el.onplay = el.onpause = function () { if (document.body.contains($('#plist'))) paint() }
+      el.onended = function () { if (document.body.contains($('#nowbar'))) playAt(at + 1) }
+      el.onplay = el.onpause = function () { if (document.body.contains($('#nowbar'))) paint() }
     })
     $$('#plist .trk').forEach(function (r) { r.onclick = function (e) { if (e.target.closest('.racts')) return; playAt(+r.dataset.i) } })
     if ($('#pl-play')) $('#pl-play').onclick = function () { playAt(0) }
@@ -3715,7 +3767,7 @@
     $('#nb-prev').onclick = function () { playAt(Math.max(0, at - 1)) }
     $('#nb-next').onclick = function () { playAt(at + 1) }
     $('#nb-bar').onclick = function (e) { var r = this.getBoundingClientRect(); if (audio.duration) audio.currentTime = (e.clientX - r.left) / r.width * audio.duration }
-    ;(function tick() { if (!document.body.contains($('#plist'))) return; var d = audio.duration || 0; $('#nb-bar i').style.width = (d ? audio.currentTime / d * 100 : 0) + '%'; $('#nb-time').textContent = mmss(audio.currentTime) + ' / ' + mmss(d); frameLater(tick) })()
+    ;(function tick() { if (!document.body.contains($('#nowbar')) || !$('#nb-bar')) return; var d = audio.duration || 0; $('#nb-bar i').style.width = (d ? audio.currentTime / d * 100 : 0) + '%'; $('#nb-time').textContent = mmss(audio.currentTime) + ' / ' + mmss(d); frameLater(tick) })()
     $$('[data-dl]').forEach(function (b) { b.onclick = function () { download(latest(b.dataset.dl)) } })
     if (edit) {
       $$('[data-up]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.up; if (i < 1) return; var a = pl.items; a.splice(i - 1, 0, a.splice(i, 1)[0]); save() } })
@@ -4097,22 +4149,11 @@
       // Admin left Settings: it is a tab of the bar beside Settings (Alex, 5 Dec)
       // no About tab: the same links are in the footer (Alex, 5 Dec)
       var keepY = window.scrollY, had = !!$('.set2', view), keepB = $('.s4-body', view) ? $('.s4-body', view).scrollTop : 0
-      // one short list of doors; each opens its own page (Alex, 2 Dec: "simpler, grouped, nothing spilling")
-      var DOOR = { acc: ['people', esc(session.user.email || '')], tr: ['share', 'Your page for files and your brand'], stu: ['wave', 'Your logo, links and invitations'], mail: ['bell', 'What we email you'], look: ['image', 'The background'], sto: ['disk', plan + (usage.bytes ? ' · ' + size(usage.bytes) : '')], adm: ['gear', 'Only you see this'], abt: ['file', 'Pricing, privacy and terms'] }
-      DOOR.brand = ['image', 'Logo, colours, backgrounds and the look of the site']; DOOR.tr = ['share', 'Your page for files, links and invitations']
-      var BOXES = [['acc'], ['brand', 'tr', 'mail'], ['look', 'sto'], ['abt']]
       var page = route().page, cur = groups.filter(function (g) { return g[0] === page })[0]
       // on a computer Settings is two panes, as MyDrive (Alex, 3 Dec: "two windows, the list and the chosen one open on the right"):
       // the list of sections at the left with Sign out at its foot, the chosen section open at the right; Account to start
       // version B of the sample (Alex, 5 Dec): one frame, the sections as tabs on top, the chosen one under them, on every screen
       if (!cur) { cur = groups[0]; page = cur && cur[0] }
-      var doors = BOXES.map(function (bx) {
-        var rows = bx.filter(function (id) { return groups.some(function (g) { return g[0] === id }) }).map(function (id) {
-          var g = groups.filter(function (x) { return x[0] === id })[0]
-          return '<button type="button" class="sd-row' + (cur && cur[0] === id ? ' on' : '') + '" data-sd="' + id + '"><span class="sd-i">' + ic(DOOR[id][0]) + '</span><span class="sd-t"><b>' + g[1] + '</b><small' + (id === 'acc' ? ' data-notr' : '') + '>' + DOOR[id][1] + '</small></span>' + (id === 'acc' && pro ? '<b class="rt-pro">PRO</b>' : '') + '<span class="sd-c">' + ic('chev') + '</span></button>'
-        }).join('')
-        return rows ? '<div class="sd-box glass">' + rows + '</div>' : ''
-      }).join('')
       var SHORT = { acc: 'Account', brand: 'My Brand', tr: 'Transfers', mail: 'Emails', look: 'Look', sto: 'Storage', abt: 'About' }
       var stabs = groups.map(function (g) { return '<button type="button" data-sd="' + g[0] + '"' + (cur && cur[0] === g[0] ? ' class="on"' : '') + '>' + (SHORT[g[0]] || g[1]) + '</button>' }).join('')
       var isBr = !!(cur && cur[0] === 'brand')
@@ -4172,7 +4213,9 @@
       if (thg) {
       $$('button', thg).forEach(function (b) { b.classList.toggle('on', b.dataset.t === th) }); setTimeout(function () { lens(thg) }, 30)
       thg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-theme', b.dataset.t); $$('button', thg).forEach(function (x) { x.classList.toggle('on', x === b) }); lens(thg); wearTheme() }
+      }
       var bgg = $('#st-bg'), bnow = store.get('rs-bg') || 'rt'
+      if (bgg) {
       $$('button', bgg).forEach(function (b) { b.classList.toggle('on', b.dataset.b === bnow) })
       bgg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-bg', b.dataset.b); $$('button', bgg).forEach(function (x) { x.classList.toggle('on', x === b) }); wearBg() }
       }
@@ -4212,96 +4255,13 @@
       + '<p class="muted" style="margin:0;font-size:12.5px">Stored safely in Europe. Files shared with you count for their owner.</p></div>'
   }
   function renderStorage() {
-    stoOpen = true; location.replace('#settings/acc'); return
-    setTop(['Storage'])
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
-    api('usage').then(function (d) {
-      var tot = d.bytes || 0, ps = d.projects || [], k = d.kinds || { audio: 0, video: 0, image: 0 }, top = Math.max(1, ps.reduce(function (a, p) { return Math.max(a, p.bytes) }, 0))
-      var seg = function (n, col) { return tot ? '<i style="width:' + (n / tot * 100) + '%;background:' + col + '"></i>' : '' }
-      view.innerHTML = '<div class="head">' + BACK_HOME + '<div><h1>Storage</h1><div class="sub">Your projects, stored safely in Europe</div></div><div class="tools"><button class="btn" id="go-set">' + ic('gear') + ' Settings</button></div></div>' +
-        '<section class="scard glass storage"><div class="big"><b>' + size(tot) + '</b><span>in ' + ps.length + ' project' + (ps.length === 1 ? '' : 's') + '</span></div>' +
-        '<div class="kbar">' + seg(k.audio, accCol()) + seg(k.video, '#e9e2d8') + seg(k.image, '#8a8f98') + '</div>' +
-        '<div class="klegend"><span><i style="background:' + accCol() + '"></i>Audio ' + size(k.audio) + '</span><span><i style="background:#e9e2d8"></i>Video ' + size(k.video) + '</span><span><i style="background:#8a8f98"></i>Pictures ' + size(k.image) + '</span></div>' +
-        '<p class="muted" style="margin:0;font-size:13px">Unlimited while RoarTransfer Studio is new. Files shared with you count for their owner.</p></section>' +
-        '<div class="tracks" style="margin-top:14px">' + ps.map(function (p) { return '<button class="srow2 glass" data-p="' + p.id + '"><span class="nm"><b>' + esc(p.title) + '</b><small>' + p.files + ' file' + (p.files === 1 ? '' : 's') + (p.finals ? ' · ' + size(p.finals) + ' final' : '') + '</small></span><span class="pbar"><i style="width:' + Math.max(1, p.bytes / top * 100) + '%"></i></span><span class="t">' + size(p.bytes) + '</span></button>' }).join('') + '</div>'
-      $$('[data-p]').forEach(function (b) { b.onclick = function () { go('#p/' + b.dataset.p) } })
-      $('#go-set').onclick = function () { go('#settings') }
-    })
+    stoOpen = true; location.replace('#settings/acc')
   }
 
   // ---- Admin: who uses RoarTransfer Studio and how (Alex, 7 Nov) ----
   function renderAdmin() {
     // Studio's admin is a tab of RoarTransfer's Admin, in one page (Alex, 5 Dec)
-    try { sessionStorage.setItem('rt-adm-f', 'studio') } catch (e) {} if (EMB) { toHome('#admin'); return } location.replace('../#admin'); return
-    setTop(['Admin'])
-    var view = $('#view'); if (!$('.adm-tabs-w', view)) view.innerHTML = '<div class="spin"></div>'
-    api('admin-stats').then(function (d) {
-      if (d.error) { view.innerHTML = errorBox(d.error === 'not allowed' ? 'Only RoarTransfer Studio’s admins see this page.' : d.error); return }
-      var t = d.totals, days = d.days || [], top = Math.max(1, days.reduce(function (a, x) { return Math.max(a, x.uploads + x.notes) }, 0))
-      var kpi = function (n, l, s2) { return '<div class="kpi glass"><b>' + n + '</b><span>' + l + '</span>' + (s2 ? '<small>' + s2 + '</small>' : '') + '</div>' }
-      var kt = d.kinds, kb = Math.max(1, kt.audio.bytes + kt.video.bytes + kt.image.bytes)
-      view.innerHTML = '<div class="adm-tabs-w"><div class="lens-group s4-tabs" id="adm-tabs">' + [['ov', 'Overview'], ['all', 'Transfers'], ['acc', 'Accounts'], ['pro', 'Pro'], ['bg', 'Backgrounds'], ['web', 'Website'], ['design', 'Design']].map(function (x) { return '<a href="../#admin" data-f="' + x[0] + '">' + x[1] + '</a>' }).join('') + '<span class="on" aria-current="page">Studio</span></div></div><div class="adm-sbar"><span class="muted">' + new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span><button class="btn sm" id="ad-re">' + ic('rot') + ' Refresh</button></div><div class="adm-sbody">' +
-        '<div class="kpis">' + kpi(t.accounts, 'Accounts', t.active7 + ' active this week') + kpi(t.projects, 'Projects', t.folders + ' folders · ' + t.playlists + ' playlists') + kpi(t.files, 'Files', t.finals + ' final · ' + t.approved + ' approved') + kpi(size(t.storage), 'Stored') + kpi(t.notes, 'Notes', t.guest_notes + ' from guests') + kpi(t.links, 'Links', t.finals_links + ' Finals links') + '</div>' +
-        '<div class="adgrid"><section class="scard glass"><h2>Last 30 days</h2><div class="chart" role="img" aria-label="Uploads and notes per day">' + days.map(function (x) { return '<div class="col" title="' + x.day + ': ' + x.uploads + ' uploads, ' + x.notes + ' notes, ' + x.views + ' link plays/views"><i class="u" style="height:' + (x.uploads / top * 100) + '%"></i><i class="n" style="height:' + (x.notes / top * 100) + '%"></i></div>' }).join('') + '</div><div class="klegend"><span><i style="background:#ff8a80"></i>Uploads</span><span><i style="background:#e9e2d8"></i>Notes</span><span>Links: ' + d.link_activity.view + ' opened · ' + d.link_activity.stream + ' played · ' + d.link_activity.download + ' downloaded</span></div></section>' +
-        '<section class="scard glass"><h2>What they upload</h2>' + ['audio', 'video', 'image'].map(function (k) { return '<div class="srow"><div><b><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + '</b><small>' + kt[k].files + ' file' + (kt[k].files === 1 ? '' : 's') + '</small></div><span class="pbar" style="width:40%"><i style="width:' + Math.max(1, kt[k].bytes / kb * 100) + '%"></i></span><span class="mono" style="font-size:13px">' + size(kt[k].bytes) + '</span></div>' }).join('') + '</section></div>' +
-        '<section class="scard glass" style="margin-top:14px"><h2>Accounts</h2><div class="atable"><div class="arow ah"><span>Account</span><span>Joined</span><span>Last active</span><span>Projects</span><span>Uploads</span><span>Notes</span><span>Storage</span></div>' +
-        d.accounts.map(function (a) { return '<div class="arow"><span class="who2"><b>' + esc(a.name || a.email.split('@')[0]) + '</b><small>' + esc(a.email) + '</small></span><span>' + new Date(a.joined).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) + '</span><span>' + (a.last ? ago(a.last) : '—') + '</span><span>' + a.projects + (a.member_of ? ' <small>+' + a.member_of + ' shared</small>' : '') + '</span><span>' + a.uploads + '</span><span>' + a.notes + '</span><span>' + size(a.storage) + '</span></div>' }).join('') + '</div></section>' +
-        '<section class="scard glass" style="margin-top:14px" id="ad-pro"><h2>Pro</h2><div class="spin"></div></section>' +
-        '<section class="scard glass" style="margin-top:14px" id="ad-wl"><h2>Waiting list</h2><div class="spin"></div></section>' +
-        '<section class="scard glass" style="margin-top:14px"><h2>Biggest projects</h2>' + d.top.map(function (p) { return '<div class="srow"><div><b>' + esc(p.title) + '</b><small>' + esc(p.owner) + ' · ' + p.files + ' files · ' + ago(p.updated) + '</small></div><span class="mono" style="font-size:13px">' + size(p.bytes) + '</span></div>' }).join('') + '</section>' + '</div>'
-      $('#ad-re').onclick = renderAdmin
-      $$('#adm-tabs a', view).forEach(function (a) { a.onclick = function () { try { sessionStorage.setItem('rt-adm-f', a.dataset.f) } catch (e) {} } })
-      adminPro(); adminWait()
-    })
-  }
-  // Admin > Studio Pro (Alex, 8 Nov 2026: "let me make people Pro in the Studio, as in RoarTransfer"): by email, for a month,
-  // a year or always; Studio Pro also gives RoarTransfer Pro to the same date (the roarstudio function, pro-*)
-  function adminPro() {
-    var box = $('#ad-pro'); if (!box) return
-    var months = 1
-    var day = function (iso) { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) }
-    api('pro-list').then(function (d) {
-      if (d.error) { box.innerHTML = '<h2>Pro</h2><p class="muted">' + esc(d.error) + '</p>'; return }
-      var ppl = d.people || []
-      box.innerHTML = '<div class="spread"><h2>Pro</h2><small class="muted">' + ppl.filter(function (p) { return p.pro && !p.admin }).length + ' given · admins are always Pro</small></div>' +
-        '<p class="muted" style="margin:4px 0 12px;font-size:13px">Given from here, Pro covers RoarTransfer and Studio to the same date (a longer Pro they already have stays).</p>' +
-        '<div class="progrant"><input class="in" id="pg-em" type="email" placeholder="Their Roar account email" autocomplete="off"><div class="chips" id="pg-m"><button data-m="1" class="on">1 month</button><button data-m="12">1 year</button><button data-m="0">Always</button></div><button class="btn main" id="pg-go">' + ic('star') + ' Make Pro</button></div>' +
-        '<div class="prolist">' + (ppl.length ? ppl.map(function (p) {
-          var st = p.admin ? '<span class="pchip on">Admin · always</span>' : p.pro ? '<span class="pchip on">' + (p.until ? 'Pro until ' + day(p.until) : 'Pro · always') + '</span>' : '<span class="pchip">Ended' + (p.until ? ' ' + day(p.until) : '') + '</span>'
-          var act = p.admin ? '' : p.pro ? '<button class="ico sm" data-rv="' + p.id + '" aria-label="Take Pro away" title="Take Pro away">' + ic('trash') + '</button>' : '<button class="btn" data-ag="' + esc(p.email) + '">Give again</button>'
-          return '<div class="srow"><div><b>' + esc(p.name || p.email.split('@')[0]) + '</b><small>' + esc(p.email) + '</small></div><div class="row" style="gap:8px">' + st + act + '</div></div>'
-        }).join('') : '<p class="muted">Nobody yet.</p>') + '</div>'
-      $('#pg-m', box).onclick = function (e) { var b = e.target.closest('button'); if (!b) return; months = +b.dataset.m; $$('#pg-m button', box).forEach(function (x) { x.classList.toggle('on', x === b) }) }
-      var grant = function (email) {
-        email = String(email || '').trim(); if (!email) { $('#pg-em', box).focus(); return }
-        $('#pg-go', box).disabled = true
-        api('pro-grant', { email: email, months: months }).then(function (r) {
-          $('#pg-go', box).disabled = false
-          if (r.error) { toast(r.error); return }
-          toast(r.transfer === 'kept' ? 'Pro given · their longer Pro stays' : 'Pro given'); adminPro()
-        })
-      }
-      $('#pg-go', box).onclick = function () { grant($('#pg-em', box).value) }
-      $('#pg-em', box).onkeydown = function (e) { if (e.key === 'Enter') grant(this.value) }
-      $$('[data-ag]', box).forEach(function (b) { b.onclick = function () { $('#pg-em', box).value = b.dataset.ag; grant(b.dataset.ag) } })
-      $$('[data-rv]', box).forEach(function (b) { b.onclick = function () {
-        if (!confirm('Take Pro away now?')) return
-        api('pro-revoke', { id: b.dataset.rv }).then(function (r) { if (r.error) toast(r.error); else { toast('Pro taken away'); adminPro() } })
-      } })
-    })
-  }
-  // the waiting list from the pricing pages (Alex, 8 Nov 2026: "pre-order next to Coming soon")
-  function adminWait() {
-    var box = $('#ad-wl'); if (!box) return
-    api('waitlist-list').then(function (d) {
-      if (d.error) { box.innerHTML = '<h2>Waiting list</h2><p class="muted">' + esc(d.error) + '</p>'; return }
-      var rows = d.rows || [], name = { 'studio-pro': 'Studio Pro', 'transfer-pro': 'RoarTransfer Pro' }
-      var n = function (p) { return rows.filter(function (r) { return r.plan === p }).length }
-      box.innerHTML = '<div class="spread"><h2>Waiting list</h2>' + (rows.length ? '<button class="btn" id="wl-cp">' + ic('copy') + ' Copy emails</button>' : '') + '</div>' +
-        '<p class="muted" style="margin:4px 0 8px;font-size:13px">People who asked to be told when paying opens, from the pricing pages · ' + n('studio-pro') + ' Studio Pro · ' + n('transfer-pro') + ' RoarTransfer Pro</p>' +
-        (rows.length ? rows.map(function (r) { return '<div class="srow"><div><b>' + esc(r.email) + '</b><small>' + name[r.plan] + (r.billing ? ' · ' + (r.billing === 'year' ? 'yearly' : 'monthly') : '') + (r.lang === 'el' ? ' · Greek' : '') + '</small></div><small class="muted">' + ago(r.created_at) + '</small></div>' }).join('') : '<p class="muted">Nobody yet.</p>')
-      var cp = $('#wl-cp', box); if (cp) cp.onclick = function () { copyText(rows.map(function (r) { return r.email }).filter(function (x, i, a) { return a.indexOf(x) === i }).join(', '), 'Emails copied') }
-    })
+    try { sessionStorage.setItem('rt-adm-f', 'studio') } catch (e) {} if (EMB) { toHome('#admin'); return } location.replace('../#admin')
   }
 
   // ---- the bell: what happened in my projects and in the ones shared with me ----
@@ -4513,7 +4473,12 @@
         if (d.studio && d.studio.backdrop) { document.body.style.setProperty('--bd', 'url(' + cssu(d.studio.backdrop) + ')'); document.body.classList.add('custom-bd') }
         ctx = { project: d.project, tracks: d.tracks || [], versions: d.versions || [], comments: d.comments || [], people: {}, peopleList: [], role: 'guest', picks: d.picks || [] }
         var start = function () { if (d.kind === 'review' && d.tracks && d.tracks.length === 1 && !location.hash) { location.replace('#t/' + d.tracks[0].id); return } renderShare() }
-        if (viewerWm() && !store.get('rs-guest')) { view.innerHTML = ''; prompt1('Your name', 'This studio shows your name on what you watch', '', 'Continue', function (v) { store.set('rs-guest', String(v).trim().slice(0, 60) || 'Guest'); start() }); return }
+        if (viewerWm() && !store.get('rs-guest')) {
+          // closed without a name, the page keeps a way to go on (it stayed empty)
+          var askIt = function () { prompt1('Your name', 'This studio shows your name on what you watch', '', 'Continue', function (v) { store.set('rs-guest', String(v).trim().slice(0, 60) || 'Guest'); start() }) }
+          setTop([]); view.innerHTML = '<div class="empty glass"><h2>' + esc(d.project && d.project.title || 'RoarTransfer Studio') + '</h2><p>Write your name to open it.</p><button class="btn main" id="ask-nm">Continue</button></div>'
+          $('#ask-nm').onclick = askIt; askIt(); return
+        }
         start()
       }).catch(function () {
         // no connection: say so, with a way to try again (it left an empty page)
@@ -4550,7 +4515,7 @@
     '<button class="ico sm" id="mini-open" aria-label="Open its page" title="Open its page">' + ic('next') + '</button><button class="ico sm" id="mini-x" aria-label="Stop and close" title="Stop and close">' + ic('x') + '</button>'
   document.body.appendChild(mini)
   function onTrackPage() { var r = route(); return cur.meta && r.kind === 't' && r.id === cur.meta.track && $('#wv') }
-  function onPlaylist() { return !!$('#plist') }
+  function onPlaylist() { return !!$('#nowbar') }
   ;(function miniTick() {
     var want = !!(cur.version && cur.meta && audio.src && (!audio.paused || audio.currentTime > 0.5) && !onTrackPage() && !onPlaylist())
     if (want && mini.hidden) { mini.hidden = false; requestAnimationFrame(function () { mini.classList.add('on') }) }

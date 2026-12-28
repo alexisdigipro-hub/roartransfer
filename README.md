@@ -179,7 +179,8 @@ studio.roartransfer.com is sent there by `cloudflare/worker.js`). Plain page, no
   technical grid behind, the mixing desk recoloured purple, 1340 px wide (100 more). **Credits** on the Finals
   (`projects.credits`): templates Music (with lyrics), Video, Photo, Custom; Copy; shown on the Finals link.
 - Database: `supabase/studio.sql` in roarme (roarstudio_* tables with RLS, roarstudio_people, roarstudio_invite).
-- Pricing (Alex, 8 Nov 2026), public since 8 Nov: roartransfer.com/pricing/ (Free / Pro, 25 € a month or 250 € a year plus VAT with 500 GB since 26 Dec 2026, Studio first; before, 7 € and 70 €) and
+- Pricing (Alex, 8 Nov 2026), public since 8 Nov: roartransfer.com/pricing/ (Free / Pro, 25 € a month or 250 € a year plus VAT with 500 GB since 26 Dec 2026, Studio first; before, 7 € and 70 €;
+  drawn as About since 28 Dec 2026: the same header, photographs, glass cards and footer) and
   roartransfer.com/studio/pricing/ (Studio Free / Studio Pro, 15 € a month or 150 € a year, RoarTransfer Pro included),
   both EN/GR, linked from the footers and in the sitemap. Paying is not open: Pro says Coming soon, with **Reserve my
   spot** under it (an email goes to `roarstudio_waitlist` through the roarstudio function, action `waitlist`, with the
@@ -210,8 +211,8 @@ studio.roartransfer.com is sent there by `cloudflare/worker.js`). Plain page, no
 - Speed (8 Nov 2026): stills and backgrounds re-encoded (about 1.5 MB less), the lower pictures of the pages load when
   near, supabase-js served from /supabase-2.45.4.js (jsDelivr as a fallback; not /vendor/, which Cloudflare had cached as missing), i18n.js only for Greek, no redraws while nothing plays (`frameLater`).
 - Speed, part 2 (8 Nov 2026): the home page's styles and script are their own files (home.css, home.js; index.html went
-  from 244 KB to 38 KB and browsers keep the rest), the other pages share pages.css (el/, about/) and guide.css (iphone/,
-  wetransfer-alternative/, EN and EL). A file's ?v= is a hash of its content; edit home.css/home.js and change it.
+  from 244 KB to 38 KB and browsers keep the rest), the other pages share site.css (fonts, header, how one page
+  fades into the next; since 28 Dec 2026) and guide.css (iphone/, wetransfer-alternative/, EN and EL). A file's ?v= is a hash of its content; edit home.css/home.js and change it.
   studio/style.css lost 205 declarations that a later rule with the same selector always overrode (same look, checked
   by comparing screenshots).
 - Any file (Alex, 9 Nov 2026): MIDI, PDF, sessions and anything else upload as files (kind 'file': a card with Download,

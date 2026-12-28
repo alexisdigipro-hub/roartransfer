@@ -52,13 +52,14 @@
   }
   var W = {
     en: {
+      linkFail: 'The files went up, but the link could not be finished, so nothing was shared. Please send them again.',
       payFail: 'The link was made but could not be locked. Open it in My transfers and turn on Locked until paid.', goMail: 'Send', goLink: 'Get the link', moreS: 'Title, message, password', mTitle: 'title', mMsg: 'message', mPw: 'password', mPay: 'locked until paid', mPc: 'pCloud',
       more: 'Add more', more2: 'or drop them here', of: function (g) { return 'of ' + g + ' GB' }, ofLeft: function (g) { return 'of the ' + g + ' GB you have left' }, file: 'file', files: 'files', over: function (g) { return 'Over ' + g + ' GB' }, tooBig: function (g) { return 'over ' + g + ' GB' },
       to: 'Send to: emails, separated by commas', title: 'Title (optional)', msg: 'Your message (optional)', pw: 'Password (optional)',
       noTo: 'Add at least one email to send to.', badTo: function (e) { return 'This does not look like an email: ' + e },
       mailed: function (n) { return n === 1 ? 'Sent by email to 1 person.' : 'Sent by email to ' + n + ' people.' }, unmailed: 'Some emails could not be sent:',
       gFrom: function (n) { return n + '\nsent you' }, gLocked: 'This transfer has a password', gPw: 'Password', gOpen: 'Open', gWrong: 'Wrong password, try again.', gSlow: 'Too many wrong tries. Wait 15 minutes and try again.', gLeft: function (n) { return n === 1 ? '1 download left' : n + ' downloads left' }, gUsed: 'Download limit reached', gUsedN: 'This file has been downloaded as many times as it can be. Ask for it to be sent again.',
-      left: 'left', etaWait: 'Working out the time left…', etaS: function (n) { return n + ' sec' }, etaM: function (m, s) { return m + ' min' + (s ? ' ' + s + ' sec' : '') }, etaH: function (h, m) { return h + ' h' + (m ? ' ' + m + ' min' : '') },
+      etaLeft: 'left', etaWait: 'Working out the time left…', etaS: function (n) { return n + ' sec' }, etaM: function (m, s) { return m + ' min' + (s ? ' ' + s + ' sec' : '') }, etaH: function (h, m) { return h + ' h' + (m ? ' ' + m + ' min' : '') },
       until: 'until', sent: 'uploaded', sentOne: 'Uploaded!', sentMany: function (n) { return n + ' files uploaded!' }, none: 'Nothing was uploaded',
       lmOpen: 'Open link',
       left: 'Anyone with the link can download until', copy: 'Copy link', copied: 'Copied', allCopied: 'All links copied', cant: 'Could not copy',
@@ -98,13 +99,14 @@
       wait: 'Too many tries. Wait a few minutes and try again.', badMail: 'This does not look like an email.', unconf: 'Confirm your email first: open the email we sent you.', forgotMail: 'Write your email above, then press Forgot password.', resetSent: 'If there is an account with this email, a link to choose a new password is on its way.', linkOld: 'This link has expired or was already used. Try again.', k_video: 'Video', k_image: 'Pictures', k_audio: 'Audio', k_other: 'Other'
     },
     el: {
+      linkFail: 'Τα αρχεία ανέβηκαν, αλλά το link δεν ολοκληρώθηκε, οπότε δεν μοιράστηκε τίποτα. Στείλ’ τα ξανά.',
       payFail: 'Το link έγινε αλλά δεν κλειδώθηκε. Άνοιξέ το στις Αποστολές μου και άναψε το Κλειδωμένο ως την πληρωμή.', goMail: 'Αποστολή', goLink: 'Πάρε το link', moreS: 'Τίτλος, μήνυμα, κωδικός', mTitle: 'τίτλος', mMsg: 'μήνυμα', mPw: 'κωδικός', mPay: 'κλειδωμένο ως την πληρωμή', mPc: 'pCloud',
       more: 'Πρόσθεσε κι άλλα', more2: 'ή άφησέ τα εδώ', of: function (g) { return 'από ' + g + ' GB' }, ofLeft: function (g) { return 'από τα ' + g + ' GB που σου μένουν' }, file: 'αρχείο', files: 'αρχεία', over: function (g) { return 'Πάνω από ' + g + ' GB' }, tooBig: function (g) { return 'πάνω από ' + g + ' GB' },
       to: 'Προς: email, χωρισμένα με κόμμα', title: 'Τίτλος (προαιρετικό)', msg: 'Το μήνυμά σου (προαιρετικό)', pw: 'Κωδικός (προαιρετικό)',
       noTo: 'Γράψε τουλάχιστον ένα email παραλήπτη.', badTo: function (e) { return 'Αυτό δεν μοιάζει με email: ' + e },
       mailed: function (n) { return n === 1 ? 'Στάλθηκε με email σε 1 άτομο.' : 'Στάλθηκε με email σε ' + n + ' άτομα.' }, unmailed: 'Κάποια email δεν στάλθηκαν:',
       gFrom: function (n) { return n + '\nσου έστειλε' }, gLocked: 'Αυτή η αποστολή έχει κωδικό', gPw: 'Κωδικός', gOpen: 'Άνοιγμα', gWrong: 'Λάθος κωδικός, δοκίμασε ξανά.', gSlow: 'Πάρα πολλές λάθος προσπάθειες. Περίμενε 15 λεπτά και δοκίμασε ξανά.', gLeft: function (n) { return n === 1 ? 'απομένει 1 λήψη' : 'απομένουν ' + n + ' λήψεις' }, gUsed: 'Έφτασε το όριο λήψεων', gUsedN: 'Αυτό το αρχείο κατέβηκε όσες φορές επιτρέπεται. Ζήτα να σου το ξαναστείλουν.',
-      left: 'ακόμα', etaWait: 'Υπολογίζω πόσο θέλει ακόμα…', etaS: function (n) { return n + ' δευτ.' }, etaM: function (m, s) { return m + (m === 1 ? ' λεπτό' : ' λεπτά') + (s ? ' ' + s + ' δευτ.' : '') }, etaH: function (h, m) { return h + ' ώρ.' + (m ? ' ' + m + ' λεπτά' : '') },
+      etaLeft: 'ακόμα', etaWait: 'Υπολογίζω πόσο θέλει ακόμα…', etaS: function (n) { return n + ' δευτ.' }, etaM: function (m, s) { return m + (m === 1 ? ' λεπτό' : ' λεπτά') + (s ? ' ' + s + ' δευτ.' : '') }, etaH: function (h, m) { return h + ' ώρ.' + (m ? ' ' + m + ' λεπτά' : '') },
       until: 'ως', sent: 'ανέβηκαν', sentOne: 'Ανέβηκε!', sentMany: function (n) { return 'Ανέβηκαν ' + n + ' αρχεία!' }, none: 'Δεν ανέβηκε τίποτα',
       lmOpen: 'Άνοιγμα',
       left: 'Όποιος έχει τον σύνδεσμο μπορεί να κατεβάσει ως', copy: 'Αντιγραφή', copied: 'Αντιγράφηκε', allCopied: 'Αντιγράφηκαν όλοι', cant: 'Δεν αντιγράφηκε',
@@ -161,7 +163,7 @@
       bg.innerHTML = '<div class="rt-ask-card" role="alertdialog" aria-modal="true"><p></p><div class="rt-ask-row"><button type="button" class="pill sm" data-a="0">Cancel</button><button type="button" class="pill sm main' + (red ? ' red' : '') + '" data-a="1"></button></div></div>'
       bg.querySelector('p').textContent = msg; bg.querySelector('[data-a="1"]').textContent = label
       var end = function (v) { document.removeEventListener('keydown', key, true); bg.classList.add('out'); setTimeout(function () { bg.remove() }, 200); done(v) }
-      var key = function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false) } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); end(true) } }
+      var key = function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false) } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); end(!(document.activeElement && document.activeElement.dataset.a === '0')) } }
       bg.addEventListener('click', function (e) { var b = e.target.closest('[data-a]'); if (b) end(b.dataset.a === '1'); else if (e.target === bg) end(false) })
       document.addEventListener('keydown', key, true)
       document.body.appendChild(bg)
@@ -403,7 +405,7 @@
   function ungate() {
     if (!gate) return
     gate = false
-    if (gated) { gated = false; sb.auth.getSession().then(function (r) { onAuth('SIGNED_IN', r.data.session) }) }
+    if (gated) { gated = false; sb.auth.getSession().then(function (r) { onAuth('SIGNED_IN', r.data.session); if (resetting) { show('v-pw'); $('npw').focus() } }) }
   }
   async function mfaVerify() {
     var c = $('mfa-c').value.replace(/\D/g, ''), e = $('mfa-err'); e.hidden = true
@@ -418,7 +420,7 @@
       rcMode(false); ungate()
     } catch (x) { e.textContent = w('offline'); e.hidden = false } finally { $('mfa-go').disabled = false }
   }
-  $('mfa-x').addEventListener('click', function () { rcMode(false); gate = false; gated = false; $('pw').value = ''; sb.auth.signOut({ scope: 'local' }) })
+  $('mfa-x').addEventListener('click', function () { rcMode(false); gate = false; gated = false; resetting = false; $('pw').value = ''; sb.auth.signOut({ scope: 'local' }) })
   function authFn(body) {
     return fetch(URL_ + '/functions/v1/roartransfer-auth', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return { error: 'Error ' + r.status } }) })
@@ -438,8 +440,8 @@
     if (r.error) { show('v-in'); $('in-err').textContent = w('linkOld'); $('in-err').hidden = false }
   })
   if (resetT) sb.auth.verifyOtp({ token_hash: resetT, type: 'recovery' }).then(function (r) {
-    if (r.error) { show('v-in'); $('in-err').textContent = w('linkOld'); $('in-err').hidden = false } else { resetting = true; show('v-pw'); $('npw').focus() }
-  })
+    if (r.error) { resetting = false; show('v-in'); $('in-err').textContent = w('linkOld'); $('in-err').hidden = false } else if (!gate) { resetting = true; show('v-pw'); $('npw').focus() }
+  }).catch(function () { resetting = false; show('v-in'); $('in-err').textContent = w('offline'); $('in-err').hidden = false })
   var resetting = !!resetT
   $('v-pw').addEventListener('submit', function (e) {
     e.preventDefault()
@@ -466,7 +468,24 @@
     } catch (e) {}
   }
   var gate = false, gated = false
-  sb.auth.onAuthStateChange(function (ev, session) { if (gate) { gated = true; return } onAuth(ev, session) })
+  // an account with a verified authenticator whose session has not typed its code yet (28 Dec 2026: asked only after the
+  // password; a reload, Google, Apple or an email's link went in without it). Read from the session itself, nothing to wait for
+  function codeDue(s) {
+    try {
+      if (!(s.user.factors || []).some(function (f) { return f.status === 'verified' })) return false
+      return JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal !== 'aal2'
+    } catch (e) { return false }
+  }
+  sb.auth.onAuthStateChange(function (ev, session) {
+    if (gate) { gated = true; return }
+    if (session && !getting && !dropping && codeDue(session)) {
+      gate = gated = true; hope = false; user = null; tab = 'send'
+      $('who').hidden = true; $('tabs').hidden = true; show('v-in')
+      $('mfa-c').value = ''; $('mfa-err').hidden = true; rcMode(true, 'mfa'); $('mfa-c').focus()
+      return
+    }
+    onAuth(ev, session)
+  })
   function onAuth(ev, session) {
     if (getting || dropping) {
       user = session && session.user || null
@@ -541,6 +560,14 @@
   // ---- pick ----
   var files = []
   var total = function () { return files.reduce(function (n, f) { return n + f.size }, 0) }
+  // what was dropped, without folders: a browser gives a folder as a file that can never be read (28 Dec 2026)
+  function dropped(dt) {
+    if (!dt) return []
+    var fs = [].slice.call(dt.files || []), its = [].slice.call(dt.items || []).filter(function (x) { return x.kind === 'file' })
+    var out = its.length === fs.length ? fs.filter(function (f, i) { var e = its[i].webkitGetAsEntry && its[i].webkitGetAsEntry(); return !(e && e.isDirectory) }) : fs
+    if (out.length < fs.length) setTimeout(function () { window.alert(lang === 'el' ? 'Οι φάκελοι δεν ανεβαίνουν όπως είναι. Ρίξε τα αρχεία που έχουν μέσα, ή κάνε τον φάκελο zip.' : 'Folders cannot go up as they are. Drop the files inside, or make the folder a zip.') }, 0)
+    return out
+  }
   function add(list) {
     [].slice.call(list || []).forEach(function (f) { if (!files.some(function (x) { return x.name === f.name && x.size === f.size })) files.push(f) })
     paint()
@@ -633,10 +660,10 @@
   var drop = $('drop')
   ;['dragenter', 'dragover'].forEach(function (k) { drop.addEventListener(k, function (e) { e.preventDefault(); drop.classList.add('over') }) })
   drop.addEventListener('dragleave', function () { drop.classList.remove('over') })
-  drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); add(e.dataTransfer && e.dataTransfer.files) })
+  drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); add(dropped(e.dataTransfer)) })
   // a file dropped anywhere on the page counts too, instead of the browser opening it
   window.addEventListener('dragover', function (e) { e.preventDefault() })
-  window.addEventListener('drop', function (e) { e.preventDefault(); if (view === 'v-pick') add(e.dataTransfer && e.dataTransfer.files); else if (view === 'v-drop' && !inb.done && !inb.gone) dropAdd(e.dataTransfer && e.dataTransfer.files) })
+  window.addEventListener('drop', function (e) { e.preventDefault(); if (view === 'v-pick') add(dropped(e.dataTransfer)); else if (view === 'v-drop' && !inb.done && !inb.gone) dropAdd(e.dataTransfer && e.dataTransfer.files) })
 
   // ---- send: each file in 16 MB pieces straight to Cloudflare R2, three at a time; a piece that fails is tried again ----
   var busy = false, stopped = false, xhrs = [], link = '', mailed = 0
@@ -662,7 +689,7 @@
     var f = eta.pts[0], dt = (now - f.t) / 1000, db = done - f.b
     if (dt < 3 || db <= 0) return eta.text || w('etaWait')
     eta.speed = db / dt; eta.at = now
-    eta.text = size(eta.speed) + '/s · ' + w('left') + ' ' + etaWords((all - done) / eta.speed)
+    eta.text = size(eta.speed) + '/s · ' + w('etaLeft') + ' ' + etaWords((all - done) / eta.speed)
     return eta.text
   }
   function progress(done) {
@@ -685,6 +712,10 @@
     var d = {}; try { d = await r.json() } catch (e) {}
     if (!r.ok) throw Object.assign(new Error(d.limit ? w('limit') : d.daily ? w('daily') : d.error === 'signed-out' ? 'signed-out' : d.error || ('Error ' + r.status)), { fatal: r.status < 500, limit: !!d.limit, daily: !!d.daily })
     return d
+  }
+  // a call that must not be lost to a moment without network: three tries
+  async function thrice(body) {
+    for (var n = 0; ; n++) try { return await bridge(body) } catch (e) { if (e.fatal || n >= 2) throw e; await wait(1500 * (n + 1)) }
   }
   function put(url, body, onUp) {
     return new Promise(function (ok, no) {
@@ -731,14 +762,17 @@
       }
       return urls[i]
     }
+    var dead = false // a piece that failed for good: the other two stop as well
+    var rest = async function (ms) { for (var t = Date.now(); Date.now() - t < ms && !stopped && !dead;) await wait(250) }
     async function worker() {
       for (;;) {
-        if (stopped) throw new Error('cancelled')
+        if (stopped || dead) throw new Error('cancelled')
         var i = next++
         if (i > n) return
         if (etags[i]) continue
         var from = (i - 1) * PART, piece = f.slice(from, Math.min(from + PART, f.size)), tries = 0
         for (;;) {
+          if (stopped || dead) throw new Error('cancelled')
           try {
             var r = await put(await urlFor(i), piece, function (x) { loaded[i] = x; progress(before + sum()) })
             if (r.status >= 200 && r.status < 300) { etags[i] = r.getResponseHeader('ETag') || ''; loaded[i] = piece.size; progress(before + sum()); keep(); break }
@@ -747,14 +781,15 @@
           } catch (e) {
             if (stopped || e.message === 'cancelled' || e.fatal) throw e
             loaded[i] = 0
-            if (resume && !navigator.onLine) { await new Promise(function (ok) { window.addEventListener('online', ok, { once: true }) }); tries = 0; continue }
+            if (resume && !navigator.onLine) { while (!navigator.onLine && !stopped && !dead) await wait(250); tries = 0; continue }
             if (++tries > (resume ? 20 : 6)) throw e
-            await wait(Math.min(30000, 1000 * Math.pow(2, tries)))
+            await rest(Math.min(30000, 1000 * Math.pow(2, tries)))
           }
         }
       }
     }
     try { await Promise.all([worker(), worker(), worker()]) } catch (e) {
+      dead = true; xhrs.slice().forEach(function (x) { x.abort() })
       // a kept upload whose pieces can no longer be signed (it was cleared): start this file afresh
       if (saved && e.fatal && !stopped) { forget(); return upOne(f, before) }
       if (stopped || !resume) { forget(); bridge({ action: 'abort', key: made.key, uploadId: made.uploadId, inbox: dropping ? dropSlug : undefined }).catch(function () {}) }
@@ -762,7 +797,7 @@
     }
     var parts = Object.keys(etags).map(function (k) { return { n: +k, etag: etags[k] } })
     var fin
-    try { fin = await bridge({ action: 'complete', key: made.key, uploadId: made.uploadId, parts: parts, name: f.name || 'file', size: f.size, type: f.type || '', days: DAYS, inbox: dropping ? dropSlug : undefined }) } catch (e) {
+    try { fin = await thrice({ action: 'complete', key: made.key, uploadId: made.uploadId, parts: parts, name: f.name || 'file', size: f.size, type: f.type || '', days: DAYS, inbox: dropping ? dropSlug : undefined }) } catch (e) {
       if (saved && e.fatal) { forget(); return upOne(f, before) }
       throw e
     }
@@ -853,6 +888,7 @@
       var list = emails(), bad = list.filter(function (e) { return !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e) })
       if (!list.length || bad.length) { $('op-err').textContent = !list.length ? w('noTo') : w('badTo')(bad[0]); $('op-err').hidden = false; return }
     }
+    if (!pwPlain($('op-pw').value)) { window.alert(pw('pwLat')); $('op-pw').focus(); return }
     busy = true; stopped = false; sent = []; errs = []
     $('up-n').classList.remove('warn')
     show('v-up'); progress(0)
@@ -874,7 +910,10 @@
     link = ''; mailed = 0
     if (sent.length) {
       try {
-        var bun = await bridge({ action: 'bundle', tokens: sent.map(function (m) { return m.token }), title: $('op-title').value, message: $('op-msg').value,
+        // a password, a lock or the emails are made by this call: without it the file's own open link is never given instead
+        // (28 Dec 2026), and a network that drops for a moment is tried again
+        var plain = mode === 'link' && !$('op-pw').value && !$('op-pay').checked
+        var bun = await thrice({ action: 'bundle', tokens: sent.map(function (m) { return m.token }), title: $('op-title').value, message: $('op-msg').value,
           recipients: mode === 'mail' ? emails() : [], password: $('op-pw').value, notify: $('op-notify').checked, payLock: isProNow() && $('op-pay').checked,
           cover: await Promise.race([coverP, wait(8000).then(function () { return '' })]) || undefined })
         link = PAGE + bun.token
@@ -885,7 +924,7 @@
         }
         if (bun.mailErrors && bun.mailErrors.length) errs.push(w('unmailed') + ' ' + bun.mailErrors.join(', '))
       }
-      catch (e) { if (sent.length === 1) link = sent[0].url; else errs.push(e.message) }
+      catch (e) { if (sent.length === 1 && plain) link = sent[0].url; else errs.push(e.message === 'signed-out' ? w('bad') : e.fatal ? e.message : w('linkFail')) }
     }
     busy = false
     loadGuest(); loadSpace()
@@ -934,7 +973,8 @@
     $('done-ic').classList.toggle('fail', !ok)
     $('done-ic').innerHTML = '<svg><use href="#' + (ok ? 'i-check' : 'i-x') + '"/></svg>'
     $('done-h').textContent = !ok ? w('none') : sent.length === 1 ? w('sentOne') : w('sentMany')(sent.length)
-    $('done-until').hidden = !ok
+    $('done-until').hidden = !(ok && link)
+    $('done-ic').classList.toggle('fail', !(ok && link))
     if (ok) { var ms = new Date(sent[0].expires).getTime(); $('done-until').querySelector('span').textContent = w('left') + ' ' + day(ms) + ' ' + hour(ms) }
     $('done-err').hidden = !errs.length; $('done-err').textContent = errs.join(' · ')
     $('done-acts').hidden = !(ok && link)
@@ -1019,13 +1059,16 @@
     if (t === 'mine' || t === 'drive') drive = t === 'drive'
     if (t !== 'drive') { document.documentElement.classList.remove('dv-on'); try { pvClose() } catch (e) {} }
     if (t === 'send') { show(sendView); paint() }
-    else if (t === 'mine' || t === 'drive') { show('v-mine'); paintMine(); loadMine(); filesMode() }
+    else if (t === 'mine' || t === 'drive') { show('v-mine'); paintMine(); loadMine() }
     else if (t === 'brand') { show('v-brand'); br = null; paintBrandPage() }
     else { show('v-admin'); paintStats(); paintAdmList(); loadAdmin(); admPick() }
   }
   // a tab of Admin asked for from Studio's Admin page (the same row of tabs there, Alex 5 Dec)
   function admPick() { var f = ''; try { f = sessionStorage.getItem('rt-adm-f') || ''; sessionStorage.setItem('rt-adm-f', '') } catch (e) {} if (!f) return; setTimeout(function () { var b = $('adm-tab').querySelector('[data-f="' + f + '"]'); if (b) b.click() }, 0) }
-  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (!b) return; var t = b.dataset.go; if (t !== tab && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) { try { document.startViewTransition(function () { go(t) }); return } catch (x) {} } go(t) })
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (!b) return; var t = b.dataset.go; if (t !== tab && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) { var de = document.documentElement; try { de.classList.add('rt-tabgo'); var vt = document.startViewTransition(function () { goTab(t) }), end = function () { if (vt === lastVt) de.classList.remove('rt-tabgo') }; lastVt = vt; vt.finished.then(end, end); vt.ready.catch(function () {}); return } catch (x) { de.classList.remove('rt-tabgo') } } goTab(t) })
+  // a change of tab is one move (28 Dec 2026): the window that comes in does not also play its own entrance; a hidden one gets it back
+  var lastVt = null
+  function goTab(t) { go(t); document.querySelectorAll('main > .card').forEach(function (c) { c.classList.remove('rt-in-fwd', 'rt-in-back'); c.classList.toggle('rt-noin', !c.hidden) }) }
   // a slide left or right on the page goes to the next or the previous tab of the bar (Alex, 2 Dec); past MyBrand it opens
   // Studio (its own page). Decided after 10 px, sideways only; fields, players, sideways scrollers and open windows are left alone.
   ;(function () {
@@ -1060,7 +1103,7 @@
       if (i < 0 || !to) return rest()
       if (to.dataset.go) {
         main.style.transition = ''; main.style.transform = ''
-        go(to.dataset.go)
+        goTab(to.dataset.go)
         if (main.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && follow()) main.animate([{ transform: 'translateX(' + (dx < 0 ? 36 : -36) + 'px)', opacity: .35 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.16,1,.3,1)' })
       } else if (to.href) { if (!oneLink(to.href)) location.href = to.href }
     }
@@ -1117,7 +1160,7 @@
     if (h === '#brand') { oneShow('#settings/brand'); return }
     var t = h.slice(1) || 'send'; if (!/^(send|mine|drive|admin)$/.test(t)) t = 'send'
     try { document.documentElement.setAttribute('data-dir', sessionStorage.getItem('rt-dir') || 'fwd') } catch (e) {}
-    oneHide(); go(t)
+    oneHide(); goTab(t)
     var c = document.querySelector('main > .card:not([hidden])'); if (c && window.rtSlide) rtSlide(c)
   }
   window.rtStudio = {
@@ -1195,8 +1238,6 @@
     if (on && m.token) acts += '<button type="button" class="cp" data-cp="' + n + '"><svg><use href="#i-link"/></svg><span>' + w('copy') + '</span></button>'
     if (on && m.source === 'link') acts += '<button type="button" class="cp stop" data-stop="' + n + '" title="' + esc(w('stopT')) + '"><svg><use href="#i-trash"/></svg><span>' + w('stop') + '</span></button>'
     // a Pro's own links (Alex, 25 Oct): expiry, password, and who opened and downloaded
-    var mineRow = !withWho && isProNow() && m.token && m.source === 'link'
-    if (mineRow) acts = '<button type="button" class="cp" data-info="' + n + '"><svg><use href="#i-timer"/></svg><span>' + pw('details') + '</span></button>' + acts
     // while picking (My transfers, Select): a round check instead of the icon, only on links that can be deleted
     if (!withWho && picks) {
       var can = on && m.source === 'link', got = !!picks[n]
@@ -1214,8 +1255,7 @@
     }
     return '<li class="tx' + (on ? '' : ' off') + '"><span class="fi"><svg><use href="#' + icon(m.type) + '"/></svg></span>'
       + '<span class="ft"><b title="' + esc(m.name) + '">' + esc(m.name) + '</b><small>' + sz(m.size) + ' · ' + when(m.created_at) + ' · ' + esc(where(m)) + '</small>'
-      + '<span class="chips">' + by + st + counts + '</span></span>' + (acts ? '<span class="acts">' + acts + '</span>' : '')
-      + (mineRow && det.token === proTok(m) ? detHtml(on) : '') + '</li>'
+      + '<span class="chips">' + by + st + counts + '</span></span>' + (acts ? '<span class="acts">' + acts + '</span>' : '') + '</li>'
   }
   function filt(list, f, q) {
     q = (q || '').trim().toLowerCase()
@@ -1234,9 +1274,8 @@
   // Copy link and Stop on a row; Stop ends the link at once, then the file goes (Storage, the person's own folder)
   function rowActs(listId, get, reload) {
     $(listId).addEventListener('click', async function (e) {
-      var c = e.target.closest('[data-cp]'), s = e.target.closest('[data-stop]'), inf = e.target.closest('[data-info]')
+      var c = e.target.closest('[data-cp]'), s = e.target.closest('[data-stop]')
       if (c) { copy(PAGE + get()[+c.dataset.cp].token, c, w('copied')); return }
-      if (inf) { openDet(get()[+inf.dataset.info]); return }
       if (e.target.closest('[data-dsave]')) { saveDet(false); return }
       if (e.target.closest('[data-dpwoff]')) { saveDet(true); return }
       var pl = e.target.closest('[data-dpay]'); if (pl) { savePay(pl.checked); return }
@@ -1271,14 +1310,6 @@
     var el = lang === 'el'
     if (list.every(function (m) { return !live(m) })) return el ? 'Να σβηστ' + (n === 1 ? 'εί οριστικά το ' : 'ούν οριστικά τα ') + one + ';' : 'Delete ' + one + ' for good? ' + (n === 1 ? 'It' : 'They') + ' cannot be brought back.'
     return el ? 'Στον κάδο ' + (n === 1 ? 'το ' : 'τα ') + one + ';' + ' Ο σύνδεσμος σταματά. Τα επαναφέρεις από το Bin για 30 μέρες.' : 'Move ' + one + ' to the Bin? ' + (n === 1 ? 'Its link stops.' : 'Their links stop.') + ' You can restore ' + (n === 1 ? 'it' : 'them') + ' from the Bin for 30 days.'
-  }
-  async function stopOneOld(m) {
-    // an upload of many files (one row in My transfers): every file of it
-    if (m.files) { for (var i = 0; i < m.files.length; i++) await stopOneOld(m.files[i]); return }
-    if (/^(free|week|pro)\//.test(m.path)) { await bridge({ action: 'delete', key: m.path }); return }
-    var r = await sb.rpc('roar_transfer_stop', { p: m.path })
-    if (r.error) throw new Error(r.error.message)
-    try { await sb.storage.from(BUCKET).remove([m.path]) } catch (x) {}
   }
 
   // ---- Drive (Alex, 27 Nov: "a button that turns the whole page into something like Google Drive, close to our own
@@ -1456,11 +1487,7 @@
   // own"): every file of every drop on my page (roar_transfer_inbox_files, last 30 days), each a tile or a row with who
   // sent it; its picture (a photo itself, a video's frame) comes from the file, asked only for what is shown; a tap
   // opens a photo or a video big, anything else downloads; the round arrow on its corner downloads. ----
-  var gotF = null, gotAt = 0, gotView = {}, gotAsk = {}
-  function loadGotFiles() {
-    gotAt = Date.now()
-    sb.rpc('roar_transfer_inbox_files').then(function (r) { gotF = r.error ? [] : (r.data || []); if (!$('dv').hidden) paintMine() })
-  }
+  var gotView = {}, gotAsk = {}
   async function gotLook(f) {
     if (gotView[f.token] || gotAsk[f.token]) return gotView[f.token]
     gotAsk[f.token] = 1
@@ -1491,65 +1518,8 @@
     }
     next(); next(); next(); next()
   }
-  async function gotDownload(f) {
-    var v = await gotLook(f); if (!v || !v.url) { window.alert('This file can not be downloaded any more.'); return }
-    var l = document.createElement('a'); l.href = dlUrl({ url: v.url }); l.download = f.name || ''; document.body.appendChild(l); l.click(); l.remove()
-  }
-  async function gotOpen(f) {
-    var k = kindOfName(f)
-    if (k !== 'image' && k !== 'video') { gotDownload(f); return }
-    var v = await gotLook(f); if (!v || !v.view) { gotDownload(f); return }
-    gfOpen({ type: f.type, view: v.view })
-  }
-  var gotShown = []
-  function paintGot(got) {
-    if (gotF === null || Date.now() - gotAt > 60000) { if (gotF === null) { H('dv-body').innerHTML = '<span class="wait" aria-label="Loading"></span>'; footSet(0, 0) } loadGotFiles(); if (gotF === null) return }
-    var q = ($('dv-q').value || '').trim().toLowerCase()
-    var gm = sMatcher(q), list = gotF.filter(function (f) { return !q || gm.test([f.name, f.sender_name, f.sender_email, f.message]) })
-    if (dvs.type) list = list.filter(function (f) { var k = kindOfName(f); return dvs.type === 'other' ? !/^(video|image)$/.test(k) : k === dvs.type })
-    gotShown = list
-    footSet(list.length, list.reduce(function (n, f) { return n + Number(f.size || 0) }, 0))
-    if (!list.length) { H('dv-body').innerHTML = '<p class="dv-empty">' + sv(DV_IC.many) + '<span>' + esc(gotF.length ? dv('none') : pw('noneGot')) + '</span></p>'; return }
-    var DL = sv('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>')
-    var from = function (f) { return f.sender_name || f.sender_email || '' }
-    if (dvs.view !== 'list') {
-      H('dv-body').innerHTML = '<div class="dv-grid">' + list.map(function (f, i) {
-        var k = kindOfName(f), tip = f.name + ' · ' + size(Number(f.size || 0)) + (from(f) ? ' · from ' + from(f) : '')
-        return '<div class="dv-tile dv-tile2" data-gi="' + i + '" role="button" tabindex="0" title="' + esc(tip) + '" aria-label="' + esc(f.name) + '">'
-          + '<span class="dv-pic" style="--kc:' + KC[k] + '" data-gpic="' + esc(f.token) + '">' + sv(DV_IC[k])
-          + '<span class="dv-tacts"><button type="button" class="dv-more" data-gdl="' + i + '" aria-label="Download" title="Download">' + DL + '</button></span></span></div>'
-      }).join('') + '</div>'
-    } else {
-      H('dv-body').innerHTML = '<div class="dv-table got"><div class="dv-tr dv-thead"><span>' + esc(dv('name')) + '</span><span class="c-to">' + esc(lang === 'el' ? 'Από' : 'From') + '</span><span class="col-s">' + esc(dv('sent')) + '</span><span>' + esc(dv('size')) + '</span><span></span></div>'
-        + list.map(function (f, i) {
-          var k = kindOfName(f)
-          return '<div class="dv-tr" data-gi="' + i + '" role="button" tabindex="0">'
-            + '<span class="c-name"><span class="dv-ic" style="--kc:' + KC[k] + '" data-gpic="' + esc(f.token) + '">' + sv(DV_IC[k]) + '</span><span class="dv-nm"><b title="' + esc(f.name) + '">' + esc(f.name) + '</b><small class="dv-mob">' + esc(from(f)) + ' · ' + esc(size(Number(f.size || 0))) + '</small></span></span>'
-            + '<span class="c-to"><span class="dv-to' + (from(f) ? '' : ' dim') + '"><b>' + esc(from(f)) + '</b>' + (f.sender_name && f.sender_email ? '<small>' + esc(f.sender_email) + '</small>' : '') + '</span></span>'
-            + '<span class="c-d col-s">' + esc(dvShort(new Date(f.received_at).getTime())) + '</span>'
-            + '<span class="c-d">' + esc(size(Number(f.size || 0))) + '</span>'
-            + '<span class="c-m"><button type="button" class="dv-more" data-gdl="' + i + '" aria-label="Download" title="Download">' + DL + '</button></span></div>'
-        }).join('') + '</div>'
-    }
-    Array.prototype.forEach.call($('dv-body').querySelectorAll('[data-gpic]'), function (el) { var f = list.filter(function (x) { return x.token === el.dataset.gpic })[0]; if (f) gotPicIn(el, f) })
-    gotPictures(list)
-  }
-  $('dv-body').addEventListener('click', function (e) {
-    if (dvs.nav !== 'got') return
-    var d = e.target.closest('[data-gdl]'); if (d) { e.stopPropagation(); gotDownload(gotShown[+d.dataset.gdl]); return }
-    var t = e.target.closest('[data-gi]'); if (t) gotOpen(gotShown[+t.dataset.gi])
-  }, true)
   var KIND_LABEL = function (k) { return w('k_' + k) }
-  // My Files: Transfers | Drive at the top of the one tab (Alex, 3 Dec)
-  function filesMode() {
-    var fm = $('files-mode'); if (!fm) return
-    fm.hidden = true
-    fm.querySelectorAll('[data-fm]').forEach(function (b) { b.classList.toggle('on', b.dataset.fm === (tab === 'drive' ? 'drive' : 'mine')) })
-    if (!fm.hidden && !fm.classList.contains('lens')) lens(fm)
-  }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#files-mode [data-fm]'); if (b && b.dataset.fm !== tab) go(b.dataset.fm) })
   function paintDrive(shown) {
-    filesMode()
     var ok = driveOk(), on = ok && drive
     $('tab-drive').hidden = !ok
     $('tab-studio').hidden = !ok // Studio is part of Pro (Alex, 2 Dec), as MyDrive
@@ -2037,7 +2007,7 @@
     })
     $(id).addEventListener('dragleave', function (e) { if (dropOn && !(e.relatedTarget && dropOn.contains(e.relatedTarget)) && e.target.closest(DROP) === dropOn) dropLight(null) })
     $(id).addEventListener('drop', async function (e) {
-      if (dragTok == null) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); dvUpload(e.dataTransfer.files) } return }
+      if (dragTok == null) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); dvUpload(dropped(e.dataTransfer)) } return }
       var b = e.target.closest(DROP); if (!b) return
       e.preventDefault(); dropMineOn(b)
     })
@@ -2613,11 +2583,14 @@
   document.body.appendChild(upBox)
   function upPaint() {
     if (!dvUp) { upBox.hidden = true; return }
-    var u = dvUp, p = u.total ? Math.min(1, u.done / u.total) : 0
+    var u = dvUp, p = u.total ? Math.min(1, u.done / u.total) : 0, line = u.name + ' · ' + Math.round(p * 100) + '%' + (u.left ? ' · ' + u.left : '')
     upBox.hidden = false
+    // only the words and the bar change while a file goes up, so a press on Stop is never lost
+    if (!u.end && upPaint.at === u && upPaint.i === u.i && upBox.querySelector('.dv-bar i')) { upBox.querySelector('small').textContent = line; upBox.querySelector('.dv-bar i').style.width = Math.round(p * 100) + '%'; return }
+    upPaint.at = u; upPaint.i = u.end ? -1 : u.i
     upBox.innerHTML = '<div class="dv-up-h"><b>' + esc(u.end ? (u.ok ? dv('upped')(u.ok) : dv('upNone')) : dv('upping')(Math.min(u.i + 1, u.n), u.n)) + '</b>'
       + (u.end ? '<button type="button" class="dv-up-x" data-upx aria-label="Close">' + sv('<path d="M6 6l12 12M18 6 6 18"/>') + '</button>' : '<button type="button" class="pill sm" data-upstop>' + esc(dv('upStop')) + '</button>') + '</div>'
-      + (u.end ? (u.err ? '<small class="dv-up-err">' + esc(u.err) + '</small>' : '') : '<small>' + esc(u.name) + ' · ' + Math.round(p * 100) + '%' + (u.left ? ' · ' + esc(u.left) : '') + '</small><i class="dv-bar"><i style="width:' + Math.round(p * 100) + '%"></i></i>')
+      + (u.end ? (u.err ? '<small class="dv-up-err">' + esc(u.err) + '</small>' : '') : '<small>' + esc(line) + '</small><i class="dv-bar"><i style="width:' + Math.round(p * 100) + '%"></i></i>')
   }
   upBox.addEventListener('click', function (e) {
     if (e.target.closest('[data-upx]')) { dvUp = null; upPaint(); return }
@@ -2630,9 +2603,10 @@
     var folder = dvs.nav.indexOf('f:') === 0 ? dvs.nav.slice(2) : null
     var keepFiles = files, keepDays = DAYS, keepMode = mode
     files = fs; DAYS = isProNow() ? Math.min(30, spaceNow().most) : 7; mode = 'link'
-    if (total() > lim()) { var msg = w('over')(limG()); files = keepFiles; DAYS = keepDays; mode = keepMode; window.alert(msg); return }
+    var all = total(), tooMuch = all > lim(); files = keepFiles // Send's own list is only borrowed for the sum
+    if (tooMuch) { var msg = w('over')(limG()); DAYS = keepDays; mode = keepMode; window.alert(msg); return }
     busy = true; stopped = false
-    dvUp = { n: fs.length, i: 0, ok: 0, done: 0, total: total(), name: fs[0].name, end: false, err: '' }
+    dvUp = { n: fs.length, i: 0, ok: 0, done: 0, total: all, name: fs[0].name, end: false, err: '' }
     upPaint()
     var before = 0
     for (var i = 0; i < fs.length; i++) {
@@ -2651,7 +2625,7 @@
       }
       before += f.size; dvUp.done = before; upPaint()
     }
-    busy = false; files = keepFiles; DAYS = keepDays; mode = keepMode
+    busy = false; DAYS = keepDays; mode = keepMode
     if (stopped && !dvUp.err) dvUp.err = w('stopped')
     dvUp.end = true; upPaint()
     var me = dvUp; setTimeout(function () { if (dvUp === me && !me.err) { dvUp = null; upPaint() } }, 5000)
@@ -2683,9 +2657,12 @@
   }
   $('em-dl').addEventListener('change', function () { setMail('downloads', this.checked) })
   $('em-got').addEventListener('change', function () { setMail('received', this.checked) })
+  var mineSeq = 0
   function loadMine() {
+    var seq = ++mineSeq // only the newest answer is drawn
     loadMails(); loadFolders(); loadSpace()
     Promise.all([sb.rpc('roar_my_transfers'), sb.rpc('roar_my_bundles'), sb.rpc('roar_transfer_inbox_files'), sb.rpc('roar_transfer_binned')]).then(function (rs) {
+      if (seq !== mineSeq) return
       var r = rs[0]
       if (r.error) { $('mine-err').textContent = r.error.message; $('mine-err').hidden = false; return }
       // what people sent to my page (Alex, 6 Dec): my own files in MyDrive, each drop a folder in Received named by who sent it
@@ -2699,9 +2676,14 @@
       binSet = {}; binR.forEach(function (x) { binSet[x.path] = x.binned_at })
       binR.forEach(function (f) { if (f.drop_id) gotRows.push({ got: true, drop: f.drop_id, from: f.sender_name || f.sender_email || 'Someone', fromEmail: f.sender_email || '', path: f.path, token: f.token, name: f.name, size: f.size, type: f.type,
         created_at: f.received_at || f.binned_at, expires: f.binned_at, source: 'link', downloads: 0, opens: 0, stopped: true, deleted: false }) })
+      var kOf = function (m) { return [m.token, m.path, m.created_at].join('|') }, was = (mine || []).map(kOf), lmK = lmM() ? kOf(lmM()) : '', pvK = pv.m ? kOf(pv.m) : ''
       $('mine-err').hidden = true; mine = byUpload(r.data || [], rs[1].error ? [] : rs[1].data || []).concat(gotRows)
       mine.forEach(function (m) { m.binned = isBinned(m) })
-      paintMine(); if (lmN >= 0) lmPaint()
+      // a window or a menu that is open keeps to its own file when the list has changed (28 Dec 2026)
+      if (lmK) lmN = mine.map(kOf).indexOf(lmK)
+      if (pvK) { pv.n = mine.map(kOf).indexOf(pvK); if (pv.n >= 0) pv.m = mine[pv.n] }
+      if (was.join() !== mine.map(kOf).join() && !$('dv-pop').hidden) dvPopClose()
+      paintMine(); if (lmK) lmPaint()
     })
     loadPro()
   }
@@ -2928,34 +2910,14 @@
   // ---- a Pro's own link: details (Alex, 25 Oct: change expiry or password after sending; who opened, when, from where) ----
   var det = { token: '', data: null, busy: false, msg: '' }
   var country = function (c) { try { return c ? new Intl.DisplayNames([lang], { type: 'region' }).of(c) : '' } catch (e) { return c || '' } }
-  var localIso = function (d) { var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16) }
-  function detHtml(on) {
-    var d = det.data
-    if (!d) return '<div class="det"><span class="wait" aria-label="Loading"></span></div>'
-    var ev = d.events.length ? d.events.map(function (x) {
-      return '<li><b>' + (x.kind === 'download' ? pw('evDl') : pw('evOpen')) + '</b><span>' + when(x.at) + (x.country ? ' · ' + esc(country(x.country)) : '') + (x.device ? ' · ' + esc(x.device) : '') + '</span></li>'
-    }).join('') : '<li><span>' + pw('noEv') + '</span></li>'
-    return '<div class="det">'
-      + (on ? '<div class="row2"><label class="pro-lbl" style="margin:0">' + pw('expT') + '</label><input class="in" type="datetime-local" id="det-until" value="' + localIso(d.expires) + '" max="' + localIso(d.max) + '"><small class="pro-lbl" style="margin:0">' + pw('maxT')(dayY(d.max)) + '</small></div>'
-        + (d.bundle ? '<div class="row2"><input class="in" type="password" id="det-pw" autocomplete="new-password" maxlength="100" placeholder="' + esc(pw('pwNew')) + '">'
-          + (d.locked ? '<button type="button" class="pill sm" data-dpwoff><span>' + pw('pwOff') + '</span></button>' : '') + '</div>' : '')
-        // awaiting payment (Alex, 10 Nov 2026): on or off at once, the same link
-        + (d.payLock != null ? '<div class="row2"><label class="chk"><input type="checkbox" data-dpay' + (d.payLock ? ' checked' : '') + (det.busy ? ' disabled' : '') + '><span>' + pw('payT') + '</span></label>' + (d.payLock ? '<span class="chips"><i class="soon">' + pw('payOn') + '</i></span>' : '') + '</div>' : '')
-        + '<div class="row2"><button type="button" class="pill main sm" data-dsave' + (det.busy ? ' disabled' : '') + '><span>' + pw('saveC') + '</span></button>'
-        + (d.locked ? '<span class="chips"><i>' + pw('locked') + '</i></span>' : '') + (det.msg ? '<span class="ok">' + esc(det.msg) + '</span>' : '') + '</div>' : '')
-      + '<ul class="ev">' + ev + '</ul></div>'
-  }
-  function openDet(m) {
-    if (det.token === proTok(m)) { det.token = ''; det.data = null; paintMine(); return }
-    det = { token: proTok(m), data: null, busy: false, msg: '' }; paintMine()
-    proCall({ action: 'link', token: proTok(m) }).then(function (d) { if (det.token === proTok(m)) { det.data = d; paintMine() } })
-      .catch(function (e) { det.token = ''; window.alert(e.message); paintMine() })
-  }
+  // a link's password travels in a header, which takes only Latin letters: a Greek one could never open its link (28 Dec 2026)
+  function pwPlain(p) { return /^[\x20-\x7e]*$/.test(p) }
   function saveDet(pwOff) {
     if (!det.data || det.busy) return
     var body = { action: 'edit', token: det.token }
     var p = $('det-pw') && $('det-pw').value
     if (det.pick) body.until = new Date(det.pick).toISOString()
+    if (!pwOff && p && !pwPlain(p)) { window.alert(pw('pwLat')); return }
     if (pwOff) body.password = ''; else if (p) body.password = p
     if (!body.until && body.password == null) return
     det.busy = true; paintMine(); lmPaint()
@@ -3020,7 +2982,13 @@
     lmPaint()
   }
   function lmClose() { var c = $('lm-card'); if (c.parentNode !== $('lm')) $('lm').appendChild(c); lmInline = false; document.documentElement.classList.remove('lm-in'); lmAct = false; lmTab = ''; lmMailMsg = null; lmN = -1; det = { token: '', data: null, busy: false, msg: '' }; $('lm').hidden = true; document.documentElement.classList.remove('lm-on') }
+  // an address half typed stays when the window is drawn again
   function lmPaint() {
+    var x = $('lm-mail-to'), m = lmM(), k = m && m.token, v = x && lmPaint.k === k && !(lmMailMsg && !lmMailMsg.bad) ? x.value : '', foc = x && document.activeElement === x
+    lmDraw(); lmPaint.k = k
+    var y = $('lm-mail-to'); if (y && v) { y.value = v; if (foc) y.focus() }
+  }
+  function lmDraw() {
     var m = lmM(); if (!m) { if (!$('lm').hidden || lmInline) lmClose(); return }
     var on = live(m), left = new Date(m.expires).getTime() - Date.now()
     var st = m.deleted ? w('deleted') : m.stopped ? w('stoppedT') : on ? w('active') + ' · ' + leftText(left) : w('expired')
@@ -3740,7 +3708,7 @@
       if (d.error) { box.innerHTML = '<h2>Waiting list</h2><p class="empty">' + esc(d.error) + '</p>'; return }
       var rows = d.rows || [], name = { 'studio-pro': 'Studio Pro', 'transfer-pro': 'RoarTransfer Pro' }
       box.innerHTML = '<h2>Waiting list <span class="cnt">' + rows.length + '</span>' + (rows.length ? ' <button type="button" class="pill sm" id="sa-cp">Copy emails</button>' : '') + '</h2>'
-        + '<ul class="files top-list">' + (rows.map(function (q) { return '<li><span class="ft"><b>' + esc(q.email) + '</b><small>' + (name[q.plan] || q.plan) + (q.billing ? ' · ' + (q.billing === 'year' ? 'yearly' : 'monthly') : '') + (q.lang === 'el' ? ' · Greek' : '') + ' · ' + agoS(q.created_at) + '</small></span></li>' }).join('') || note('Nobody yet.')) + '</ul>'
+        + '<ul class="files top-list">' + (rows.map(function (q) { return '<li><span class="ft"><b>' + esc(q.email) + '</b><small>' + esc(name[q.plan] || q.plan) + (q.billing ? ' · ' + (q.billing === 'year' ? 'yearly' : 'monthly') : '') + (q.lang === 'el' ? ' · Greek' : '') + ' · ' + agoS(q.created_at) + '</small></span></li>' }).join('') || note('Nobody yet.')) + '</ul>'
       var cp = $('sa-cp'); if (cp) cp.onclick = function () { var t = rows.map(function (q) { return q.email }).filter(function (x, i, a) { return a.indexOf(x) === i }).join(', '); if (navigator.clipboard) copyNow(t); cp.textContent = 'Copied' }
     })
   }
@@ -4023,7 +3991,7 @@
       $('get-clock').classList.toggle('soon', leftMs < D)
     }
     $('get-go').querySelector('span').textContent = gotFiles.length > 1 ? w('gAll') : w('gGo')
-    $('get-go').href = one ? one.url : '#'
+    $('get-go').href = one ? dlUrl(one) : '#'
     if (one) $('get-go').setAttribute('download', one.name || ''); else $('get-go').removeAttribute('download')
     if (zipping) zipLabel(w('zGo')); else zipSoon()
   }
@@ -4107,7 +4075,7 @@
     go.hidden = !n
     go.querySelector('span').textContent = n > 1 ? (el ? 'Λήψη όλων' : 'Download all') : w('gGo')
     var one = n === 1 ? gotFiles[0] : null
-    go.href = one ? one.url : '#'
+    go.href = one ? dlUrl(one) : '#'
     if (one) go.setAttribute('download', one.name || ''); else go.removeAttribute('download')
     if (zipping) zipLabel(w('zGo')); else zipSoon()
     if (keepQ) { var qi = $('gf-q'); if (qi) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length) } }
@@ -4156,6 +4124,11 @@
     // the waveform: the file itself, decoded here, when it is small enough (a long WAV would not fit a phone's memory)
     var job = ++audJob, cap = (IOS ? 40 : 120) * 1024 * 1024, AC = window.AudioContext || window.webkitAudioContext
     if (!AC || Number(f.size || 0) > cap) return
+    // a big one is read only once they press play (28 Dec 2026): opening a link used to bring the whole file, played or not
+    if (Number(f.size || 0) > 8 * 1024 * 1024 && el.paused) { el.addEventListener('play', function () { if (job === audJob) audShape(f, job, AC) }, { once: true }); return }
+    audShape(f, job, AC)
+  }
+  function audShape(f, job, AC) {
     fetch(f.view, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer() }).then(function (buf) {
       if (job !== audJob) return
       var ctx = new AC()
@@ -4404,7 +4377,7 @@
       pkEdit: 'Change expiry or password after sending', pkStats: 'Who opened and downloaded, when, from where', pkResume: 'Uploads resume after a lost connection',
       bH: 'Your brand', bN: 'Your name, logo and backgrounds on the pages people open from your links, and on your Receive-files page.',
       bName: 'Your name or company (e.g. The Mad Lions)', bLogo: 'Logo', bBgs: 'Backgrounds (up to 8, one shows at random)', bAdd: 'Add', bSaved: 'Saved.', bBgN: 'backgrounds', bNone: 'Not set',
-      bBig: 'Pictures can be up to 10 MB.', details: 'Details', expT: 'Expires', pwNew: 'New password (empty keeps it as it is)', pwOff: 'Remove password',
+      bBig: 'Pictures can be up to 10 MB.', pwLat: 'For the password use Latin letters, numbers and symbols, so it opens in every browser.', details: 'Details', expT: 'Expires', pwNew: 'New password (empty keeps it as it is)', pwOff: 'Remove password',
       pwT: 'Password', pwHas: 'On', pwNo: 'None', pwSet: 'Add a password', pwChange: 'Type a new one', payOff: 'Off', actT: 'Activity',
       saveC: 'Save changes', locked: 'Has a password', payT: 'Locked until paid', payOn: 'Awaiting payment', noEv: 'Not opened yet.', evOpen: 'Opened', evDl: 'Downloaded', maxT: function (d) { return 'At most until ' + d },
       bgSub: 'The pictures behind every page; one shows at random on each visit. Pro accounts can use their own on their links.', bgAsk: 'Remove this background?', bgOff: 'Turn off (keep it)', bgOn: 'Turn back on',
@@ -4439,7 +4412,7 @@
       pkEdit: 'Αλλαγή λήξης ή κωδικού μετά την αποστολή', pkStats: 'Ποιος άνοιξε και κατέβασε, πότε, από πού', pkResume: 'Το ανέβασμα συνεχίζει αν κοπεί η σύνδεση',
       bH: 'Το brand σου', bN: 'Το όνομα, το λογότυπο και τα φόντα σου στις σελίδες που ανοίγουν από τα links σου και στη σελίδα Λήψης αρχείων.',
       bName: 'Το όνομά σου ή της εταιρείας (π.χ. The Mad Lions)', bLogo: 'Λογότυπο', bBgs: 'Φόντα (ως 8, ένα εμφανίζεται τυχαία)', bAdd: 'Προσθήκη', bSaved: 'Αποθηκεύτηκε.', bBgN: 'φόντα', bNone: 'Δεν έχει οριστεί',
-      bBig: 'Οι εικόνες μπορούν να είναι ως 10 MB.', details: 'Λεπτομέρειες', expT: 'Λήγει', pwNew: 'Νέος κωδικός (κενό τον αφήνει ως έχει)', pwOff: 'Αφαίρεση κωδικού',
+      bBig: 'Οι εικόνες μπορούν να είναι ως 10 MB.', pwLat: 'Στον κωδικό βάλε λατινικά γράμματα, αριθμούς και σύμβολα, για να ανοίγει σε κάθε browser.', details: 'Λεπτομέρειες', expT: 'Λήγει', pwNew: 'Νέος κωδικός (κενό τον αφήνει ως έχει)', pwOff: 'Αφαίρεση κωδικού',
       pwT: 'Κωδικός', pwHas: 'Ναι', pwNo: 'Κανένας', pwSet: 'Βάλε κωδικό', pwChange: 'Γράψε νέο', payOff: 'Όχι', actT: 'Ιστορικό',
       saveC: 'Αποθήκευση', locked: 'Έχει κωδικό', payT: 'Κλειδωμένο ως την πληρωμή', payOn: 'Αναμονή πληρωμής', noEv: 'Δεν έχει ανοιχτεί ακόμα.', evOpen: 'Άνοιξε', evDl: 'Κατέβηκε', maxT: function (d) { return 'Το πολύ ως ' + d },
       bgSub: 'Οι εικόνες πίσω από κάθε σελίδα· μία εμφανίζεται τυχαία σε κάθε επίσκεψη. Οι Pro βάζουν τις δικές τους στα links τους.', bgAsk: 'Να αφαιρεθεί αυτό το φόντο;', bgOff: 'Απενεργοποίηση (μένει)', bgOn: 'Ενεργοποίηση ξανά',
@@ -4468,7 +4441,7 @@
   }
   var proMe = null
   function loadPro() {
-    bridge({ action: 'pro' }).then(function (d) { proKnown = true; pro = d && d.pro && viewAs !== 'free' ? d : null; if (pro && !pro.slug) proEd = true; if (tab === 'drive' && !driveOk()) go('mine'); else if (tab === 'mine' && driveOk()) go('drive'); paintPro(); paintDrive(null); navKeep(); paintBrandPage(); wearOwn(); if (drive && mine) paintMine(); if (wantDrive && tab === 'mine' && driveOk()) { wantDrive = false; go('drive') } if (wantBrand && tab === 'send' && brandOk()) { wantBrand = false; go('brand') } }).catch(function () { proKnown = true; pro = null; if (tab === 'drive' && !driveOk()) go('mine'); else if (tab === 'mine' && driveOk()) go('drive'); paintPro() })
+    bridge({ action: 'pro' }).then(function (d) { proKnown = true; pro = d && d.pro && viewAs !== 'free' ? d : null; if (pro && !pro.slug) proEd = true; if (tab === 'drive' && !driveOk()) go('mine'); else if (tab === 'mine' && driveOk()) go('drive'); paintPro(); paintDrive(null); navKeep(); paintBrandPage(); wearOwn(); if (drive && mine) paintMine(); if (wantDrive && tab === 'mine' && driveOk()) { wantDrive = false; go('drive') } if (wantBrand && tab === 'send' && brandOk()) { wantBrand = false; go('brand') } }).catch(function () { proKnown = true; if (tab === 'drive' && !driveOk()) go('mine'); else if (tab === 'mine' && driveOk()) go('drive'); paintPro() })
     proCall({ action: 'me' }).then(function (d) { proMe = viewAs === 'free' ? null : viewAs === 'pro' ? Object.assign({}, d, { admin: false }) : d; paintPro(); wearOwn(); paintBrandPage() }).catch(function () {})
   }
   function paintPro() {
@@ -4629,7 +4602,7 @@
   $('dr-pick').addEventListener('change', function (e) { dropAdd(e.target.files); e.target.value = '' })
   ;['dragenter', 'dragover'].forEach(function (k) { $('dr-drop').addEventListener(k, function (e) { e.preventDefault(); $('dr-drop').classList.add('over') }) })
   $('dr-drop').addEventListener('dragleave', function () { $('dr-drop').classList.remove('over') })
-  $('dr-drop').addEventListener('drop', function (e) { e.preventDefault(); $('dr-drop').classList.remove('over'); dropAdd(e.dataTransfer && e.dataTransfer.files) })
+  $('dr-drop').addEventListener('drop', function (e) { e.preventDefault(); $('dr-drop').classList.remove('over'); dropAdd(dropped(e.dataTransfer)) })
   $('dr-list').addEventListener('click', function (e) { var b = e.target.closest('.x'); if (b) { inb.files.splice(+b.dataset.n, 1); paintDrop() } })
   $('dr-again').addEventListener('click', function () { inb.done = false; inb.files = []; $('dr-msg').value = ''; paintDrop() })
   $('dr-go').addEventListener('click', async function () {
@@ -4668,11 +4641,7 @@
   // elsewhere). A picture from one of our films can carry t / k / v to name the film at the top, with a link to it.
   var STILLS = [{ f: 'salon.webp' }, { f: 'shoes.webp' }, { f: 'tartan.webp' }, { f: 'corridor.webp' }, { f: 'sunflower.webp' }, { f: 'silhouette.webp' }]
   // (since 25 Oct the list lives in Admin > Backgrounds; these are only what shows if it cannot be read)
-  var still = {}
   loadSiteBgs()
-  function credit() { if (still.t) $('credit-t').textContent = still.t + ' · ' + still.k[lang] }
-  var _setLang = setLang
-  setLang = function (l) { _setLang(l); credit() }
 
   var saved = ''
   try { saved = localStorage.getItem('roartransfer.lang') || '' } catch (e) {}
@@ -4687,7 +4656,7 @@
   if (hope && !user && !getting && !dropping) {
     try {
       var ks = JSON.parse(localStorage.getItem('roarme-auth-2') || 'null'), ku = ks && (ks.user || (ks.currentSession && ks.currentSession.user))
-      if (ku && ku.id && view === 'v-wait') { user = ku; $('who-mail').textContent = ku.email || ''; signedIn() }
+      if (ku && ku.id && view === 'v-wait' && !codeDue(ks.user ? ks : ks.currentSession)) { user = ku; $('who-mail').textContent = ku.email || ''; signedIn() }
     } catch (e) {}
   }
 })()

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- RoarTransfer pricing (Alex, 8 Nov 2026): public, paying not open yet (Coming soon + the waiting list). Prices agreed with Alex: Pro 25 EUR a month or 250 a year plus VAT (26 Dec 2026). -->
+<!-- RoarTransfer pricing (Alex, 8 Nov 2026): public; Get Pro while buying is open, Coming soon and the waiting list while it is closed. Since 28 Dec 2026 it has the look of about/: one of the site's stills, glass cards, the same header, and the footer of the home page; the two plans say the same things in the same order. Prices agreed with Alex: Pro 25 EUR a month or 250 a year plus VAT (26 Dec 2026). -->
 <title>Pricing · RoarTransfer</title>
 <meta name="description" content="RoarTransfer pricing: Free for files up to 5 GB, Pro for 25 euros a month or 250 a year with 500 GB of space, transfers up to 200 GB, Studio and your own brand.">
 <link rel="canonical" href="https://roartransfer.com/pricing/">
@@ -14,89 +14,133 @@
 <meta property="og:url" content="https://roartransfer.com/pricing/">
 <meta property="og:image" content="https://roartransfer.com/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0d0b12">
+<meta name="theme-color" content="#16181c">
 <link rel="icon" href="../icon.svg?v=5" type="image/svg+xml">
-<link rel="preload" href="/fonts/jost-latin-var.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:Jost;font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/jost-latin-var.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:Jost;font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/jost-latin-ext-var.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Jost;font-style:normal;font-display:swap;font-weight:100 349;src:url(/fonts/commissioner-greek-300.woff2) format('woff2');unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}@font-face{font-family:Jost;font-style:normal;font-display:swap;font-weight:350 449;src:url(/fonts/commissioner-greek-400.woff2) format('woff2');unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}@font-face{font-family:Jost;font-style:normal;font-display:swap;font-weight:450 549;src:url(/fonts/commissioner-greek-500.woff2) format('woff2');unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}@font-face{font-family:Jost;font-style:normal;font-display:swap;font-weight:550 649;src:url(/fonts/commissioner-greek-600.woff2) format('woff2');unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}@font-face{font-family:Jost;font-style:normal;font-display:swap;font-weight:650 900;src:url(/fonts/commissioner-greek-700.woff2) format('woff2');unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}</style>
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=5">
+<link rel="preload" href="/fonts/jost-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<!-- the glass, the pills and the header as about/ has them -->
 <style>
-:root { --bg: #0d0b12; --text: #f1eef8; --muted: rgba(222,214,240,.68); --dim: rgba(222,214,240,.42); --line: rgba(255,255,255,.08); --edge: rgba(255,255,255,.13);
-  --acc: #e0261b; --acc2: #ff6a5f; --soft: rgba(255,59,47,.16); --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; color-scheme: dark }
+:root { --bg: #16181c; --line: rgba(255,255,255,.09); --text: #eef0f3; --muted: rgba(214,220,228,.72); --red: #d40000; --red-hi: #ff3b2f; --sand: #e6d3b3; --glass: rgba(255,255,255,.055); --edge: rgba(255,255,255,.12);
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; --disp: Jost, Futura, var(--sans); color-scheme: dark }
 * { box-sizing: border-box }
-html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased }
-body { min-height: 100vh; background: radial-gradient(1100px 620px at 50% -12%, rgba(255,59,47,.22), transparent 62%), radial-gradient(800px 600px at 100% 100%, rgba(255,255,255,.03), transparent 70%), var(--bg) }
-a { color: inherit; text-decoration: none }
-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px clamp(16px, 4vw, 40px) }
-.mark { display: inline-flex; flex-direction: column; gap: 6px }
-.mark b { font-family: Jost, Futura, var(--sans); font-size: 24px; font-weight: 300; letter-spacing: .02em; line-height: 1 }
-.mark b span { font-weight: 800; color: var(--acc2) }
-.mark small { font-family: Jost, Futura, var(--sans); font-size: 10px; font-weight: 300; letter-spacing: .26em; text-transform: uppercase; color: rgba(255,255,255,.7); line-height: 1 }
-.mark small strong { font-weight: 800; color: #fff }
-.seg { display: inline-flex; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--edge); position: relative }
-.seg button { position: relative; z-index: 1; border: 0; background: transparent; cursor: pointer; padding: 8px 16px; border-radius: 999px; font: 600 13px var(--sans); color: var(--muted); transition: color .2s }
+html { background: var(--bg) }
+body { margin: 0; min-height: 100vh; color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden }
+a { color: inherit }
+.bg { position: fixed; inset: 0; z-index: -1; background: var(--bg) center / cover no-repeat }
+.bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,11,13,.35), rgba(10,11,13,.55) 40%, rgba(16,17,20,.92)) }
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); background: linear-gradient(180deg, rgba(14,15,18,.7), rgba(14,15,18,.25)) }
+.mark small { color: rgba(255,255,255,.72) } .mark small strong { font-weight: 800 }
+.end { display: flex; align-items: center; gap: 8px }
+.lang { display: flex; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.28); border: 1px solid var(--edge) }
+.lang button { padding: 6px 11px; border: 0; border-radius: 999px; background: none; font: 11px ui-monospace, 'SF Mono', Menlo, monospace; line-height: normal; letter-spacing: .08em; color: var(--muted); cursor: pointer }
+.lang button.on { background: rgba(255,255,255,.16); color: #fff }
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 999px; background: var(--glass); border: 1px solid var(--edge); color: var(--text); font: 600 15px var(--sans); text-decoration: none; cursor: pointer; transition: transform .15s, background .2s }
+.pill:hover { background: rgba(255,255,255,.1) } .pill:active { transform: scale(.97) }
+.pill.main { background: linear-gradient(180deg, var(--red-hi), var(--red)); border-color: rgba(255,255,255,.18); color: #fff; box-shadow: 0 10px 30px rgba(212,0,0,.38) }
+.pill.sm { height: 38px; padding: 0 16px; font-size: 14px }
+.pill[disabled] { cursor: default; transform: none; opacity: .8 }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px }
+main { width: min(960px, 100%); margin: 0 auto; padding: 18px 16px 30px }
+.page { display: grid; gap: 18px }
+.card { position: relative; padding: clamp(22px, 4vw, 36px); border-radius: 28px; background: linear-gradient(170deg, rgba(43,48,56,.5), rgba(20,22,26,.62)); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 40px 100px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.12); -webkit-backdrop-filter: blur(24px) saturate(140%); backdrop-filter: blur(24px) saturate(140%) }
+h1, h2 { margin: 0; font-family: var(--disp); font-weight: 300; letter-spacing: -.01em; line-height: 1.02; text-wrap: balance }
+h1 { font-size: clamp(36px, 6.4vw, 60px) } h2 { font-size: clamp(26px, 4.4vw, 38px); margin-bottom: 20px } h1 b, h2 b { font-weight: 800 }
+.lead { margin: 14px 0 0; max-width: 640px; font-size: clamp(16px, 2.2vw, 18px); line-height: 1.55; color: rgba(238,240,243,.86) }
+.bill { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 22px }
+.seg { position: relative; display: inline-flex; padding: 4px; border-radius: 999px; background: rgba(0,0,0,.28); border: 1px solid var(--edge) }
+.seg button { position: relative; z-index: 1; border: 0; background: none; cursor: pointer; padding: 10px 18px; border-radius: 999px; font: 600 14px var(--sans); color: var(--muted); transition: color .2s }
 .seg button.on { color: #fff }
-.seg .lens { position: absolute; top: 4px; bottom: 4px; border-radius: 999px; background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); transition: left .35s cubic-bezier(.16,1,.3,1), width .35s cubic-bezier(.16,1,.3,1) }
-.seg.sm button { padding: 6px 11px; font-size: 11.5px; letter-spacing: .06em }
-main { max-width: 1040px; margin: 0 auto; padding: 18px 16px 70px }
-.hero { text-align: center; padding: clamp(24px, 6vw, 60px) 0 26px }
-.hero h1 { margin: 0; font-family: Jost, Futura, var(--sans); font-weight: 300; font-size: clamp(38px, 6.4vw, 70px); line-height: 1; letter-spacing: -.01em }
-.hero h1 b { font-weight: 800; background: linear-gradient(180deg, #fff 30%, var(--acc2)); -webkit-background-clip: text; background-clip: text; color: transparent }
-.hero p { margin: 16px auto 0; max-width: 600px; color: var(--muted); font-size: 16.5px; line-height: 1.55 }
-.toggle { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 26px 0 30px; flex-wrap: wrap }
-.save { font: 700 11.5px var(--sans); letter-spacing: .04em; padding: 5px 11px; border-radius: 999px; color: #1a1033; background: #facc15 }
-.plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch }
-.plan { position: relative; display: flex; flex-direction: column; padding: clamp(22px, 3vw, 32px); border-radius: 28px; background: rgba(26,22,36,.66); border: 1px solid var(--edge); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px) }
-.plan.pro { background: linear-gradient(160deg, var(--soft), rgba(26,22,36,.75) 55%); border-color: rgba(255,90,80,.45); box-shadow: 0 30px 80px -30px rgba(255,59,47,.55) }
-.plan .tag { position: absolute; top: 18px; right: 18px; font: 700 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; background: var(--acc); color: #fff }
-.plan h2 { margin: 0; font-family: Jost, Futura, var(--sans); font-size: 26px; font-weight: 500 }
-.plan h2 b { font-weight: 800 }
-.plan .for { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; min-height: 42px }
-.price { display: flex; align-items: baseline; gap: 6px; margin: 22px 0 4px }
-.price b { font-family: Jost, Futura, var(--sans); font-size: 54px; font-weight: 700; letter-spacing: -.02em; line-height: 1 }
-.price span { color: var(--muted); font-size: 15px }
-.per { min-height: 20px; font-size: 13px; color: var(--dim) }
-.per em { font-style: normal; color: #fde68a }
-.cta { margin: 20px 0 22px; display: flex; flex-wrap: wrap } .cta .wlmsg { flex: 1 0 100% }
-.btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 999px; font: 600 15px var(--sans); border: 1px solid var(--edge); background: rgba(255,255,255,.06); color: var(--text); cursor: pointer; transition: transform .2s, filter .2s, background .2s }
-.btn:hover { transform: translateY(-1px); background: rgba(255,255,255,.1) }
-.btn.main { background: linear-gradient(140deg, var(--acc2), var(--acc)); border-color: transparent; color: #fff; box-shadow: 0 14px 34px -12px rgba(255,59,47,.55) }
-.btn[disabled] { cursor: default; transform: none; filter: saturate(.8); opacity: .85 }
-ul.f { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
-ul.f li { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.45; color: var(--muted) }
-ul.f li::before { content: ''; flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; background: rgba(255,255,255,.07) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 10px no-repeat }
-.plan.pro ul.f li::before { background-color: var(--acc) }
-ul.f li b { color: var(--text); font-weight: 600 }
-ul.f li.no { opacity: .5 } ul.f li.no::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M7 12h10'/%3E%3C/svg%3E"); background-color: rgba(255,255,255,.05) }
-.f h3 { margin: 10px 0 2px; font: 700 11px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--dim) }
-.wl { margin: -8px 0 22px; padding: 14px; border-radius: 20px; background: rgba(0,0,0,.22); border: 1px solid var(--edge) }
-.wlt { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--muted) } .wlt b { color: var(--text) }
+.seg .lens { position: absolute; top: 4px; bottom: 4px; border-radius: 999px; background: rgba(255,255,255,.16); transition: left .3s ease, width .3s ease }
+.gift { font-size: 14px; color: var(--sand) }
+.plans { display: grid; grid-template-columns: 1fr 1fr; gap: 18px }
+.plan { display: flex; flex-direction: column }
+.plan h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 30px; font-weight: 700 }
+.plan h2 em { font: 800 10.5px var(--sans); letter-spacing: .1em; padding: 4px 9px; border-radius: 999px; background: linear-gradient(180deg, var(--red-hi), var(--red)); color: #fff }
+.for { margin: 6px 0 0; font-size: 14.5px; line-height: 1.5; color: var(--muted) }
+.price { display: flex; align-items: baseline; gap: 8px; margin: 20px 0 6px }
+.price b { font-family: var(--disp); font-size: 56px; font-weight: 300; letter-spacing: -.02em; line-height: 1 }
+.price span { font-size: 15px; color: var(--muted) }
+.per { min-height: 20px; font-size: 14px; color: var(--muted) }
+.cta { margin: 18px 0 20px } .cta .pill { width: 100% }
+.rows { margin: 0; border-top: 1px solid var(--line) }
+.rows div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.4 }
+.rows div:last-child { border-bottom: 0; padding-bottom: 0 }
+.rows dt { color: var(--muted) } .rows dd { margin: 0 } .rows dd b { font-weight: 650 }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px }
+.grid article { display: grid; align-content: start; gap: 6px; padding: 18px; border-radius: 20px; background: rgba(0,0,0,.22); border: 1px solid var(--line) }
+.grid b { font-size: 16px } .grid span:not(.ic) { font-size: 14px; line-height: 1.5; color: var(--muted) }
+.ic { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: rgba(212,0,0,.18); margin-bottom: 6px }
+.ic svg { width: 21px; height: 21px; fill: none; stroke: #ff6b5f; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+.wl { margin: 0 0 20px; padding: 16px; border-radius: 20px; background: rgba(0,0,0,.22); border: 1px solid var(--line) }
+.wlt { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--muted) } .wlt b { color: var(--text) }
 .wlrow { display: flex; gap: 8px }
-.wlrow input { flex: 1; min-width: 0; height: 44px; border-radius: 999px; border: 1px solid var(--edge); background: rgba(0,0,0,.3); box-shadow: inset 0 1px 3px rgba(0,0,0,.35); padding: 0 16px; color: var(--text); font: 15px var(--sans); outline: none }
-.wlrow input:focus { border-color: rgba(255,90,80,.45) }
-.wlrow .btn { flex: none; height: 44px; padding: 0 18px; font-size: 14px }
-.wlmsg { margin: 10px 2px 0; font-size: 13px; color: #fde68a } .wlmsg.bad { color: #fca5a5 }
-.cta .wlmsg { text-align: center } .wl[hidden] { display: none }
-.wl.done .wlrow { display: none } .wl.done .wlmsg { margin-top: 0 }
-@media (max-width: 420px) { .wlrow { flex-direction: column } .wlrow .btn { width: 100% } }
-.note { text-align: center; margin: 30px auto 0; max-width: 640px; font-size: 13px; color: var(--dim); line-height: 1.6 }
-.cross { display: flex; justify-content: center; margin-top: 18px }
-.cross a { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--edge); background: rgba(255,255,255,.04); color: var(--muted); font: 600 13px var(--sans) }
-.cross a:hover { color: var(--text); border-color: rgba(255,255,255,.3) }
-footer { text-align: center; padding: 0 16px 30px; font-size: 12px; color: var(--dim) }
-footer a { color: var(--muted); margin: 0 8px }
+.wlrow input { flex: 1; min-width: 0; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--edge); background: rgba(0,0,0,.3); color: var(--text); font: 16px var(--sans); outline: none }
+.wlrow input:focus { border-color: rgba(255,255,255,.4) }
+.wlrow .pill { flex: none; height: 44px; padding: 0 18px; font-size: 14px }
+.wlmsg { margin: 10px 2px 0; font-size: 14px; color: var(--sand) } .wlmsg.bad { color: #ff9d95 } .cta .wlmsg { text-align: center }
+.wl[hidden] { display: none } .wl.done .wlrow { display: none } .wl.done .wlmsg { margin-top: 0 }
+.note { margin: 2px auto 0; max-width: 640px; text-align: center; font-size: 13.5px; line-height: 1.6; color: var(--muted) }
+/* the home page's footer */
+footer { display: grid; gap: 3px; justify-items: center; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); text-align: center }
+footer small { font: 600 10px var(--disp); letter-spacing: .28em; text-transform: uppercase; color: rgba(255,255,255,.75) }
+footer > a { font: 500 14px var(--disp); letter-spacing: .04em; color: #fff; opacity: .9; text-decoration: none }
+footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 2px; margin-top: 4px }
+footer nav a { padding: 6px 7px; font: 500 11.5px var(--sans); color: rgba(255,255,255,.68); text-decoration: none } footer nav a:hover { color: #fff }
 [data-l] { display: none } html[lang=en] [data-l=en], html[lang=el] [data-l=el] { display: revert }
-html[lang=en] span[data-l=en], html[lang=el] span[data-l=el] { display: inline }
-@media (max-width: 760px) { .plans { grid-template-columns: 1fr } .plan .for { min-height: 0 } }
+html[lang=en] .page[data-l=en], html[lang=el] .page[data-l=el] { display: grid }
+html[lang=en] footer nav[data-l=en], html[lang=el] footer nav[data-l=el] { display: flex }
+@media (max-width: 760px) {
+  .per:empty { display: none } .plans, .grid { grid-template-columns: 1fr } .top .pill.sm { display: none } .card { border-radius: 24px }
+  .grid article { grid-template-columns: 42px 1fr; column-gap: 14px; row-gap: 3px; padding: 16px } .grid .ic { grid-row: span 2; margin: 0 }
+}
+@media (max-width: 420px) { .wlrow { flex-direction: column } .wlrow .pill { width: 100% } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
 </style>
+<link rel="stylesheet" href="/site.css?v=9a74c93175">
 </head>
 <body>
-<header><a class="mark" href="../"><b>Roar<span>Transfer</span></b><small>By The<strong>Mad</strong>Lions</small></a><div class="seg sm" id="lang" role="group" aria-label="Language"><span class="lens"></span><button type="button" data-lang="en">EN</button><button type="button" data-lang="el">GR</button></div></header>
-<main><div data-l="en"><section class="hero"><h1>Your deliveries. <b>Your Studio.</b></h1><p>Pro is the Studio for photographers, videographers and music producers, on a private, encrypted cloud. Versions, notes, approvals and the final files, under your own name. Sending up to 5 GB stays free.</p></section><div class="toggle"><div class="seg" id="bill"><span class="lens"></span><button data-y="0" class="on">Monthly</button><button data-y="1">Yearly</button></div><span class="save">2 months free</span></div><section class="plans"><article class="plan"><h2><b>Free</b></h2><p class="for">For sending now and then.</p><div class="price"><b data-m="0 €" data-y="0 €">0 €</b><span data-per="m"></span><span data-per="y" hidden></span></div><div class="per"><span data-per="m"></span><span data-per="y" hidden></span></div><div class="cta"><a class="btn" href="../">Send files free</a></div><ul class="f"><li><span><b>5 GB</b> a transfer</span></li><li><span>Links for <b>1 day</b>, or 3 GB for 3 days, or 1 GB for 7 days</span></li><li><span>Up to 15 GB a day</span></li><li><span>Password and an email when it is downloaded</span></li><li><span>Send by email to 50 people a day</span></li><li><span>One last download for 3 days after it ends</span></li><li class="no"><span>Your brand on the download page</span></li><li class="no"><span>Receive files</span></li></ul></article><article class="plan pro"><span class="tag">Pro</span><h2>RoarTransfer <b>Pro</b></h2><p class="for">For photographers, videographers and music producers.</p><div class="price"><b data-m="25 €" data-y="250 €">25 €</b><span data-per="m">/ month</span><span data-per="y" hidden>/ year</span></div><div class="per"><span data-per="m">or 250 € a year</span><span data-per="y" hidden><em>20.83 € a month</em>, 2 months free</span></div><div class="cta"><button class="btn main" type="button" data-buy data-get="Get Pro" data-has="Manage my subscription" data-err="That did not go through. Try again in a minute." disabled>Coming soon</button><p class="wlmsg" data-buymsg hidden></p></div><form class="wl" data-plan="transfer-pro" novalidate><p class="wlt"><b>Want it first?</b> Leave your email and keep your spot: we will tell you the day Pro opens.</p><div class="wlrow"><input type="email" name="email" required autocomplete="email" placeholder="Your email" aria-label="Your email"><button class="btn" type="submit">Reserve my spot</button></div><p class="wlmsg" hidden data-ok="You are on the list. We will email you the day it opens." data-bad="Write an email address like name@example.com." data-err="That did not go through. Try again in a minute."></p></form><ul class="f"><li><span><b>Studio</b>: versions, notes on the exact second, approvals and Finals</span></li><li><span><b>500 GB</b> of private cloud, for your Studio and your links</span></li><li><span><b>Encrypted</b> on the way and where it is kept (AES-256)</span></li><li><span>Transfers up to <b>200 GB</b></span></li><li><span>Links for <b>1, 3 or 7 days</b>, or the days left of your month. Yearly: 30 days or 3 months too</span></li><li><span><b>No daily limit</b></span></li><li><span><b>Your brand</b> on the download page: logo and backgrounds</span></li><li><span><b>Receive files</b>: a page where anyone sends you files</span></li><li><span><b>MyDrive</b>: your files, folders and Favorites</span></li><li><span>A download limit per link</span></li><li><span>Send by email to 200 people a day</span></li><li><span>Everything in Free, and a PRO mark</span></li></ul></article></section><p class="note">Prices in euros. VAT is added at checkout where it applies. Cancel any time; a yearly plan runs to the end of its year.</p></div><div data-l="el"><section class="hero"><h1>Οι παραδόσεις σου. <b>Το Studio σου.</b></h1><p>Το Pro είναι το Studio για φωτογράφους, βιντεογράφους και music producers, σε ιδιωτικό, κρυπτογραφημένο cloud. Εκδοχές, σημειώσεις, εγκρίσεις και τα τελικά αρχεία, με το δικό σου όνομα. Η αποστολή έως 5 GB μένει δωρεάν.</p></section><div class="toggle"><div class="seg" id="bill-el"><span class="lens"></span><button data-y="0" class="on">Μηνιαία</button><button data-y="1">Ετήσια</button></div><span class="save">2 μήνες δώρο</span></div><section class="plans"><article class="plan"><h2><b>Free</b></h2><p class="for">Για όσους στέλνουν πού και πού.</p><div class="price"><b data-m="0 €" data-y="0 €">0 €</b><span data-per="m"></span><span data-per="y" hidden></span></div><div class="per"><span data-per="m"></span><span data-per="y" hidden></span></div><div class="cta"><a class="btn" href="../">Στείλε αρχεία δωρεάν</a></div><ul class="f"><li><span><b>5 GB</b> ανά αποστολή</span></li><li><span>Links για <b>1 μέρα</b>, ή 3 GB για 3 μέρες, ή 1 GB για 7 μέρες</span></li><li><span>Έως 15 GB τη μέρα</span></li><li><span>Κωδικός και email όταν κατέβει</span></li><li><span>Αποστολή με email σε 50 άτομα τη μέρα</span></li><li><span>Μια τελευταία λήψη για 3 μέρες μετά τη λήξη</span></li><li class="no"><span>Το brand σου στη σελίδα λήψης</span></li><li class="no"><span>Receive files</span></li></ul></article><article class="plan pro"><span class="tag">Pro</span><h2>RoarTransfer <b>Pro</b></h2><p class="for">Για φωτογράφους, βιντεογράφους και music producers.</p><div class="price"><b data-m="25 €" data-y="250 €">25 €</b><span data-per="m">/ μήνα</span><span data-per="y" hidden>/ χρόνο</span></div><div class="per"><span data-per="m">ή 250 € τον χρόνο</span><span data-per="y" hidden><em>20,83 € τον μήνα</em>, 2 μήνες δώρο</span></div><div class="cta"><button class="btn main" type="button" data-buy data-get="Πάρε το Pro" data-has="Η συνδρομή μου" data-err="Δεν πέρασε. Δοκίμασε ξανά σε ένα λεπτό." disabled>Έρχεται σύντομα</button><p class="wlmsg" data-buymsg hidden></p></div><form class="wl" data-plan="transfer-pro" novalidate><p class="wlt"><b>Το θες πρώτος;</b> Άφησε το email σου και κράτα θέση: θα σου πούμε τη μέρα που ανοίγει το Pro.</p><div class="wlrow"><input type="email" name="email" required autocomplete="email" placeholder="Το email σου" aria-label="Το email σου"><button class="btn" type="submit">Κράτα μου θέση</button></div><p class="wlmsg" hidden data-ok="Είσαι στη λίστα. Θα σου στείλουμε email τη μέρα που ανοίγει." data-bad="Γράψε ένα email όπως name@example.com." data-err="Δεν πέρασε. Δοκίμασε ξανά σε ένα λεπτό."></p></form><ul class="f"><li><span><b>Studio</b>: εκδοχές, σημειώσεις στο ακριβές δευτερόλεπτο, εγκρίσεις και Finals</span></li><li><span><b>500 GB</b> ιδιωτικό cloud, για το Studio και τα links σου</span></li><li><span><b>Κρυπτογραφημένα</b> στη διαδρομή και εκεί που φυλάγονται (AES-256)</span></li><li><span>Αποστολές ως <b>200 GB</b></span></li><li><span>Links για <b>1, 3 ή 7 μέρες</b> ή όσες μένουν στον μήνα σου. Ετήσια: και 30 μέρες ή 3 μήνες</span></li><li><span><b>Χωρίς όριο ημέρας</b></span></li><li><span><b>Το brand σου</b> στη σελίδα λήψης: λογότυπο και φόντα</span></li><li><span><b>Receive files</b>: μια σελίδα για να σου στέλνει αρχεία όποιος θέλει</span></li><li><span><b>MyDrive</b>: τα αρχεία, οι φάκελοι και τα Αγαπημένα σου</span></li><li><span>Όριο λήψεων ανά link</span></li><li><span>Αποστολή με email σε 200 άτομα τη μέρα</span></li><li><span>Όλα του Free, και σήμα PRO</span></li></ul></article></section><p class="note">Τιμές σε ευρώ. Ο ΦΠΑ προστίθεται στην πληρωμή όπου ισχύει. Ακυρώνεις όποτε θέλεις· το ετήσιο κρατάει ως το τέλος της χρονιάς του.</p></div></main>
-<footer><a href="../">roartransfer.com</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><br><br>RoarTransfer by <a href="https://themadlions.com/" style="margin:0">The Mad Lions</a> · © 2026</footer>
+<div class="bg" aria-hidden="true"></div>
+<script>
+// one of the site's stills behind the page, a new one each visit (as about/)
+;(function (s) { document.querySelector('.bg').style.backgroundImage = 'url(/stills/' + s[Math.floor(Math.random() * s.length)] + '.webp)' })(['salon', 'shoes', 'tartan', 'corridor', 'sunflower', 'silhouette'])
+</script>
+<header class="top">
+  <a class="mark" href="/" aria-label="RoarTransfer By TheMadLions"><b>Roar<span>Transfer</span></b> <small>By The<strong>Mad</strong>Lions</small></a>
+  <div class="end">
+    <div class="lang" id="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="el">GR</button></div>
+    <a class="pill main sm" href="/"><span data-l="en">Send files</span><span data-l="el">Αποστολή</span></a>
+  </div>
+</header>
+<main>
+<div class="page" data-l="en">
+<section class="card"><h1>Your deliveries.<br><b>Your Studio.</b></h1><p class="lead">Pro is the Studio for photographers, videographers and music producers: versions, notes, approvals and the final files, under your own name. Sending up to 5 GB stays free.</p>
+<div class="bill"><div class="seg" id="bill"><span class="lens"></span><button type="button" data-y="0" class="on">Monthly</button><button type="button" data-y="1">Yearly</button></div><span class="gift">Yearly has 2 months free</span></div></section>
+<section class="plans">
+<article class="card plan"><h2>Free</h2><p class="for">For sending now and then.</p><div class="price"><b>0 €</b></div><div class="per"></div><div class="cta"><a class="pill" href="/">Send files free</a></div><dl class="rows"><div><dt>Transfer</dt><dd><b>5 GB</b></dd></div><div><dt>Space</dt><dd>Only what you send, until it ends</dd></div><div><dt>Links</dt><dd>1 day. 3 days up to 3&nbsp;GB, 7 days up to 1&nbsp;GB</dd></div><div><dt>Downloads</dt><dd>5 of each file</dd></div><div><dt>A day</dt><dd>Up to 15 GB</dd></div><div><dt>By email</dt><dd>50 people a day</dd></div></dl></article>
+<article class="card plan pro"><h2>Pro<em>PRO</em></h2><p class="for">For those who deliver work to clients.</p><div class="price"><b data-m="25 €" data-y="250 €">25 €</b><span data-per="m">/ month</span><span data-per="y" hidden>/ year</span></div><div class="per"><span data-per="m">or 250 € a year</span><span data-per="y" hidden>20.83 € a month</span></div><div class="cta"><button class="pill main" type="button" data-buy data-get="Get Pro" data-has="Manage my subscription" data-err="That did not go through. Try again in a minute." data-soon="Coming soon" disabled>Get Pro</button><p class="wlmsg" data-buymsg hidden></p></div><form class="wl" data-plan="transfer-pro" novalidate hidden><p class="wlt"><b>Want it first?</b> Leave your email and keep your spot: we will tell you the day Pro opens.</p><div class="wlrow"><input type="email" name="email" required autocomplete="email" placeholder="Your email" aria-label="Your email"><button class="pill" type="submit">Reserve my spot</button></div><p class="wlmsg" hidden data-ok="You are on the list. We will email you the day it opens." data-bad="Write an email address like name@example.com." data-err="That did not go through. Try again in a minute."></p></form><dl class="rows"><div><dt>Transfer</dt><dd><b>Up to 200 GB</b></dd></div><div><dt>Space</dt><dd><b>500 GB</b>, private and encrypted</dd></div><div><dt>Links</dt><dd>1, 3 or 7 days, or the days left of your plan. Yearly: 30 days or 3 months too</dd></div><div><dt>Downloads</dt><dd>Unlimited, or a limit you set</dd></div><div><dt>A day</dt><dd>No limit</dd></div><div><dt>By email</dt><dd>200 people a day</dd></div></dl></article>
+</section>
+<section class="card"><h2>Only in Pro.</h2><div class="grid"><article><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10.5v3"/></svg></span><b>Studio</b><span>Versions, notes on the exact second, approvals and final files.</span></article><article><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5a8 8 0 0 1 16 0"/></svg></span><b>Your brand</b><span>Your name, logo and backgrounds on every download page.</span></article><article><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4 16.5v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span><b>Receive files</b><span>Your own page, where anyone can send files to you.</span></article><article><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></span><b>Opens and downloads</b><span>See each one: when, the country and the device.</span></article><article><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span><b>Locked until paid</b><span>They see what is inside. It opens when you say so.</span></article><article><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM13.5 7.5l3 3"/></svg></span><b>Change it after sending</b><span>A new end date or password, on the same link.</span></article></div></section>
+<p class="note">Prices in euros. VAT is added at checkout where it applies. Cancel any time and Pro stays until the end of what you paid. Full refund within 14 days.</p>
+</div>
+<div class="page" data-l="el">
+<section class="card"><h1>Οι παραδόσεις σου.<br><b>Το Studio σου.</b></h1><p class="lead">Το Pro είναι το Studio για φωτογράφους, βιντεογράφους και music producers: εκδοχές, σημειώσεις, εγκρίσεις και τα τελικά αρχεία, με το δικό σου όνομα. Η αποστολή ως 5 GB μένει δωρεάν.</p>
+<div class="bill"><div class="seg" id="bill-el"><span class="lens"></span><button type="button" data-y="0" class="on">Μηνιαία</button><button type="button" data-y="1">Ετήσια</button></div><span class="gift">Η ετήσια έχει 2 μήνες δώρο</span></div></section>
+<section class="plans">
+<article class="card plan"><h2>Free</h2><p class="for">Για όσους στέλνουν πού και πού.</p><div class="price"><b>0 €</b></div><div class="per"></div><div class="cta"><a class="pill" href="/">Στείλε δωρεάν</a></div><dl class="rows"><div><dt>Αποστολή</dt><dd><b>5 GB</b></dd></div><div><dt>Χώρος</dt><dd>Μόνο ό,τι στέλνεις, ώσπου να λήξει</dd></div><div><dt>Links</dt><dd>1 μέρα. 3 μέρες ως 3&nbsp;GB, 7 μέρες ως 1&nbsp;GB</dd></div><div><dt>Λήψεις</dt><dd>5 για κάθε αρχείο</dd></div><div><dt>Τη μέρα</dt><dd>Ως 15 GB</dd></div><div><dt>Με email</dt><dd>50 άτομα τη μέρα</dd></div></dl></article>
+<article class="card plan pro"><h2>Pro<em>PRO</em></h2><p class="for">Για όσους παραδίδουν δουλειά σε πελάτες.</p><div class="price"><b data-m="25 €" data-y="250 €">25 €</b><span data-per="m">/ μήνα</span><span data-per="y" hidden>/ χρόνο</span></div><div class="per"><span data-per="m">ή 250 € τον χρόνο</span><span data-per="y" hidden>20,83 € τον μήνα</span></div><div class="cta"><button class="pill main" type="button" data-buy data-get="Πάρε το Pro" data-has="Η συνδρομή μου" data-err="Δεν πέρασε. Δοκίμασε ξανά σε ένα λεπτό." data-soon="Έρχεται σύντομα" disabled>Πάρε το Pro</button><p class="wlmsg" data-buymsg hidden></p></div><form class="wl" data-plan="transfer-pro" novalidate hidden><p class="wlt"><b>Το θες πρώτος;</b> Άφησε το email σου και κράτα θέση: θα σου πούμε τη μέρα που ανοίγει το Pro.</p><div class="wlrow"><input type="email" name="email" required autocomplete="email" placeholder="Το email σου" aria-label="Το email σου"><button class="pill" type="submit">Κράτα μου θέση</button></div><p class="wlmsg" hidden data-ok="Είσαι στη λίστα. Θα σου στείλουμε email τη μέρα που ανοίγει." data-bad="Γράψε ένα email όπως name@example.com." data-err="Δεν πέρασε. Δοκίμασε ξανά σε ένα λεπτό."></p></form><dl class="rows"><div><dt>Αποστολή</dt><dd><b>Ως 200 GB</b></dd></div><div><dt>Χώρος</dt><dd><b>500 GB</b>, ιδιωτικά και κρυπτογραφημένα</dd></div><div><dt>Links</dt><dd>1, 3 ή 7 μέρες, ή όσες μένουν στη συνδρομή σου. Ετήσια: και 30 μέρες ή 3 μήνες</dd></div><div><dt>Λήψεις</dt><dd>Απεριόριστες, ή όσες ορίσεις</dd></div><div><dt>Τη μέρα</dt><dd>Χωρίς όριο</dd></div><div><dt>Με email</dt><dd>200 άτομα τη μέρα</dd></div></dl></article>
+</section>
+<section class="card"><h2>Μόνο στο Pro.</h2><div class="grid"><article><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10.5v3"/></svg></span><b>Studio</b><span>Εκδοχές, σημειώσεις στο ακριβές δευτερόλεπτο, εγκρίσεις και τελικά αρχεία.</span></article><article><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5a8 8 0 0 1 16 0"/></svg></span><b>Το brand σου</b><span>Το όνομα, το λογότυπο και τα φόντα σου σε κάθε σελίδα λήψης.</span></article><article><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4 16.5v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span><b>Λήψη αρχείων</b><span>Δική σου σελίδα, για να σου στέλνει αρχεία όποιος θέλει.</span></article><article><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></span><b>Ανοίγματα και λήψεις</b><span>Τα βλέπεις ένα ένα: πότε, από ποια χώρα και συσκευή.</span></article><article><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span><b>Κλειδωμένο ως την πληρωμή</b><span>Βλέπουν τι έχει μέσα. Ανοίγει όταν το πεις εσύ.</span></article><article><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM13.5 7.5l3 3"/></svg></span><b>Αλλαγές μετά την αποστολή</b><span>Νέα λήξη ή νέος κωδικός, στο ίδιο link.</span></article></div></section>
+<p class="note">Τιμές σε ευρώ. Ο ΦΠΑ προστίθεται στην πληρωμή όπου ισχύει. Ακυρώνεις όποτε θέλεις και το Pro μένει ως το τέλος όσων πλήρωσες. Πλήρης επιστροφή χρημάτων μέσα σε 14 μέρες.</p>
+</div>
+</main>
+<footer><small>Powered by</small><a href="https://www.themadlions.com">www.themadlions.com</a>
+  <nav data-l="en"><a href="/about/">About Us</a><a href="/pricing/">Pricing</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Service</a></nav><nav data-l="el"><a href="/el/">Σχετικά</a><a href="/pricing/">Τιμές</a><a href="/privacy/">Απόρρητο</a><a href="/terms/">Όροι χρήσης</a></nav></footer>
 
 <script>
 (function () {
   var KEY = 'roartransfer.lang', year = false
   function lensOf(g) { var on = g.querySelector('button.on'), l = g.querySelector('.lens'); if (on && l) { l.style.left = on.offsetLeft + 'px'; l.style.width = on.offsetWidth + 'px' } }
-  function setLang(l) { document.documentElement.lang = l === 'el' ? 'el' : 'en'; document.querySelectorAll('#lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.lang === document.documentElement.lang) }); try { localStorage.setItem(KEY, document.documentElement.lang) } catch (e) {} setTimeout(function () { document.querySelectorAll('.seg').forEach(lensOf) }, 20) }
+  function setLang(l) { document.documentElement.lang = l === 'el' ? 'el' : 'en'; document.querySelectorAll('#lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.lang === document.documentElement.lang) }); try { localStorage.setItem(KEY, document.documentElement.lang) } catch (e) {} setTimeout(function () { document.querySelectorAll('.seg').forEach(lensOf) }, 0) }
   function setYear(y) {
     year = y
     document.querySelectorAll('#bill button, #bill-el button').forEach(function (b) { b.classList.toggle('on', (b.dataset.y === '1') === y) }); lensOf(document.getElementById('bill')); lensOf(document.getElementById('bill-el'))
@@ -160,13 +204,14 @@ html[lang=en] span[data-l=en], html[lang=el] span[data-l=el] { display: inline }
   }
   var back = ''; try { var kb = JSON.parse(localStorage.getItem('rt-buy') || 'null'); if (kb && Date.now() - kb.at < 36e5) back = kb.b } catch (e) {} keepBuy('')
   if (back) setYear(back === 'year')
+  function ready() { buys.forEach(function (b) { b.disabled = false; b.textContent = has ? b.dataset.has : b.dataset.get; b.onclick = function () { buy() } }) }
   pay({ action: 'status' }).then(function (d) {
     has = !!d.sub
-    if (!d.open && !has) return
-    buys.forEach(function (b) { b.disabled = false; b.textContent = has ? b.dataset.has : b.dataset.get; b.onclick = function () { buy() } })
-    document.querySelectorAll('form.wl').forEach(function (f) { f.hidden = true })
+    // closed: the button says so and the waiting list shows; open is how the page is written, so nothing changes in front of a visitor
+    if (!d.open && !has) { buys.forEach(function (b) { b.textContent = b.dataset.soon }); document.querySelectorAll('form.wl').forEach(function (f) { f.hidden = false }); return }
+    ready()
     if (back && location.hash === '#buy' && !has) buy(true)
-  }).catch(function () {})
+  }).catch(ready)
   // back from Paddle with the browser's arrow: the button works again
   window.addEventListener('pageshow', function (e) { if (e.persisted) buys.forEach(function (b) { if (b.onclick) b.disabled = false }) })
 })()
