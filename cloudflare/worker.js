@@ -8,6 +8,7 @@
 //   /og/<token>.jpg the link's picture (roar-transfer-get ?og=1: og/<token>.jpg in R2, made by the page when it was sent)
 // A transfer with a password shows only who sent it, how many files and until when; no names, no picture.
 // It holds no key: roar-transfer-get is public and answers only what the link itself would show.
+//   /__app          whether the iPhone app is in the App Store of the visitor's country (appstore.js, here and on roarstars.com and the Lab)
 //   studio.roartransfer.com/… RoarStudio (Alex, 7 Nov 2026): sent on to roartransfer.com/studio/… (route studio.roartransfer.com/*)
 // Paste this whole file in Cloudflare > Workers & Pages > roartransfer-og > Edit code.
 const FN = 'https://bzmjhbnwhdwmncxkqkdl.supabase.co/functions/v1/roar-transfer-get'
@@ -25,6 +26,7 @@ export default {
     // .zip back, file after file from R2, any size, saved by the browser like any download
     if (req.method === 'POST' && url.pathname === '/__zipall') return zipAll(req)
     if (req.method !== 'GET' && req.method !== 'HEAD') return fetch(req)
+    if (url.pathname === '/__app') return inStore(req, url)
     // the project's own notes and tools are in the repository but are no pages of the site (site audit, 28 Dec 2026)
     if (/^\/(?:(?:README|HANDOVER|CLAUDE)\.md|build\.sh|(?:cloudflare|dev|\.claude|\.github)(?:\/.*)?)$/i.test(url.pathname)) return guard(new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }))
     // Download all as one .zip (Alex, 1 Nov 2026): the page reads each file to put it in the zip, and a browser may read
@@ -83,6 +85,18 @@ export default {
     const html = (await page.text()).replace(/<title>[^<]*<\/title>/, () => tags(m[1], meta))
     return guard(new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } }))
   },
+}
+
+// The App Store badge is shown only where the app can be downloaded (Alex, 28 Dec 2026). On that day Apple had it in every
+// country that was asked except the 27 of the EU, which wait for the trader form (App Store Connect > Business > Compliance).
+// When the EU opens there, empty NOT_IN: the badge appears on every site at once. (Apple answers no question from a Worker:
+// 429 and 403, so the list is kept by hand.) The country is Cloudflare's; it is only used for this answer and never kept.
+// ?c=GR asks for another country.
+const NOT_IN = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' ')
+function inStore(req, url) {
+  const asked = (url.searchParams.get('c') || '').toUpperCase(), c = /^[A-Z]{2}$/.test(asked) ? asked : (req.cf && req.cf.country) || ''
+  const here = /^[A-Z]{2}$/.test(c) && c !== 'XX' && !NOT_IN.includes(c)
+  return guard(new Response(JSON.stringify({ here, country: c }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, max-age=3600', 'Access-Control-Allow-Origin': '*' } }))
 }
 
 // one file of a link, as /__dl/ gets it: counted by roar-transfer-get, then R2's bytes
