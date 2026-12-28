@@ -1,5 +1,9 @@
 # RoarTransfer · handover (28 December 2026)
 
+## 28 December 2026: visits in Studio
+
+- visits.js (one file for every site of ours, source themadlions-projects/scripts/visits.js) tells Studio at themadlions.com/admin which page opened, with city, browser, system and time. No cookies. A private link is told only as /link/. dev/csp.js allows hub.themadlions.com/api/visit. The own counter (roar_site_hit) stays. Privacy, section 5, says it.
+
 ## 28 December 2026: site audit
 
 - Alex: read all the code, clean it, make it lighter, find mistakes and security holes, stop the pages from hopping, check the terms and
