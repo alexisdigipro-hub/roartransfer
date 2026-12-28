@@ -7,8 +7,8 @@ set -e
 cd "$(dirname "$0")"
 E="npx --yes esbuild@0.24.0"
 v() { md5sum "$1" | cut -c1-10; }
-# light.js is loaded by studio/app.js itself, only when needed
-sed -i -E "s#light\.js\?v=[a-z0-9]+#light.js?v=$(v studio/light.js)#" studio/app.js
+# light.js and light-video.js are loaded by studio/app.js itself, only when needed
+sed -i -E "s#light\.js\?v=[a-z0-9]+#light.js?v=$(v studio/light.js)#; s#light-video\.js\?v=[a-z0-9]+#light-video.js?v=$(v studio/light-video.js)#" studio/app.js
 for f in home.js studio/app.js; do $E "$f" --minify --target=es2018,safari14 --log-level=error --outfile="${f%.js}.min.js"; done
 for f in home.css studio/style.css; do $E "$f" --minify --target=safari14 --log-level=error --outfile="${f%.css}.min.css"; done
 sed -i -E "s#/home\.min\.css\?v=[a-z0-9]+#/home.min.css?v=$(v home.min.css)#; s#/home\.min\.js\?v=[a-z0-9]+#/home.min.js?v=$(v home.min.js)#; s#/design\.js\?v=[a-z0-9]+#/design.js?v=$(v design.js)#; s#/nav\.js\?v=[a-z0-9]+#/nav.js?v=$(v nav.js)#" index.html

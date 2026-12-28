@@ -319,9 +319,63 @@
   // (light.js) and kept beside the original. One at a time, quietly; what fails is tried again the next time the project opens.
   var liGot = null, liSeen = {}, liRun = Promise.resolve()
   function lightLib() {
-    return liGot || (liGot = new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'light.js?v=78b5147676'; s.onload = ok; s.onerror = function () { liGot = null; no(new Error('light')) }; document.head.appendChild(s) }))
+    return liGot || (liGot = new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'light.js?v=923a496997'; s.onload = ok; s.onerror = function () { liGot = null; no(new Error('light')) }; document.head.appendChild(s) }))
+  }
+  // a video (light-video.js, a worker): the Studio page has to stay open, so a line under the uploads says how far it is; a film this
+  // browser cannot read is said once, and its links go on playing the original
+  var liVid = Promise.resolve(), liRows = []
+  // the page was drawn again: its lines go back in their place
+  function lightRows() { var l = $('#ups'); if (l && ctx && ctx.project) liRows.forEach(function (r) { if (!r.b.isConnected && r.p === ctx.project.id) l.appendChild(r.b) }) }
+  function lightRow(v) {
+    var b = document.createElement('div'), row = { b: b, p: v.project_id }; b.className = 'up glass'; liRows.push(row)
+    b.innerHTML = '<div class="spread"><span><b>' + esc(v.file_name || 'Video') + '</b> <span class="muted">Light copy for links</span></span><span class="muted st"></span></div><div class="bar"><i></i></div>'
+    return function (t, p) {
+      if (t == null) { b.remove(); liRows = liRows.filter(function (x) { return x !== row }); return }
+      $('.st', b).textContent = t; $('.bar', b).hidden = p == null; if (p != null) $('.bar i', b).style.width = Math.round(p * 100) + '%'
+      lightRows()
+    }
+  }
+  function videoCopy(src, size, say) {
+    return new Promise(function (ok, no) {
+      var w = new Worker('light-video.js?v=6826cb8956'), end = function (f, x) { w.terminate(); f(x) }
+      w.onerror = function () { end(no, new Error('worker')) }
+      w.onmessage = function (e) {
+        var d = e.data
+        if (d.late) lightLib().then(function () { return window.RSLight.late(d.late) }).then(function (n) { w.postMessage({ late: n }) }, function (x) { end(no, x) })
+        else if (d.p != null) say('Making it · ' + Math.round(d.p * 100) + '% · keep this page open', d.p)
+        else if (d.blob) end(ok, d.blob)
+        else { var er = new Error(d.no); er.cannot = d.cannot; er.film = !d.net; end(no, er) }
+      }
+      w.postMessage({ src: src, size: size })
+    })
+  }
+  function makeVideo(v, file) {
+    var phone = /iPhone|iPad|Android/i.test(navigator.userAgent) || IOS
+    if (liSeen[v.id] || !window.Worker || store.get('rs-nolight-' + v.id) || (phone && Number(v.size) > 400 * 1024 * 1024)) return
+    liSeen[v.id] = 1
+    var say = lightRow(v)
+    liVid = liVid.then(function () {
+      return file || api('url', { version: v.id }).then(function (d) { if (!d.url) throw new Error('url'); return d.url })
+    }).then(function (src) { say('Making it · keep this page open', 0); return videoCopy(src, file ? file.size : Number(v.size), say) }).then(function (b) {
+      say('Sending it · keep this page open', 0)
+      return api('light-put', { version: v.id, type: b.type, size: b.size }).then(function (d) {
+        if (!d.url) throw new Error('put')
+        return new Promise(function (ok, no) {
+          var x = new XMLHttpRequest(); x.open('PUT', d.url); x.setRequestHeader('Content-Type', b.type)
+          x.upload.onprogress = function (e) { say('Sending it · keep this page open', e.loaded / b.size) }
+          x.onload = function () { if (x.status >= 200 && x.status < 300) ok(); else no(new Error('put')) }; x.onerror = function () { no(new Error('put')) }
+          x.send(b)
+        })
+      }).then(function () { return api('light-done', { version: v.id, type: b.type }) })
+    }).then(function (q) { say(null); if (q.ok) v.light = 'video/mp4'; else delete liSeen[v.id] }).catch(function (e) {
+      // a film with a damaged part fails the same way each time: after three tries on this browser it is left alone
+      var k = 'rs-nolight-' + v.id, n = e && e.film ? Number(store.get(k + '-n') || 0) + 1 : 0; if (n) store.set(k + '-n', String(n))
+      if (n > 2) { e.cannot = true; e.message = 'a part of it' }
+      if (e && e.cannot) { store.set(k, '1'); say('Not made: this browser cannot read ' + e.message + '. Links without Download play the original.') } else { say(null); delete liSeen[v.id] }
+    })
   }
   function makeLight(v, blob) {
+    if (!share && v && v.id && !v.light && kindOf(v) === 'video') return makeVideo(v, blob)
     var k = kindOf(v), max = /iPhone|iPad|Android/i.test(navigator.userAgent) ? 80 : 300
     if (share || !v || !v.id || v.light || liSeen[v.id] || (k !== 'audio' && k !== 'image') || Number(v.size) > max * 1024 * 1024 || Number(v.duration) > 5400) return
     liSeen[v.id] = 1
@@ -339,7 +393,7 @@
   var liFor = {}
   function lightFill(c, now) {
     if (share || !c || !c.project || RANK.indexOf(c.role) < 2 || (liFor[c.project.id] && !now)) return
-    var miss = c.versions.filter(function (v) { var k = kindOf(v); return !v.light && (k === 'audio' || k === 'image') })
+    var miss = c.versions.filter(function (v) { var k = kindOf(v); return !v.light && (k === 'audio' || k === 'image' || k === 'video') })
     if (!miss.length) return
     liFor[c.project.id] = 1
     sb.from('roarstudio_shares').select('token, expires_at').eq('project_id', c.project.id).eq('can_download', false).neq('kind', 'finals').then(function (r) {
@@ -1308,7 +1362,7 @@
   function brandBanner() { var st = share && share.data && share.data.studio; return st && st.banner ? '<div class="banner" style="background-image:url(' + cssu(st.banner) + ')"></div>' : '' }
   function drawProject(c) {
     var view = $('#view'), pr = c.project, edit = canDo('editor')
-    setTimeout(function () { lightFill(c) }, 2500)
+    setTimeout(lightRows, 0); setTimeout(function () { lightFill(c) }, 2500)
     var folder = !share && curFolder ? (c.folders || []).filter(function (f) { return f.id === curFolder })[0] : null
     if (!folder) curFolder = null
     if ((folder && folder.photos) || (share && share.data.kind === 'select')) return drawSelection(c, folder)
@@ -2119,6 +2173,7 @@
   }
 
   function drawTrack(id, notes) {
+    setTimeout(lightRows, 0)
     var view = $('#view'), track = ctx.tracks.filter(function (t) { return t.id === id })[0]
     if (!track) { view.innerHTML = errorBox('This track is no longer here.'); return }
     var versions = ctx.versions.filter(function (v) { return v.track_id === id })
@@ -4465,7 +4520,7 @@
       '<p class="muted" style="margin:0">' + (finals ? 'One link to the final files of “' + esc(c.project.title) + '”. Anyone with it can look, listen and download, without an account. Files you make final later show up in it too.' : 'Anyone with the link can listen in the browser, without an account.') + '</p>' +
       '<div class="opts"' + (finals ? ' hidden' : '') + '><div class="opt"><span>Comments<small>They can leave notes on the waveform</small></span><button type="button" class="sw" id="s-c" aria-pressed="true" aria-label="Comments"></button></div>' +
       '<div class="opt"><span>Approve<small>They can approve a version</small></span><button type="button" class="sw" id="s-a" aria-pressed="false" aria-label="Approve"></button></div>' +
-      '<div class="opt"><span>Download<small>They can download the files. Off, sound and pictures open as a light copy; a video plays from the original.</small></span><button type="button" class="sw" id="s-d" aria-pressed="false" aria-label="Download"></button></div></div>' +
+      '<div class="opt"><span>Download<small>They can download the files. Off, sound, pictures and videos open as a light copy.</small></span><button type="button" class="sw" id="s-d" aria-pressed="false" aria-label="Download"></button></div></div>' +
       '<div class="field"><label>Ends</label><div class="lens-group" id="s-e"><span class="lens"></span><button type="button" class="on" data-d="0">Never</button><button type="button" data-d="1">1 day</button><button type="button" data-d="7">7 days</button><button type="button" data-d="30">30 days</button></div></div>' +
       '<div class="field"><label for="s-p">Password (optional)</label><input class="in" id="s-p" type="text" maxlength="100" autocomplete="off"></div>' +
       '<div id="s-out" hidden style="display:grid;gap:8px"><div class="linkbox"><input id="s-link" readonly><button class="btn sm main" id="s-copy">' + ic('copy') + ' Copy</button></div></div>' +

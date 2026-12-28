@@ -80,7 +80,7 @@
     'No account? Send them a share link instead, or ask them to make a free Roar account.': 'Δεν έχει λογαριασμό; Στείλε του ένα link, ή ζήτα του να φτιάξει δωρεάν Roar Account.',
     // the share window
     'Make the link': 'Φτιάξε το link', 'Ends': 'Λήγει', '1 day': '1 μέρα', '7 days': '7 μέρες', '30 days': '30 μέρες', 'Password (optional)': 'Κωδικός (προαιρετικά)',
-    'They can leave notes on the waveform': 'Μπορούν να αφήνουν σημειώσεις', 'They can approve a version': 'Μπορούν να εγκρίνουν μια εκδοχή', 'They can download the files': 'Μπορούν να κατεβάσουν τα αρχεία', 'They can download the files. Off, sound and pictures open as a light copy; a video plays from the original.': 'Μπορούν να κατεβάζουν τα αρχεία. Όταν είναι κλειστό, ο ήχος και οι εικόνες ανοίγουν σε ελαφρύ αντίγραφο· το βίντεο παίζει από το πρωτότυπο.',
+    'They can leave notes on the waveform': 'Μπορούν να αφήνουν σημειώσεις', 'They can approve a version': 'Μπορούν να εγκρίνουν μια εκδοχή', 'They can download the files': 'Μπορούν να κατεβάσουν τα αρχεία', 'They can download the files. Off, sound, pictures and videos open as a light copy.': 'Μπορούν να κατεβάζουν τα αρχεία. Όταν είναι κλειστό, ο ήχος, οι εικόνες και τα βίντεο ανοίγουν σε ελαφρύ αντίγραφο.', 'Light copy for links': 'Ελαφρύ αντίγραφο για τα links', 'Making it · keep this page open': 'Φτιάχνεται · άφησε τη σελίδα ανοιχτή', 'Sending it · keep this page open': 'Ανεβαίνει · άφησε τη σελίδα ανοιχτή',
     'Delete link': 'Διαγραφή link', 'Links made': 'Links που έφτιαξες', 'This link has a password': 'Αυτό το link έχει κωδικό', 'Ask the person who sent it for a new link.': 'Ζήτα νέο link από αυτόν που το έστειλε.',
     'Share the Finals': 'Κοινοποίηση των Finals', 'Share this file': 'Κοινοποίηση του αρχείου', 'Share the project': 'Κοινοποίηση του project',
     // a file's page
@@ -163,6 +163,8 @@
   var KW = { Audio: 'Ήχος', Video: 'Βίντεο', Picture: 'Φωτογραφία', Pictures: 'Φωτογραφίες' }
   var RULES = [
     [/^Selection folder · (.+)$/, function (m, a) { return 'Φάκελος επιλογής · ' + a }],
+    [/^Making it · (\d+)% · keep this page open$/, function (m, n) { return 'Φτιάχνεται · ' + n + '% · άφησε τη σελίδα ανοιχτή' }],
+    [/^Not made: this browser cannot read (.+)\. Links without Download play the original\.$/, function (m, a) { return 'Δεν έγινε: αυτός ο browser δεν διαβάζει το αρχείο (' + a + '). Τα links χωρίς λήψη παίζουν το πρωτότυπο.' }],
     [/^Up to (\d+) picks$/, function (m, n) { return 'Έως ' + n + ' επιλογές' }],
     [/^(\d+) of (\d+) chosen$/, function (m, a, b) { return a + ' από ' + b + ' επιλεγμένες' }],
     [/^of (\d+)$/, function (m, a) { return 'από ' + a }],
