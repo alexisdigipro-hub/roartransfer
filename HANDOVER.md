@@ -1,6 +1,6 @@
 # RoarTransfer · handover (28 December 2026)
 
-## 28 December 2026: site audit, on the branch claude/site-audit-smooth
+## 28 December 2026: site audit
 
 - Alex: read all the code, clean it, make it lighter, find mistakes and security holes, stop the pages from hopping, check the terms and
   the privacy policy, run the list an outside auditor would. The results and the server's open points are with him, not in this repository.
@@ -18,10 +18,23 @@
   is read for its waveform only at the first play. An open window or menu in My files keeps to its own file when the list changes. Stop
   is heard while an upload waits. Dropped folders are refused with a word. Escape ends a reply.
 - roarme has the server's half on its own branch, claude/roartransfer-server-audit. Its supabase/roartransfer-audit.sql runs before its functions.
-- After the merge, in this order: (1) deploy cloudflare/worker.js (http goes to https, notes and tools are 404, HEAD on /__dl/ is not a
-  download, the microphone for spoken notes, a small CSP); (2) point four rows of roar_transfer_backgrounds to the new WebP:
-  mun08e, bkbclx, u84xue and sxcjnb to /stills/bg-<name>-hq.webp (3.3 MB become 1.6).
-- Open: iphone/ and el/iphone/ promise Save to Photos, which the site stopped doing on 14 November. Alex decides: the button or the words.
+- Put online the same day: this site (pull request 295), cloudflare/worker.js (http goes to https, notes and tools are 404, HEAD on
+  /__dl/ is not a download, the microphone for spoken notes, a small CSP), the four backgrounds as WebP (3.3 MB became 1.6), the
+  server's half (roarme pull request 1359). In Cloudflare: TLS 1.2 is the oldest allowed; roartransfer.com sends no mail and says so (SPF
+  -all, DMARC reject, null MX). Mail leaves as noreply@themadlions.com, whose DMARC stays at p=none until its reports are read.
+
+## 28 December 2026: the audit's second round (Alex: "do all the corrections, all of them")
+
+- Studio links without Download: sound and pictures open as a light copy, never the original. The owner's or an editor's browser makes it
+  (studio/light.js: m4a 128k, or a picture up to 2048 px) after an upload, after a link is made, and when a project with such a link is
+  opened. Columns and rules: roarme supabase/roartransfer-light.sql, then roartransfer-light-after.sql. A video, and a file whose copy is
+  not made yet, still plays from the original. The Share window says so.
+- A selection's download asks the server each time, with its PIN.
+- The members' app reads has_password; the password's hash stays with the server.
+- Every page carries a full content policy with the fingerprints of its own inline scripts: dev/csp.js, run by build.sh. A new outside
+  address goes there first. No on...="" in HTML: a broken picture uses data-gone, a Try again button data-again.
+- iphone/ and el/iphone/ (and the lines in the WeTransfer and About pages) say what happens: Download, Files, then Share and Save Video.
+- Open: a real iPhone and a real payment were not tried.
 
 ## 28 December 2026: the privacy policy and the terms name the company
 

@@ -5,6 +5,9 @@
 // Routes: #/ projects · #p/<project> · #t/<track>   (with ?s=<token> the same views of one share link)
 (function () {
   'use strict'
+  // a picture that did not load goes away, or gives its place to the one named in data-gone (no on...="" in the HTML: dev/csp.js)
+  document.addEventListener('error', function (e) { var t = e.target, g = t && t.tagName === 'IMG' && t.getAttribute('data-gone'); if (g == null || g === false) return; t.removeAttribute('data-gone'); if (g) t.src = g; else t.remove() }, true)
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-again]')) location.reload() })
   var URL_ = 'https://bzmjhbnwhdwmncxkqkdl.supabase.co'
   var KEY = 'sb_publishable_7mQ3e0NH5lCmdoIKx2-FUA_EgCoXx9X'
   var FN = URL_ + '/functions/v1/roarstudio'
@@ -307,9 +310,47 @@
     api('url', { version: v.id }).then(function (d) {
       if (!d.url) return
       return fetch(d.url).then(function (r) { return r.blob() }).then(function (bl) {
+        makeLight(v, bl)
         return analyseAny(new File([bl], v.file_name || 'file', { type: v.mime || bl.type }))
       }).then(function (meta) { if (meta) return rtApi('meta', { version: v.id, meta: meta }) })
     }).catch(function () {})
+  }
+  // "No download" on a link (28 Dec 2026): whoever has it gets a light copy, made by the browser of the one who uploads or shares
+  // (light.js) and kept beside the original. One at a time, quietly; what fails is tried again the next time the project opens.
+  var liGot = null, liSeen = {}, liRun = Promise.resolve()
+  function lightLib() {
+    return liGot || (liGot = new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'light.js?v=78b5147676'; s.onload = ok; s.onerror = function () { liGot = null; no(new Error('light')) }; document.head.appendChild(s) }))
+  }
+  function makeLight(v, blob) {
+    var k = kindOf(v), max = /iPhone|iPad|Android/i.test(navigator.userAgent) ? 80 : 300
+    if (share || !v || !v.id || v.light || liSeen[v.id] || (k !== 'audio' && k !== 'image') || Number(v.size) > max * 1024 * 1024 || Number(v.duration) > 5400) return
+    liSeen[v.id] = 1
+    liRun = liRun.then(function () {
+      return blob || api('url', { version: v.id }).then(function (d) { if (!d.url) throw new Error('url'); return fetch(d.url) }).then(function (r) { if (!r.ok) throw new Error('fetch'); return r.blob() })
+    }).then(function (b) { return lightLib().then(function () { return window.RSLight.make(b, k) }) }).then(function (m) {
+      if (!m) return
+      return api('light-put', { version: v.id, type: m.type, size: m.blob.size }).then(function (d) {
+        if (!d.url) return
+        return fetch(d.url, { method: 'PUT', headers: { 'Content-Type': m.type }, body: m.blob }).then(function (r) { if (!r.ok) throw new Error('put'); return api('light-done', { version: v.id, type: m.type }) }).then(function (q) { if (q.ok) v.light = m.type })
+      })
+    }).catch(function () { delete liSeen[v.id] })
+  }
+  // a project with a link that may not download: the copies its files still miss
+  var liFor = {}
+  function lightFill(c, now) {
+    if (share || !c || !c.project || RANK.indexOf(c.role) < 2 || (liFor[c.project.id] && !now)) return
+    var miss = c.versions.filter(function (v) { var k = kindOf(v); return !v.light && (k === 'audio' || k === 'image') })
+    if (!miss.length) return
+    liFor[c.project.id] = 1
+    sb.from('roarstudio_shares').select('token, expires_at').eq('project_id', c.project.id).eq('can_download', false).neq('kind', 'finals').then(function (r) {
+      if ((r.data || []).some(function (s) { return !s.expires_at || new Date(s.expires_at) > new Date() })) miss.forEach(function (v) { makeLight(v) })
+    })
+  }
+  // the server's word that a light copy was made changes nothing on the page: no redraw for it
+  function lightOnly(p) {
+    var n = p && p.eventType === 'UPDATE' && p.new, v = n && ctx && ctx.versions && ctx.versions.filter(function (x) { return x.id === n.id })[0]
+    if (!v || !n.light || ['label', 'approved_at', 'final_at', 'duration', 'lufs', 'width'].some(function (k) { return String(v[k] == null ? '' : v[k]) !== String(n[k] == null ? '' : n[k]) })) return false
+    v.light = n.light; return true
   }
   function fileType(v) { var e = (String((v && (v.file_name || v.name)) || '').split('.').pop() || '').toLowerCase(); return /^(mid|midi|kar)$/.test(e) ? 'MIDI file' : e && e.length <= 6 ? e.toUpperCase() + ' file' : 'File' }
   function hideV() { var st = share ? share.data && share.data.studio : null; return !!(st && st.hide_versions) }
@@ -1192,7 +1233,7 @@
       }
     })
   }
-  function errorBox(m) { return '<div class="empty glass"><h2>Something went wrong</h2><p>' + esc(m) + '</p><button class="btn" onclick="location.reload()">Try again</button></div>' }
+  function errorBox(m) { return '<div class="empty glass"><h2>Something went wrong</h2><p>' + esc(m) + '</p><button class="btn" data-again>Try again</button></div>' }
 
   // =====================================================================================================
   // a project: its tracks (members) or the share link's tracks (guests)
@@ -1267,6 +1308,7 @@
   function brandBanner() { var st = share && share.data && share.data.studio; return st && st.banner ? '<div class="banner" style="background-image:url(' + cssu(st.banner) + ')"></div>' : '' }
   function drawProject(c) {
     var view = $('#view'), pr = c.project, edit = canDo('editor')
+    setTimeout(function () { lightFill(c) }, 2500)
     var folder = !share && curFolder ? (c.folders || []).filter(function (f) { return f.id === curFolder })[0] : null
     if (!folder) curFolder = null
     if ((folder && folder.photos) || (share && share.data.kind === 'select')) return drawSelection(c, folder)
@@ -1574,7 +1616,7 @@
       if ($('#sgv-p', box)) $('#sgv-p', box).onclick = function () { step(-1) }
       if ($('#sgv-n', box)) $('#sgv-n', box).onclick = function () { step(1) }
       if ($('#sgv-h', box)) $('#sgv-h', box).onclick = function () { selHeart(t.id, S, photos, function () { if (!gone) paint() }) }
-      if ($('#sgv-d', box)) $('#sgv-d', box).onclick = function () { selDownload(t, v, S, urls[v.id]) }
+      if ($('#sgv-d', box)) $('#sgv-d', box).onclick = function () { selDownload(t, v, S) }
     }
     var step = function (d) { i = (i + d + list.length) % list.length; paint() }
     var key = function (e) { if (e.key === 'Escape') close1(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1) }
@@ -1591,12 +1633,14 @@
     return '<div class="sgv-meter' + (lim && cnt >= lim ? ' full' : '') + '"><div class="sgv-mt"><b>' + cnt + '</b> of ' + of + '<span>' + pc + '%</span></div><div class="sgv-bar"><i style="width:' + pc + '%"></i></div></div>'
   }
   // a download, when allowed: the PIN first if there is one; the watermark written into the file when it is on
-  function selDownload(t, v, S, url) {
+  function selDownload(t, v, S) {
     var go1 = function () {
-      (url ? Promise.resolve({ url: url }) : api('share-url', { version: v.id })).then(function (d) {
+      api('share-url', { version: v.id, download: true, pin: store.get('rs-pin-ok-' + share.token) || '' }).then(function (d) {
+        if (d.error === 'pin') { store.set('rs-pin-ok-' + share.token, ''); S.pin = true; return selDownload(t, v, S) }
         if (!d.url) throw new Error(d.error || 'Could not download')
         return fetch(d.url, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('Could not download (' + r.status + ')'); return r.blob() })
       }).then(function (b) {
+        if (!b) return
         var save = function (blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = String(t.title || 'photo').replace(/[\\/:*?"<>|]+/g, '_') + '.jpg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href) }, 4000) }
         if (!wmOn(S)) return save(b)
         return createImageBitmap(b).then(function (bm) {
@@ -2021,6 +2065,7 @@
       if (!d.version && !d.stem) throw new Error(d.error || 'Could not finish the upload')
       bar(1); st(meta && meta.lufs != null ? 'Done · ' + lufsText(meta.lufs) : 'Done'); uploading--; upBusy--; upDone++; upNext()
       setTimeout(function () { box.remove() }, 2500)
+      if (d.version) makeLight(d.version, file)
       if (opt.onDone) opt.onDone(d.version); else if (!uploading) { upDone = 0; render() }
       return d.version
     }).catch(function (e) { uploading--; upBusy--; upNext()
@@ -2042,7 +2087,7 @@
     unlisten()
     live = sb.channel('rs-' + projectId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'roarstudio_comments', filter: 'project_id=eq.' + projectId }, function () { clearTimeout(reloadSoon); reloadSoon = setTimeout(onChange || function () { soonRender() }, 400) })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'roarstudio_versions', filter: 'project_id=eq.' + projectId }, function () { clearTimeout(reloadSoon); reloadSoon = setTimeout(onChange || function () { soonRender() }, 400) })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'roarstudio_versions', filter: 'project_id=eq.' + projectId }, function (p) { if (lightOnly(p)) return; clearTimeout(reloadSoon); reloadSoon = setTimeout(onChange || function () { soonRender() }, 400) })
       .subscribe()
   }
 
@@ -3937,7 +3982,7 @@
     var el = window.RSLang && RSLang.lang === 'el'
     var nm = BR.name || (session.user.email ? session.user.email.split('@')[0] : 'Studio')
     return '<div class="brp" style="' + esc(css) + '">'
-      + '<img class="brp-bg" src="' + esc(bg) + '" alt="" onerror="this.onerror=null;this.src=\'/stills/salon.webp\'"><i class="brp-veil"></i>'
+      + '<img class="brp-bg" src="' + esc(bg) + '" alt="" data-gone="/stills/salon.webp"><i class="brp-veil"></i>'
       + '<div class="brp-card">'
       + '<div class="brp-top">' + (BR.logo ? '<img src="' + esc(BR.logo) + '" alt="">' : '<b>' + esc(nm) + '</b>') + '</div>'
       + '<small class="brp-from' + (BR.logo ? ' near' : '') + '">' + brSubHtml(nm + (el ? '\nσου έστειλε' : '\nsent you')) + '</small>'
@@ -4420,7 +4465,7 @@
       '<p class="muted" style="margin:0">' + (finals ? 'One link to the final files of “' + esc(c.project.title) + '”. Anyone with it can look, listen and download, without an account. Files you make final later show up in it too.' : 'Anyone with the link can listen in the browser, without an account.') + '</p>' +
       '<div class="opts"' + (finals ? ' hidden' : '') + '><div class="opt"><span>Comments<small>They can leave notes on the waveform</small></span><button type="button" class="sw" id="s-c" aria-pressed="true" aria-label="Comments"></button></div>' +
       '<div class="opt"><span>Approve<small>They can approve a version</small></span><button type="button" class="sw" id="s-a" aria-pressed="false" aria-label="Approve"></button></div>' +
-      '<div class="opt"><span>Download<small>They can download the files</small></span><button type="button" class="sw" id="s-d" aria-pressed="false" aria-label="Download"></button></div></div>' +
+      '<div class="opt"><span>Download<small>They can download the files. Off, sound and pictures open as a light copy; a video plays from the original.</small></span><button type="button" class="sw" id="s-d" aria-pressed="false" aria-label="Download"></button></div></div>' +
       '<div class="field"><label>Ends</label><div class="lens-group" id="s-e"><span class="lens"></span><button type="button" class="on" data-d="0">Never</button><button type="button" data-d="1">1 day</button><button type="button" data-d="7">7 days</button><button type="button" data-d="30">30 days</button></div></div>' +
       '<div class="field"><label for="s-p">Password (optional)</label><input class="in" id="s-p" type="text" maxlength="100" autocomplete="off"></div>' +
       '<div id="s-out" hidden style="display:grid;gap:8px"><div class="linkbox"><input id="s-link" readonly><button class="btn sm main" id="s-copy">' + ic('copy') + ' Copy</button></div></div>' +
@@ -4438,16 +4483,16 @@
         api('share-create', { project: c.project.id, kind: finals ? 'finals' : pl ? 'playlist' : lib ? 'select' : 'review', playlist: pl ? pl.id : null, folder: lib ? lib.id : null, track: track ? track.id : null, comment: on('#s-c'), approve: lib ? false : on('#s-a'), download: lib ? false : on('#s-d'), days: Number($('button.on', eg).dataset.d), password: $('#s-p', m).value }).then(function (d) {
           $('#s-go', m).disabled = false
           if (!d.token) { toast(d.error || 'Could not make the link'); return }
-          $('#s-out', m).hidden = false; $('#s-link', m).value = base + '?s=' + d.token; $('#s-link', m).select(); oldLinks()
+          $('#s-out', m).hidden = false; $('#s-link', m).value = base + '?s=' + d.token; $('#s-link', m).select(); oldLinks(); if (!finals && (lib || !on('#s-d'))) lightFill(c, true)
         })
       }
       $('#s-copy', m).onclick = function () { copyText($('#s-link', m).value, 'Link copied') }
       function oldLinks() {
-        var q = sb.from('roarstudio_shares').select('*').eq('project_id', c.project.id).order('created_at', { ascending: false })
+        var q = sb.from('roarstudio_shares').select('token, kind, track_id, playlist_id, folder_id, can_comment, can_approve, can_download, has_password, expires_at, created_at').eq('project_id', c.project.id).order('created_at', { ascending: false })
         q.then(function (r) {
           var rows = (r.data || []).filter(function (s) { return lib ? s.kind === 'select' && s.folder_id === lib.id : pl ? s.kind === 'playlist' && s.playlist_id === pl.id : finals ? s.kind === 'finals' : s.kind === 'review' && (track ? s.track_id === track.id : !s.track_id) })
           $('#s-old', m).innerHTML = rows.length ? '<div class="field"><label>Links made</label><div class="people">' + rows.map(function (s) {
-            var what = [s.can_comment ? 'comments' : '', s.can_approve ? 'approve' : '', s.can_download ? 'download' : '', s.password_hash ? 'password' : ''].filter(Boolean).join(', ') || 'listen only'
+            var what = [s.can_comment ? 'comments' : '', s.can_approve ? 'approve' : '', s.can_download ? 'download' : '', s.has_password ? 'password' : ''].filter(Boolean).join(', ') || 'listen only'
             var ended = s.expires_at && new Date(s.expires_at) < new Date()
             return '<div class="person"><div class="nm"><b class="mono" style="font-size:12.5px">?s=' + esc(s.token) + '</b><span>' + esc(what) + ' · ' + (ended ? 'ended' : s.expires_at ? 'ends ' + new Date(s.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'no end') + '</span></div><button class="ico sm" data-cp="' + s.token + '" aria-label="Copy link">' + ic('copy') + '</button><button class="ico sm danger" data-sd="' + s.token + '" aria-label="Delete link">' + ic('trash') + '</button></div>'
           }).join('') + '</div></div>' : ''
@@ -4482,7 +4527,7 @@
         start()
       }).catch(function () {
         // no connection: say so, with a way to try again (it left an empty page)
-        setTop([]); view.innerHTML = '<div class="empty glass"><h2>No connection</h2><p>Check your internet and try again.</p><button class="btn" onclick="location.reload()">Try again</button></div>'
+        setTop([]); view.innerHTML = '<div class="empty glass"><h2>No connection</h2><p>Check your internet and try again.</p><button class="btn" data-again>Try again</button></div>'
       })
       return
     }

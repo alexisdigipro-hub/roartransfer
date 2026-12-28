@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/ 'sha256-vggG2RltT/Wozh2dWzX+k0DVNcm/8VF5eWw2YwPWmAU=' 'sha256-TfHDh2o0enkoENnigRVduz9VjJlfoR/XP3TGcHQg9PU=' 'sha256-UGRpYR6y2crsta4l1vOyIbKlLPSojGOTx4jmPjKIQdY=' 'sha256-t+N//3TpiP1hDS10MhasWeeuGy+d3gzdoZ9vafQYSAA=' 'sha256-SGzEecu2a+XeyeofD8qwfmrxQI7WGm31sSIxTQI+pCY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://bzmjhbnwhdwmncxkqkdl.supabase.co https://*.r2.cloudflarestorage.com; connect-src 'self' data: blob: https://bzmjhbnwhdwmncxkqkdl.supabase.co wss://bzmjhbnwhdwmncxkqkdl.supabase.co https://*.r2.cloudflarestorage.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' blob: https://open.spotify.com https://suno.com https://*.suno.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* one page for the whole site (Alex, 5 Dec): signed in, Studio and Settings live inside RoarTransfer's page, so an address of
    this page opens there (a link's page ?s=, and a sign-in coming back here, stay) */(function () { try {
   var h = location.hash
@@ -68,9 +69,9 @@
 <script src="../supabase-2.45.4.js"></script>
 <script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>')</script>
 <script src="../zip.js?v=3"></script>
-<script>/* Greek only for who reads Greek (Alex, 8 Nov: a lighter page): i18n.js loads only then */(function () { var l = 'en'; try { l = localStorage.getItem('rs-lang') || localStorage.getItem('roartransfer.lang') || ((navigator.language || '').toLowerCase().indexOf('el') === 0 ? 'el' : 'en') } catch (e) {} if (l === 'el') document.write('<script src="i18n.js?v=202612050600"><\/script>'); else window.RSLang = { lang: 'en', set: function (x) { try { localStorage.setItem('rs-lang', x) } catch (e) {} location.reload() }, tr: function (t) { return t } } })()</script>
+<script>/* Greek only for who reads Greek (Alex, 8 Nov: a lighter page): i18n.js loads only then */(function () { var l = 'en'; try { l = localStorage.getItem('rs-lang') || localStorage.getItem('roartransfer.lang') || ((navigator.language || '').toLowerCase().indexOf('el') === 0 ? 'el' : 'en') } catch (e) {} if (l === 'el') document.write('<script src="i18n.js?v=202612280900"><\/script>'); else window.RSLang = { lang: 'en', set: function (x) { try { localStorage.setItem('rs-lang', x) } catch (e) {} location.reload() }, tr: function (t) { return t } } })()</script>
 <script src="audio.js?v=202611301200"></script>
-<script src="app.min.js?v=f5f9cb95f0"></script>
+<script src="app.min.js?v=85ce4ab24a"></script>
 <i id="rt-ready" hidden></i>
 </body>
 </html>
