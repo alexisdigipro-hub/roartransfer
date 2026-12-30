@@ -404,6 +404,7 @@
     sb.auth.mfa.getAuthenticatorAssuranceLevel().then(function (a) {
       var l = a && a.data
       if (l && l.nextLevel === 'aal2' && l.currentLevel !== 'aal2') {
+        if (view !== 'v-in') show('v-in') // come from the Roar Account's home: the page was still loading
         $('mfa-c').value = ''; $('mfa-err').hidden = true; $('in-err').hidden = true; rcMode(true, 'mfa'); $('mfa-c').focus()
       } else ungate()
     }).catch(function () { ungate() })
