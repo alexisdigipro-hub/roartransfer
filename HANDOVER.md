@@ -1,4 +1,10 @@
-# RoarTransfer · handover (28 December 2026)
+# RoarTransfer · handover (30 December 2026)
+
+## 30 December 2026: one sign-in from the Roar Account
+
+- Alex: "once you are in there, you should not have to sign in to the apps again". The account's home (themadlions.com/account/os/)
+  opens this site with #roar-in and the person comes in signed in, with nothing to press (home.js, `one`; roar-connect's web way in the
+  roarmail repo). Whoever is signed in here is never changed, and if anything fails the usual sign-in shows. Two-step still asks here.
 
 ## 28 December 2026: the App Store badge
 

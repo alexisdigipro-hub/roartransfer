@@ -200,6 +200,10 @@
   var icon = function (t) { return t === 'bundle' ? 'i-box' : /^video\//.test(t) ? 'i-play' : /^image\//.test(t) ? 'i-img' : 'i-file' }
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] }) }
 
+  // opened from the Roar Account's home (oneIn, further down): out of the address at once, before anything reads or keeps it
+  var oneHash = /^#roar-(in|none|ticket=([a-f0-9]{32})\.([a-f0-9]{64}))$/.exec(location.hash)
+  if (oneHash) try { history.replaceState(null, '', location.pathname + location.search) } catch (e) {}
+
   // the same saved sign-in as RoarMe on this site (src/lib.js storageKey)
   var sb = window.supabase.createClient(URL_, KEY, { auth: { storageKey: 'roarme-auth-2', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
   var user = null
@@ -470,6 +474,31 @@
     } catch (e) {}
   }
   var gate = false, gated = false
+  /* One sign-in (Alex, 30 Dec 2026: "once you are in there, you should not have to sign in to the apps again"). The Roar
+     Account's home opens this page with #roar-in. With nobody signed in here, it asks roar-connect for a code, keeps its
+     secret in this tab alone and passes by the account's page, which comes back with a one-time ticket (#roar-ticket) or
+     without one (#roar-none). A ticket this tab did not ask for is thrown away; whoever is signed in here is never changed. */
+  var one = !!oneHash && !getting && !dropping
+  if (one) {
+    gate = true
+    var oneKept = null
+    try { oneKept = JSON.parse(sessionStorage.getItem('roar-one')); sessionStorage.removeItem('roar-one') } catch (e) {}
+    var oneEnd = function () { if (!one) return; one = false; clearTimeout(oneSlow); afterIn(); sb.auth.getSession().then(noOne) }
+    var oneSlow = setTimeout(oneEnd, 8000)
+    sb.auth.getSession().then(function (r) {
+      if (r.data.session || oneHash[1] === 'none' || window.top !== window.self) return oneEnd()
+      if (oneHash[1] === 'in') return rcCall({ do: 'web-start', app: 'roartransfer' }).then(function (d) {
+        if (!one || !d || !d.code || !d.secret) return oneEnd()
+        sessionStorage.setItem('roar-one', JSON.stringify({ code: d.code, secret: d.secret }))
+        location.replace('https://themadlions.com/account/os/go/#roartransfer.' + d.code)
+      })
+      if (!oneKept || oneKept.code !== oneHash[2]) return oneEnd()
+      return rcCall({ do: 'web-trade', code: oneHash[2], secret: oneKept.secret, ticket: oneHash[3] }).then(function (d) {
+        if (!d || !d.token_hash) return oneEnd()
+        return sb.auth.verifyOtp({ type: 'magiclink', token_hash: d.token_hash }).then(oneEnd)
+      })
+    }).catch(oneEnd)
+  }
   // an account with a verified authenticator whose session has not typed its code yet (28 Dec 2026: asked only after the
   // password; a reload, Google, Apple or an email's link went in without it). Read from the session itself, nothing to wait for
   function codeDue(s) {
@@ -506,7 +535,8 @@
   }
   // left the sign-in for something else: a later sign-in stays here
   $('in-guest').addEventListener('click', function () { try { localStorage.removeItem('rt-buy') } catch (e) {} paintIn() })
-  sb.auth.getSession().then(function (r) { if (!r.data.session && !getting && !dropping) { show('v-in'); loadGuest() } })
+  function noOne(r) { if (!r.data.session && !getting && !dropping && !one) { show('v-in'); loadGuest() } }
+  sb.auth.getSession().then(noOne)
   // without an account: how many of today's transfers are left
   function loadGuest() { if (user) return; bridge({ action: 'guest' }).then(function (d) { guestLeft = d.left; paint() }).catch(function () {}) }
   // one last download (Alex, 26 Oct): to sign up or in from an ended link, and back to it afterwards (also after the
