@@ -3,6 +3,7 @@ mod db;
 mod meta;
 mod scan;
 mod thumb;
+mod update;
 
 use rusqlite::{params, types::Value, Connection};
 use serde_json::json;
@@ -229,13 +230,30 @@ async fn set_hidden(st: State<'_, AppState>, ids: Vec<i64>, value: bool) -> Res<
 }
 
 // Into the Mac's own Trash (it can be put back from there), and out of the library.
+/// Through the Finder, which remembers where the file was (Put Back); if the Mac does not let us ask the Finder, straight
+/// to the same Trash.
+fn to_trash(path: &str) -> bool {
+    if trash::delete(path).is_ok() {
+        return true;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use trash::macos::{DeleteMethod, TrashContextExtMacos};
+        let mut t = trash::TrashContext::default();
+        t.set_delete_method(DeleteMethod::NsFileManager);
+        return t.delete(path).is_ok();
+    }
+    #[cfg(not(target_os = "macos"))]
+    false
+}
+
 #[tauri::command]
 async fn move_to_trash(st: State<'_, AppState>, ids: Vec<i64>) -> Res<usize> {
     let c = st.conn.lock().unwrap();
     let mut n = 0;
     for id in ids {
         let Ok((path, _, _)) = db::path_of(&c, id) else { continue };
-        if trash::delete(&path).is_ok() || !Path::new(&path).exists() {
+        if to_trash(&path) || !Path::new(&path).exists() {
             c.execute("DELETE FROM media WHERE id = ?", params![id]).map_err(e)?;
             let _ = std::fs::remove_file(st.thumbs.join(format!("{id}.jpg")));
             let _ = std::fs::remove_file(st.previews.join(format!("{id}.jpg")));
@@ -368,6 +386,7 @@ async fn export(app: AppHandle, st: State<'_, AppState>, ids: Vec<i64>) -> Res<O
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(update::Updater::default())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             let thumbs = dir.join("thumbs");
@@ -387,13 +406,22 @@ pub fn run() {
                 again: Arc::new(AtomicBool::new(false)),
             });
             start_job(app.handle());
+            update::offer_applications(app.handle());
+            update::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             info, sources, pick_folder, add_source, remove_source, rescan, query, item, counts, cameras,
             set_rating, set_label, set_fav, set_hidden, move_to_trash, albums, album_create, album_rename,
-            album_delete, album_add, album_remove, preview, reveal, open_file, open_folder, export
+            album_delete, album_add, album_remove, preview, reveal, open_file, open_folder, export,
+            update::update_state, update::update_check, update::update_install
         ])
-        .run(tauri::generate_context!())
-        .expect("RoarPhotos could not start");
+        .build(tauri::generate_context!())
+        .expect("RoarPhotos could not start")
+        .run(|app, event| {
+            // quitting with an update downloaded swaps the app too, without opening it again
+            if let tauri::RunEvent::Exit = event {
+                update::apply(app, false);
+            }
+        });
 }

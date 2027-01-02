@@ -1,4 +1,6 @@
-# RoarPhotos for the Mac: builds the app on a Mac at GitHub and keeps the .dmg as a download on the run's page.
+# RoarPhotos for the Mac: tests it and proves it builds, on a Mac at GitHub. The .dmg kept on the run's page is not signed.
+# The one people download is built, signed and sent to Apple for its check by roarphotos-mac.yml in the repository roarme,
+# where the Apple key is (2 Jan 2027).
 name: RoarPhotos (Mac)
 
 on:
@@ -6,7 +8,11 @@ on:
   push:
     paths:
       - 'roarphotos-mac/**'
+      - '!roarphotos-mac/RELEASE'
       - '.github/workflows/roarphotos-mac.yml'
+
+permissions:
+  contents: read
 
 jobs:
   build:

@@ -776,6 +776,19 @@
     }
   })
 
+  // ---------- updates: RoarPhotos keeps itself up to date (update.rs); a pill shows when there is something to do
+  function paintUpd(u) {
+    var b = $('upd'); if (!u) return
+    var txt = { downloading: 'Κατεβαίνει η έκδοση ' + u.version + '…', ready: 'Επανεκκίνηση για ενημέρωση', manual: 'Νέα έκδοση ' + u.version + ': Κατέβασέ την' }[u.status]
+    b.hidden = !txt; b.textContent = txt || ''; b.classList.toggle('wait', u.status === 'downloading')
+  }
+  $('upd').addEventListener('click', function () {
+    if ($('upd').classList.contains('wait')) return
+    inv('update_install').catch(function (e) { toast(String(e)) })
+  })
+  T.event.listen('update', function (e) { paintUpd(e.payload) })
+  inv('update_state').then(paintUpd).catch(function () {})
+
   // ---------- start
 
   ;(async function () {
