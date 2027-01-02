@@ -1,5 +1,6 @@
-// RoarPhotos updates itself, like the other Roar apps (no paid Apple certificate, so not Tauri's signed updater).
-// It reads latest.json from the GitHub release `roarphotos` (written by .github/workflows/roarphotos-mac.yml),
+// RoarPhotos updates itself, like the other Roar apps. It reads latest.json from the release `roarphotos` of the repository
+// roarme (written there by .github/workflows/roarphotos-mac.yml, which signs the app and has Apple check it: the signing key
+// is in that repository),
 // downloads the new app as a zip in the background with the Mac's own curl, unpacks it with ditto, and the
 // window shows "Restart to update". Restarting (or simply quitting) swaps the app: a small script waits for
 // RoarPhotos to close, puts the new app where the old one was and (on restart) opens it. Where the app may not
@@ -13,8 +14,10 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
-const LATEST: &str = "https://github.com/alexisdigipro-hub/roartransfer/releases/download/roarphotos/latest.json";
-const DMG: &str = "https://github.com/alexisdigipro-hub/roartransfer/releases/download/roarphotos/RoarPhotos.dmg";
+const LATEST: &str = "https://github.com/alexisdigipro-hub/roarme/releases/download/roarphotos/latest.json";
+const DMG: &str = "https://hub.themadlions.com/get/roarme/roarphotos/RoarPhotos.dmg";
+/// Only an app signed by us (our Apple team) ever takes this one's place.
+const OURS: &str = "=anchor apple generic and certificate leaf[subject.OU] = \"U56B8UZ9SQ\"";
 const EVERY: Duration = Duration::from_secs(2 * 3600);
 
 #[derive(Clone, Serialize, Default)]
@@ -153,6 +156,15 @@ fn check_inner(app: &AppHandle) -> Result<(), String> {
     let new_app = out.join("RoarPhotos.app");
     if !new_app.join("Contents/MacOS").is_dir() {
         return Err("the update has no app in it".into());
+    }
+    let signed = Command::new("/usr/bin/codesign")
+        .args(["--verify", "--deep", "--strict", "-R", OURS])
+        .arg(&new_app)
+        .status()
+        .map_err(|e| e.to_string())?;
+    if !signed.success() {
+        let _ = std::fs::remove_dir_all(&dir);
+        return Err("the update is not signed by The Mad Lions".into());
     }
     let _ = Command::new("/usr/bin/xattr").arg("-dr").arg("com.apple.quarantine").arg(&new_app).status();
     let _ = std::fs::remove_file(&file);

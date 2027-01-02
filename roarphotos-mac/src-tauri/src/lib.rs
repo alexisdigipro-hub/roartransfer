@@ -230,13 +230,30 @@ async fn set_hidden(st: State<'_, AppState>, ids: Vec<i64>, value: bool) -> Res<
 }
 
 // Into the Mac's own Trash (it can be put back from there), and out of the library.
+/// Through the Finder, which remembers where the file was (Put Back); if the Mac does not let us ask the Finder, straight
+/// to the same Trash.
+fn to_trash(path: &str) -> bool {
+    if trash::delete(path).is_ok() {
+        return true;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use trash::macos::{DeleteMethod, TrashContextExtMacos};
+        let mut t = trash::TrashContext::default();
+        t.set_delete_method(DeleteMethod::NsFileManager);
+        return t.delete(path).is_ok();
+    }
+    #[cfg(not(target_os = "macos"))]
+    false
+}
+
 #[tauri::command]
 async fn move_to_trash(st: State<'_, AppState>, ids: Vec<i64>) -> Res<usize> {
     let c = st.conn.lock().unwrap();
     let mut n = 0;
     for id in ids {
         let Ok((path, _, _)) = db::path_of(&c, id) else { continue };
-        if trash::delete(&path).is_ok() || !Path::new(&path).exists() {
+        if to_trash(&path) || !Path::new(&path).exists() {
             c.execute("DELETE FROM media WHERE id = ?", params![id]).map_err(e)?;
             let _ = std::fs::remove_file(st.thumbs.join(format!("{id}.jpg")));
             let _ = std::fs::remove_file(st.previews.join(format!("{id}.jpg")));
