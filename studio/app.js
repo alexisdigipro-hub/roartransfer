@@ -982,9 +982,9 @@
       function poll() {
         if (me1.stopped) return
         if (Date.now() > me1.until) { rcStop(); mode(); err('The code ran out. Try again.'); return }
-        rcCall({ do: 'poll', code: me1.code, secret: me1.secret }).then(function (d) {
+        rcCall({ do: 'poll', code: me1.code, secret: me1.secret, session: true }).then(function (d) {
           if (me1.stopped) return
-          if (d && d.token_hash) { rcStop(); sb.auth.verifyOtp({ type: 'magiclink', token_hash: d.token_hash }).then(function (r) { if (r.error) { mode(); err(r.error.message) } else afterIn() }); return }
+          if (d && (d.session || d.token_hash)) { rcStop(); (d.session ? sb.auth.setSession(d.session) : sb.auth.verifyOtp({ type: 'magiclink', token_hash: d.token_hash })).then(function (r) { if (r.error) { mode(); err(r.error.message) } else afterIn() }); return }
           if (d && d.expired) { rcStop(); mode(); err('The code ran out. Try again.'); return }
           me1.timer = setTimeout(poll, 2000)
         }).catch(function () { if (!me1.stopped) me1.timer = setTimeout(poll, 2000) })
