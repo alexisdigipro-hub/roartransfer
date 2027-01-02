@@ -294,14 +294,15 @@ async function zipAll(req) {
 const RTZip = globalThis.RTZip
 
 // the safety headers GitHub Pages cannot send (security check, 15 Nov 2026): HTTPS always, no framing by other sites,
-// no guessing of file types, and the full address never leaks to other sites
+// no guessing of file types (framing: this site, and themadlions.com for the window in the Roar Account's home, 2 Jan 2027;
+// X-Frame-Options cannot name a site and is read only by browsers too old for frame-ancestors), and the full address never leaks to other sites
 function guard(r) {
   const out = new Response(r.body, r)
   out.headers.set('Strict-Transport-Security', 'max-age=31536000')
   out.headers.set('X-Content-Type-Options', 'nosniff')
   out.headers.set('X-Frame-Options', 'SAMEORIGIN')
   out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
-  if (!out.headers.has('Content-Security-Policy')) out.headers.set('Content-Security-Policy', "base-uri 'self'; object-src 'none'; frame-ancestors 'self'")
+  if (!out.headers.has('Content-Security-Policy')) out.headers.set('Content-Security-Policy', "base-uri 'self'; object-src 'none'; frame-ancestors 'self' https://themadlions.com")
   out.headers.set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()')
   return out
 }

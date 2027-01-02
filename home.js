@@ -350,6 +350,9 @@
     $('rc-wait').hidden = !(on && which === 'wait')
     $('mfa').hidden = !(on && which === 'mfa')
   }
+  // the sign-in that came back: a session when the 6-digit code was already typed at the account (2 Jan 2027: once, not once in
+  // every app), otherwise a one-time token
+  function rcTake(k) { return k.session ? sb.auth.setSession(k.session) : sb.auth.verifyOtp({ type: 'magiclink', token_hash: k.token_hash }) }
   function rcStop() { if (rc) { clearTimeout(rc.timer); rc.stopped = true } rc = null }
   function rcFail(msg) { rcStop(); rcMode(false); $('rc-go').disabled = false; var e = $('in-err'); e.textContent = msg; e.hidden = false }
   $('rc-go').addEventListener('click', function () {
@@ -373,12 +376,12 @@
     function poll() {
       if (me.stopped) return
       if (Date.now() > me.until) { rcFail(w('rcOld')); return }
-      rcCall({ do: 'poll', code: me.code, secret: me.secret }).then(function (d) {
+      rcCall({ do: 'poll', code: me.code, secret: me.secret, session: true }).then(function (d) {
         if (me.stopped) return
-        if (d && d.token_hash) {
+        if (d && (d.session || d.token_hash)) {
           rcStop()
           gate = true; gated = false
-          sb.auth.verifyOtp({ type: 'magiclink', token_hash: d.token_hash }).then(function (r) {
+          rcTake(d).then(function (r) {
             if (r.error) { ungate(); rcFail(r.error.message || w('rcOld')); return }
             $('rc-go').disabled = false; rcMode(false); afterIn()
           }).catch(function () { ungate(); rcFail(w('offline')) })
@@ -486,7 +489,38 @@
     try { oneKept = JSON.parse(sessionStorage.getItem('roar-one')); sessionStorage.removeItem('roar-one') } catch (e) {}
     var oneEnd = function () { if (!one) return; one = false; clearTimeout(oneSlow); afterIn(); sb.auth.getSession().then(noOne) }
     var oneSlow = setTimeout(oneEnd, 8000)
+    /* In a window of the account's home (Alex, 2 Jan 2027: every web app opens in there, signed in) the same code and ticket pass
+       between the two pages, and only themadlions.com is answered. A browser keeps what a frame stores apart from this site's own
+       tab, so there RoarTransfer is always whoever the account is, and signing out of the account signs out here too. */
+    var HOME = 'https://themadlions.com'
+    var oneAsk = function (m) { // one word to the page around us, one answer; an empty one when it does not answer
+      return new Promise(function (done) {
+        var hear = function (e) { if (e.source === window.parent && e.origin === HOME && e.data && e.data.roarOne) end(e.data) }
+        var end = function (v) { clearTimeout(slow); window.removeEventListener('message', hear); done(v) }
+        var slow = setTimeout(function () { end({}) }, 7000)
+        window.addEventListener('message', hear)
+        window.parent.postMessage(m, HOME)
+      })
+    }
+    var oneIn = async function (had) {
+      var a = await oneAsk({ roarOne: 'hello' })
+      if (a.roarOne === 'out') { if (had) await sb.auth.signOut({ scope: 'local' }); window.parent.postMessage({ roarOne: 'gone' }, HOME); return }
+      if (a.roarOne !== 'who' || !a.id) return
+      // the same person already in: left alone, unless the account has typed the code and this window has not
+      if (had && had.user.id === a.id) {
+        var lv = ''; try { lv = JSON.parse(atob(had.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal } catch (e) {}
+        if (a.aal !== 'aal2' || lv === 'aal2') return
+      }
+      if (had) await sb.auth.signOut({ scope: 'local' })
+      var d = await rcCall({ do: 'web-start', app: 'roartransfer' })
+      if (!d || !d.code || !d.secret) return
+      var t = await oneAsk({ roarOne: 'code', code: d.code })
+      if (t.roarOne !== 'ticket' || !t.ticket) return
+      var k = await rcCall({ do: 'web-trade', code: d.code, secret: d.secret, ticket: t.ticket, session: true })
+      if (k && (k.session || k.token_hash)) await rcTake(k)
+    }
     sb.auth.getSession().then(function (r) {
+      if (oneHash[1] === 'in' && window.top !== window.self && window.parent === window.top) return oneIn(r.data.session).then(oneEnd)
       if (r.data.session || oneHash[1] === 'none' || window.top !== window.self) return oneEnd()
       if (oneHash[1] === 'in') return rcCall({ do: 'web-start', app: 'roartransfer' }).then(function (d) {
         if (!one || !d || !d.code || !d.secret) return oneEnd()
@@ -494,9 +528,9 @@
         location.replace('https://themadlions.com/account/os/go/#roartransfer.' + d.code)
       })
       if (!oneKept || oneKept.code !== oneHash[2]) return oneEnd()
-      return rcCall({ do: 'web-trade', code: oneHash[2], secret: oneKept.secret, ticket: oneHash[3] }).then(function (d) {
-        if (!d || !d.token_hash) return oneEnd()
-        return sb.auth.verifyOtp({ type: 'magiclink', token_hash: d.token_hash }).then(oneEnd)
+      return rcCall({ do: 'web-trade', code: oneHash[2], secret: oneKept.secret, ticket: oneHash[3], session: true }).then(function (d) {
+        if (!d || !d.session && !d.token_hash) return oneEnd()
+        return rcTake(d).then(oneEnd)
       })
     }).catch(oneEnd)
   }
