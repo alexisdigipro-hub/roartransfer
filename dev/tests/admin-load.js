@@ -1,0 +1,11 @@
+const { serve, stub } = require('./lib.js'); const { chromium } = require('playwright');
+(async () => { const srv = await serve(8170); const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); await stub(ctx, 'pro');
+  await ctx.addInitScript(() => { try { localStorage.setItem('rt-nav', JSON.stringify({ d: true, b: true, s: true, a: true, p: true })); localStorage.setItem('rt-admin', '1') } catch (e) {} });
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const calls = []; p.on('request', r => { const u = r.url(); if (/rpc\/roar_admin|roar_transfer_backgrounds|functions\/v1/.test(u)) calls.push(u.replace(/^.*\/(rpc|rest\/v1|functions\/v1)\//, '').slice(0, 50)) });
+  await p.goto('http://localhost:8170/#admin', { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
+  await p.click('#adm-tab [data-f="bg"]'); await p.waitForTimeout(800);
+  console.log('bgs html len', await p.evaluate(() => (document.getElementById('adm-bgs') || {}).innerHTML.length));
+  console.log(calls.join('\n')); console.log('errs', errs.join('|'));
+  await p.screenshot({ path: 'v8.png' }); await b.close(); srv.close(); })();

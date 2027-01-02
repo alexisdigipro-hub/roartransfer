@@ -5,7 +5,8 @@
 - Send files: https://roartransfer.com/
 - About, in English: https://roartransfer.com/about/ · in Greek: https://roartransfer.com/el/
 - A free WeTransfer alternative, no monthly limit: https://roartransfer.com/wetransfer-alternative/ (Greek: https://roartransfer.com/el/wetransfer-alternative/)
-- Send videos to an iPhone straight to Photos, in full quality: https://roartransfer.com/iphone/ (Greek: https://roartransfer.com/el/iphone/)
+- Send videos to an iPhone in full quality, and how to save them to Photos: https://roartransfer.com/iphone/ (Greek: https://roartransfer.com/el/iphone/)
+- RoarTransfer for iPhone, on the App Store (not in the countries of the European Union yet; there the site does the same in the browser): https://apps.apple.com/app/id6835072370
 - Privacy: https://roartransfer.com/privacy/ · Terms: https://roartransfer.com/terms/
 - Maker: The Mad Lions Lab, https://themadlions.com/lab/ · contact: info@themadlions.com
 
@@ -14,14 +15,14 @@
 - FastTransfer, no account: up to 1 GB for 24 hours, 3 transfers a day
 - One short link for all the files; optional password; an email when downloaded; delete a transfer at any time
 - Uploads go in 16 MB pieces and resume by themselves if the connection drops
-- Pro: up to 50 GB for 1 day, 40 GB for 3 days, 30 GB for 7 days or 20 GB for 30 days, unlimited downloads, your own name, logo and backgrounds on your links, a page to receive files, opens and downloads with when and where, uploads that pick up again
+- Pro: 500 GB of space for the Studio and the transfers, transfers up to 200 GB, links for 1, 3 or 7 days or the days left of the subscription (a yearly one: 30 days or 3 months too), unlimited downloads, your own name, logo and backgrounds on your links, a page to receive files, opens and downloads with when and where, uploads that pick up again
 
 ## Questions
 ### Is RoarTransfer really free?
-Yes. FastTransfer and the RoarTransfer account are free, with no ads. Pro adds bigger transfers (up to 50 GB), links up to 30 days, unlimited downloads, your own branding and link stats, for those who need more; write to lab@themadlions.com for it.
+Yes. FastTransfer and the RoarTransfer account are free, with no ads. Pro adds 500 GB of space with transfers up to 200 GB, longer links, unlimited downloads, your own branding and link stats, for those who need more: 25 euro a month or 250 euro a year, plus VAT where it applies, at https://roartransfer.com/pricing/
 
 ### How big can a transfer be?
-Up to 5 GB kept for 1 day, 3 GB for 3 days or 1 GB for 7 days with a free account; up to 50 GB with Pro. Without an account, up to 1 GB for 24 hours, 3 transfers a day.
+Up to 5 GB kept for 1 day, 3 GB for 3 days or 1 GB for 7 days with a free account; up to 200 GB with Pro, or what is left of its 500 GB of space when that is less. Without an account, up to 1 GB for 24 hours, 3 transfers a day.
 
 ### Does the person receiving it need an account?
 No. They open the link, see who sent it, and download. Nothing to install, nothing to sign up for.
@@ -33,10 +34,10 @@ Never. RoarTransfer sends files exactly as they are, in their original quality a
 Files go up in 16 MB pieces and a piece that fails is sent again by itself. Keep the page open until it says Uploaded.
 
 ### Who can see my files?
-Only people who have the link, and the password if you set one. We never open, watch or sell your files. Read the Privacy Policy for the details.
+Only people who have the link, and the password if you set one. We never watch, analyse or sell your files, and they never train AI. The Privacy Policy says when an administrator may open a link (help, abuse reports).
 
 ### Can I delete a transfer before it ends?
-Yes. In My transfers, press Delete: the link stops at once and the file is erased.
+Yes. In My transfers, press Delete: the link stops at once. The file waits in your Bin for 30 days in case you want it back, or goes at once if you empty the Bin.
 
 ### Will I know when it was downloaded?
 Turn on “Email me when it is downloaded” and you get an email, at most one an hour per transfer. My transfers also counts every open and download.

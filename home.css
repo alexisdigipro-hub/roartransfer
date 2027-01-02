@@ -21,16 +21,12 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 .bg img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.08); transition: opacity 1.4s ease, transform 14s cubic-bezier(.16,1,.3,1); }
 .bg.on img { opacity: 1; transform: scale(1); }
 .bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 70% at 50% 50%, rgba(10,11,13,.38), rgba(10,11,13,.16) 70%), linear-gradient(180deg, rgba(10,11,13,.55), transparent 22%, transparent 70%, rgba(10,11,13,.7)); }
-.credit { display: flex; align-items: center; gap: 12px; padding-left: 14px; margin-left: 4px; border-left: 1px solid rgba(255,255,255,.22); text-decoration: none; line-height: 1.2; min-width: 0; }
-.credit small { display: block; font-size: 11px; letter-spacing: .04em; color: rgba(255,255,255,.66); }
-.credit b { display: block; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.credit:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .top .more { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.92); color: #16181c; font-size: 13px; font-weight: 700; text-decoration: none; transition: background .2s; }
 .top .more:hover { background: #fff; }
 /* the way to RoarTransfer Studio (Alex, 7 Nov): a purple glass pill next to About Us */
-.top .more.studio { gap: 7px; padding: 0 12px 0 6px; color: #fff; background: linear-gradient(135deg, rgba(139,92,246,.55), rgba(76,29,149,.5)); border: 1px solid rgba(196,181,253,.45); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px) }
-.top .more.studio:hover { background: linear-gradient(135deg, rgba(167,139,250,.65), rgba(109,40,217,.6)) }
-.top .more.studio i { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: conic-gradient(from 210deg, #a78bfa, #6d28d9, #3b0764, #7c3aed, #a78bfa) }
+.top .more.studio { gap: 7px; padding: 0 12px 0 6px; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px) }
+.top .more.studio:hover { background: rgba(255,255,255,.14) }
+.top .more.studio i { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: linear-gradient(180deg, #ff3b2f, #d40000) }
 .top .more.studio em { font-style: normal; font-weight: 600; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; opacity: .75 }
 @media (max-width: 640px) { .top .more.studio em { display: none } }
 a { color: inherit; }
@@ -80,6 +76,8 @@ header { view-transition-name: rt-head; }
 #v-wait { animation: late-in .3s .45s both !important; }
 #v-wait > * { animation: none; }
 .tabs:not([hidden]) { animation: item-in .5s var(--ease) both; }
+/* a sign-in kept on this device has its bar from the first frame: it does not come in a second time */
+html.rt-kept .tabs:not([hidden]) { animation: none; }
 /* panes (Admin and My Pro transfers, Alex 26 Oct): one shows at a time, its parts coming in one after another */
 .pane { display: grid; gap: 14px; min-width: 0; animation: item-in .5s var(--ease) both; }
 .pane[hidden] { display: none !important; }
@@ -313,7 +311,7 @@ h2 .cnt { font-family: var(--mono); font-size: 12px; font-weight: 500; padding: 
 /* three durations, the short two with a leaf (Alex, 23 Oct) */
 .seg.three { display: grid; grid-template-columns: repeat(3, 1fr); }
 .seg.three button { display: inline-flex; align-items: center; justify-content: center; padding: 10px 8px; }
-.seg.three.four { grid-template-columns: repeat(4, 1fr); }
+.seg.three.four { grid-template-columns: repeat(4, 1fr); } .seg.three.five { grid-template-columns: repeat(5, 1fr); }
 /* a Pro's brand on their pages (Alex, 25 Oct): their logo and name above the card's content */
 .brand-top { display: flex; align-items: center; justify-content: center; gap: 12px; margin: -4px 0 4px; }
 .brand-top img { max-height: 56px; max-width: 180px; object-fit: contain; }
@@ -339,12 +337,13 @@ h2 .cnt { font-family: var(--mono); font-size: 12px; font-weight: 500; padding: 
 .det .ev li b { font-weight: 650; min-width: 74px; }
 .det .ev li span { color: var(--muted); }
 .det .ok { color: #a6efc0; font-size: 12.5px; }
-@media (max-width: 520px) { .det { padding-left: 2px; } .seg.three.four small { font-size: 9.5px; } }
+@media (max-width: 520px) { .det { padding-left: 2px; } .seg.three.four small, .seg.three.five small { font-size: 9.5px; }
+  #dur small i { display: none; } .seg.three.five button { padding: 10px 0; font-size: 11px; } #dur.five .leaf { display: none; } }
 #dur b { display: inline-flex; align-items: center; gap: 5px; } #dur .leaf { width: 13px; height: 13px; color: #5fd38d; }
 .eco { display: flex; align-items: flex-start; gap: 6px; margin: -4px 6px 0; font-size: 11px; line-height: 1.4; color: var(--muted); opacity: .85; }
 .eco svg { flex: none; width: 12px; height: 12px; margin-top: 1px; color: #5fd38d; } .eco.dl svg { color: var(--muted); } .eco.dl { margin-bottom: -6px; }
 #get-list li.used { opacity: .5; }
-#dur button { flex-direction: column; gap: 1px; } #dur small { font-size: 11px; font-weight: 500; color: var(--muted); } #dur .on small { color: var(--text); }
+#dur button { flex-direction: column; gap: 1px; } #dur small { font-size: 11px; font-weight: 500; color: var(--muted); } #dur small i { font-style: normal; } #dur.four small, #dur.five small { white-space: nowrap; } #dur .on small { color: var(--text); }
 .in { width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 16px; background: rgba(0,0,0,.22); border: 1px solid var(--line-2); font-size: 15px; outline: none; resize: vertical; font-family: inherit; }
 .in:focus { border-color: rgba(255,90,80,.7); }
 .chk { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); cursor: pointer; padding: 2px 4px; }
@@ -452,7 +451,7 @@ h2 { margin: 4px 0 0; font-family: var(--mono); font-size: 10.5px; letter-spacin
 @media (max-width: 640px) { .facts.f4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .chart .cols { gap: 2px; padding: 8px; } }
 @media (max-width: 520px) { .files li.tx { flex-wrap: wrap; } .files li.tx .acts { width: 100%; padding-left: 45px; } }
 
-@media (max-width: 700px) { .credit, .top .more { display: none; } }
+@media (max-width: 700px) { .top .more { display: none; } }
 @media (max-width: 480px) {
   .top .mark b { font-size: 20px; }
   /* on a phone the signed-in pill is only Sign out, so it and EN/GR fit beside the wordmark (Alex, 22 Oct) */
@@ -566,8 +565,8 @@ html.lm-on { overflow: hidden; }
 /* the Studio pill: plain glass like its neighbours, its purple only under the mouse (Alex, 10 Nov) */
 .top .more.studio { background: var(--glass); border-color: var(--glass-edge); transition: background .25s, border-color .25s; }
 .top .more.studio i { background: rgba(255,255,255,.12); transition: background .25s; }
-.top .more.studio:hover, .top .more.studio:focus-visible { background: linear-gradient(135deg, rgba(167,139,250,.65), rgba(109,40,217,.6)); border-color: rgba(196,181,253,.45); }
-.top .more.studio:hover i, .top .more.studio:focus-visible i { background: conic-gradient(from 210deg, #a78bfa, #6d28d9, #3b0764, #7c3aed, #a78bfa); }
+.top .more.studio:hover, .top .more.studio:focus-visible { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.22); }
+.top .more.studio:hover i, .top .more.studio:focus-visible i { background: linear-gradient(180deg, #ff3b2f, #d40000); }
 
 /* the link's window, in plain rows (Alex, 10 Nov) */
 .lm-card { gap: 16px; padding: 20px; }
@@ -1008,3 +1007,1079 @@ html.glassed .card { background: linear-gradient(170deg, rgba(43,48,56,var(--car
 }
 @media (max-width: 560px) { .br-bgs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .own-logo { max-height: 30px; max-width: 100px; margin-left: 10px; padding-left: 10px; } }
 html.branded .sw.on i { background: var(--red); box-shadow: 0 0 12px rgba(var(--acc-rgb), .45); }
+
+/* Drive on a phone as Google Drive's app (Alex, 27 Nov, its screenshot): the search pill with the menu sign at its
+   left opens the places from the left, the title with a small sort button, the rows plain with "Sent date · size · left"
+   and ⋯, New transfer a round + over the foot. The computer is unchanged. */
+.dv-menu-btn, .dv-veil, .dv-sortbtn { display: none; }
+.dv-trow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dv-trow .dv-title { margin: 6px 4px 0; }
+@media (max-width: 900px) {
+  .dv-side .dv-nav { margin: 0; }
+}
+@media (max-width: 560px) {
+  .dv-top { flex-wrap: nowrap; }
+  .dv-search { order: 0; flex: 1 1 auto; padding-left: 6px; height: 50px; }
+  .dv-menu-btn { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; padding: 0; flex: none; }
+  .dv-menu-btn svg { width: 22px; height: 22px; }
+  .dv-views { margin-right: 0; }
+  .dv-views button[data-v="list"] { display: none; }
+  .dv-views:has(button[data-v="grid"].on) button[data-v="list"] { display: grid; }
+  .dv-views:has(button[data-v="grid"].on) button[data-v="grid"] { display: none; }
+  .dv-views { padding: 0; border: 0; background: none; }
+  .dv-views button { width: 40px; height: 40px; background: none !important; }
+  .dv-exit { display: none; }
+  .dv-trow { margin-top: 2px; }
+  .dv-trow .dv-title { margin: 0; font-size: 24px; }
+  .dv-sortbtn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 6px 0 12px; border: 0; border-radius: 999px; background: none; color: var(--text); font: 500 14px var(--sans); cursor: pointer; }
+  .dv-sortbtn[hidden] { display: none; }
+  .dv-sortbtn svg { width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: rgba(var(--acc-rgb, 212,0,0), .22); color: var(--red-hi); }
+  .dv-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 12px; }
+  .dv-chips::-webkit-scrollbar { display: none; }
+  .dv-chip { flex: none; }
+  /* the places as a drawer from the left */
+  .dv-side { position: fixed; z-index: 160; top: 0; bottom: 0; left: 0; width: min(300px, 82vw); padding: calc(18px + env(safe-area-inset-top)) 14px 18px; gap: 14px; background: rgba(24,26,31,.97); border-right: 1px solid var(--line-2); box-shadow: 24px 0 60px rgba(0,0,0,.5); transform: translateX(-105%); transition: transform .32s var(--ease); overflow-y: auto; }
+  html.dv-drawer .dv-side { transform: none; }
+  .dv-side .dv-nav { display: grid; overflow: visible; margin: 0; padding: 0; }
+  .dv-side .dv-nav button { height: 46px; background: none; }
+  .dv-side .dv-nav button.on { background: rgba(var(--acc-rgb, 212,0,0), .2); }
+  .dv-side .dv-store { display: grid; margin-top: auto; }
+  .dv-veil { display: block; position: fixed; inset: 0; z-index: 150; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  html.dv-drawer .dv-veil { opacity: 1; pointer-events: auto; }
+  /* fixed layers must be placed by the screen: the card's glass (backdrop-filter) would hold them */
+  .card.wide.is-drive { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(20,22,26,.82); animation: none; transform: none; filter: none; }
+  .card.wide.is-drive > .dv { animation: none; transform: none; filter: none; }
+  .dv-side .dv-new { align-self: stretch; justify-content: center; }
+  /* rows: plain, roomy, the second line as Drive's */
+  .dv-tr { min-height: 72px; border-bottom: 0; padding: 0 2px; }
+  .dv-ic { width: 40px; height: 40px; border-radius: 12px; }
+  .dv-nm b { font-size: 15.5px; font-weight: 500; }
+  .dv-nm small:not(.dv-mob):not(.keep) { display: none; }
+  .dv-nm .dv-mob { font: 12.5px var(--sans); color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.dv-fab { display: none; }
+@media (max-width: 560px) {
+  html.dv-on .dv-fab { display: grid; place-items: center; position: fixed; z-index: 140; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 60px; height: 60px; border: 0; border-radius: 22px; background: var(--red); color: var(--on-acc, #fff); box-shadow: 0 14px 34px rgba(var(--acc-rgb, 212,0,0), .4); cursor: pointer; transition: transform .2s var(--spring); }
+  html.dv-on .dv-fab:active { transform: scale(.92); }
+  html.dv-drawer .dv-fab { opacity: 0; pointer-events: none; }
+  .dv-fab svg { width: 26px; height: 26px; }
+}
+@media (max-width: 560px) {
+  /* one pill as Drive's: the menu sign, the search and the view sign inside it */
+  .dv-top { height: 54px; padding: 0 6px; gap: 2px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--line); }
+  .dv-top:focus-within { background: rgba(255,255,255,.11); border-color: var(--line-2); }
+  .dv-top .dv-search { height: 100%; padding: 0 4px; background: none !important; border: 0; }
+  .dv-top .dv-search > svg { display: none; }
+}
+/* the top tabs fit a phone with DriveMode and MyBrand (Alex, 28 Nov): tighter, still one line */
+@media (max-width: 560px) { .tabs { gap: 2px; padding: 3px; } .tabs button { padding: 8px 10px; font-size: 13px; } }
+/* Studio Delivery as a tab of the bar (Alex, 28 Nov): a link drawn as the other tabs, with the Studio's violet;
+   while the bar shows, the Studio pill at the top steps aside */
+.tabs a.tab-studio { flex: none; padding: 9px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 650; color: var(--muted); text-decoration: none; white-space: nowrap; transition: background .2s, color .2s; }
+.tabs a.tab-studio:hover { color: var(--text); }
+.tabs a.tab-studio:active { transform: scale(.93); }
+body:has(#tabs:not([hidden])) .top .more.studio { display: none; }
+@media (max-width: 560px) { .tabs a.tab-studio { padding: 8px 10px; font-size: 13px; } .tabs a.tab-studio span { display: none; } }
+@media (max-width: 560px) { .tabs { gap: 1px; padding: 3px; margin-left: 10px; margin-right: 10px; max-width: calc(100% - 20px); } .tabs button, .tabs a.tab-studio { padding: 8px 8px; font-size: 12.5px; } }
+/* who sent it on one line, "sent you" under it, centred (Alex, 29 Nov) */
+#get-sub { white-space: pre-line; text-align: center; }
+/* the sender's logo larger, the name half as far under it; THEMADLIONS as its wordmark (Alex, 29 Nov) */
+#v-get .brand-top img { max-height: 78px; max-width: 240px; }
+#v-get .brand-top:not([hidden]) + #get-sub { margin-top: -26px !important; }
+#get-sub .gs-tml { font-family: Jost, var(--disp); font-weight: 300; letter-spacing: .12em; text-transform: uppercase; }
+#get-sub .gs-tml b { font-weight: 800; }
+/* MyBrand's preview as the real page (Alex, 29 Nov): the logo larger, the name then "sent you" under it, close to the logo */
+.brp-top img { max-height: 58px; max-width: 190px; }
+.brp-from { white-space: pre-line; font-size: 14px; line-height: 1.35; }
+.brp-from.near { margin-top: -6px; }
+.brp-from .gs-tml { font-family: Jost, var(--disp); font-weight: 300; letter-spacing: .12em; text-transform: uppercase; }
+.brp-from .gs-tml b { font-weight: 800; }
+/* DriveMode as a drive (Alex, 30 Nov): Upload, New transfer, New folder as wide as the column; folders in the column and
+   at the top of My files; a small box at the foot while files go up; a menu at the pointer on a right click */
+.dv-acts3 { display: grid; gap: 8px; }
+.dv-acts3 .dv-new { align-self: stretch; width: 100%; justify-content: flex-start; height: 46px; padding: 0 18px; border-radius: 15px; font-size: 14.5px; }
+.dv-acts3 .dv-new.dv-sec { background: rgba(255,255,255,.07); color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); border: 1px solid var(--line); }
+.dv-acts3 .dv-new.dv-sec:hover { background: rgba(255,255,255,.12); filter: none; }
+.dv-acts3 .dv-new svg { width: 19px; height: 19px; }
+.dv-nav-k { display: block; margin: 12px 14px 4px; font: 600 10.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); opacity: .8; }
+.dv-nav button.dv-drop, .dv-ftr.dv-drop, .dv-ftile.dv-drop { background: rgba(var(--acc-rgb, 212,0,0), .22) !important; color: var(--text); box-shadow: inset 0 0 0 1.5px rgba(var(--acc-rgb, 212,0,0), .6); }
+.dv-ic.dv-fic { --kc: #f5b942; }
+.dv-ftr { cursor: pointer; }
+.dv-fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.dv-ftile { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 16px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid var(--line); cursor: pointer; transition: background .15s; }
+.dv-ftile:hover { background: rgba(255,255,255,.1); }
+.dv-ftile svg { width: 20px; height: 20px; color: #f5b942; flex: none; }
+.dv-ftile b { flex: 1; min-width: 0; font: 500 14px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-ftile em { font: 12px var(--mono); font-style: normal; opacity: .55; }
+.dv-tr[draggable="true"], .dv-tile[draggable="true"] { -webkit-user-drag: element; }
+.dv-menu hr { border: 0; height: 1px; background: var(--line); margin: 5px 8px; }
+.dv-ask { display: grid; gap: 10px; padding: 14px; min-width: 260px; }
+.dv-ask b { font: 600 14px var(--sans); }
+.dv-ask .in { height: 42px; }
+.dv-ask-row { display: flex; justify-content: flex-end; gap: 8px; }
+.dv-ask-row .pill { width: auto; height: 36px; display: inline-flex; justify-content: center; }
+.dv-upbox { position: fixed; z-index: 190; right: 22px; bottom: 22px; width: min(340px, calc(100vw - 28px)); display: grid; gap: 6px; padding: 14px 16px; border-radius: 18px; background: rgba(28,30,36,.96); border: 1px solid var(--line-2); box-shadow: 0 24px 60px rgba(0,0,0,.5); color: var(--text); animation: dv-pop .2s var(--ease) both; }
+.dv-upbox[hidden] { display: none; }
+.dv-up-h { display: flex; align-items: center; gap: 10px; }
+.dv-up-h b { flex: 1; font: 600 14px var(--sans); }
+.dv-up-h .pill { width: auto; height: 30px; padding: 0 14px; display: inline-flex; }
+.dv-upbox small { font: 12px var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-upbox .dv-up-err { color: #ff8a80; white-space: normal; }
+.dv-up-x { width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(255,255,255,.08); color: var(--text); cursor: pointer; }
+.dv-up-x svg { width: 15px; height: 15px; }
+@media (max-width: 560px) {
+  .dv-upbox { left: 14px; right: 14px; width: auto; bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .dv-fgrid { grid-template-columns: 1fr 1fr; }
+}
+/* MyDrive's preview (Alex, 30 Nov): the file big, a player for video and sound, round buttons under it */
+.dv-pv { position: fixed; inset: 0; z-index: 180; display: grid; place-items: center; padding: 24px; }
+.dv-pv[hidden] { display: none; }
+.dv-pv-veil { position: absolute; inset: 0; background: rgba(6,7,9,.72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.dv-pv-card { position: relative; width: min(1100px, 100%); max-height: calc(100dvh - 48px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; padding: 16px; border-radius: 26px; background: rgba(24,26,31,.94); border: 1px solid var(--line-2); box-shadow: 0 40px 100px rgba(0,0,0,.6); animation: dv-pop .22s var(--ease) both; }
+.dv-pv-top { display: flex; align-items: center; gap: 12px; padding: 0 4px; }
+.dv-pv-name { flex: 1; min-width: 0; display: grid; }
+.dv-pv-name b { font: 600 16px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-pv-name small { font: 12.5px var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-pv-stage { position: relative; min-height: 240px; display: grid; place-items: center; border-radius: 18px; background: rgba(0,0,0,.35); overflow: hidden; }
+.dv-pv-stage img, .dv-pv-stage video { display: block; max-width: 100%; max-height: calc(100dvh - 230px); object-fit: contain; }
+.dv-pv-stage video { width: 100%; background: #000; }
+.dv-pv-stage.k-audio { background: none; min-height: 0; }
+.dv-pv-aud { width: 100%; }
+.dv-pv-aud .aud { margin: 0; }
+.dv-pv-none { display: grid; justify-items: center; gap: 8px; padding: 50px 20px; color: var(--muted); text-align: center; }
+.dv-pv-none svg { width: 44px; height: 44px; }
+.dv-pv-none span { color: var(--text); font: 500 15px var(--sans); }
+.dv-pv-acts { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.dv-pv-b { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; background: rgba(255,255,255,.07); color: var(--text); cursor: pointer; transition: background .15s, transform .15s var(--spring); flex: none; }
+.dv-pv-b:hover { background: rgba(255,255,255,.13); }
+.dv-pv-b:active { transform: scale(.92); }
+.dv-pv-b svg { width: 19px; height: 19px; }
+.dv-pv-b.on { color: #f5b942; }
+.dv-pv-b.on svg path { fill: currentColor; }
+.dv-pv-b.ok { background: rgba(47,211,107,.22); color: #2fd36b; }
+.dv-pv-nav { position: absolute; top: 50%; translate: 0 -50%; background: rgba(0,0,0,.5); border-color: rgba(255,255,255,.18); }
+.dv-pv-nav.l { left: 12px; } .dv-pv-nav.r { right: 12px; }
+html.dv-pv-on .dv-upbox { z-index: 195; }
+.dv-flink { width: auto; height: 34px; padding: 0 14px; display: inline-flex; gap: 8px; margin: 6px auto 0 12px; }
+.dv-flink svg { width: 16px; height: 16px; }
+.dv-flink[hidden] { display: none; }
+.dv-ask-note { font: 12px var(--sans); color: var(--muted); }
+@media (max-width: 560px) {
+  .dv-pv { padding: 0; place-items: end stretch; }
+  .dv-pv-card { width: 100%; max-height: 100dvh; border-radius: 24px 24px 0 0; padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); }
+  .dv-pv-stage img, .dv-pv-stage video { max-height: 60dvh; }
+  .dv-pv-acts { gap: 8px; }
+  .dv-pv-b { width: 42px; height: 42px; }
+}
+/* the three buttons in one row, matte glass like the rest of the page; the column a little wider (Alex, 30 Nov) */
+@media (min-width: 901px) { .dv { grid-template-columns: 300px minmax(0, 1fr); } }
+@media (min-width: 1400px) { .dv { grid-template-columns: 320px minmax(0, 1fr); } }
+.dv-acts3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dv-acts3 .dv-new, .dv-acts3 .dv-new.dv-sec { height: 70px; padding: 0 4px; border-radius: 18px; flex-direction: column; justify-content: center; gap: 7px; font: 500 12px var(--sans); color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); filter: none; }
+.dv-acts3 .dv-new:hover { background: rgba(255,255,255,.11); }
+.dv-acts3 .dv-new span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.dv-acts3 .dv-new svg { width: 21px; height: 21px; color: var(--muted); }
+.dv-acts3 .dv-new.dv-up { background: rgba(var(--acc-rgb, 212,0,0), .16); border-color: rgba(var(--acc-rgb, 212,0,0), .38); }
+.dv-acts3 .dv-new.dv-up svg { color: var(--red-hi); }
+.dv-acts3 .dv-new.dv-up:hover { background: rgba(var(--acc-rgb, 212,0,0), .24); }
+html.branded .dv-acts3 .dv-new { color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+/* the star on each file: a tap puts it in Favorites (Alex, 30 Nov) */
+.dv-star { width: 34px; height: 34px; border-radius: 50%; border: 0; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; opacity: .55; transition: opacity .15s, color .15s, transform .18s var(--spring); flex: none; }
+.dv-star svg { width: 18px; height: 18px; }
+.dv-tr:hover .dv-star, .dv-tile:hover .dv-star, .dv-star:focus-visible { opacity: 1; }
+.dv-star:hover { background: rgba(255,255,255,.12); color: var(--text); }
+.dv-star:active { transform: scale(.85); }
+.dv-star.on { opacity: 1; color: #f5b942; }
+.dv-star.on svg path { fill: currentColor; }
+.c-m { gap: 2px; align-items: center; }
+@media (hover: none) { .dv-star { opacity: .8; } }
+.dv-table:not(.got) .dv-tr { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1.5fr) 98px 98px 88px 84px 74px; }
+@media (min-width: 901px) { .dv-table:not(.got) .dv-tr { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1.6fr) 110px 120px 100px 96px 78px; } }
+@media (max-width: 900px) { .dv-table:not(.got) .dv-tr { grid-template-columns: minmax(0, 1fr) 88px 80px 74px; } }
+@media (max-width: 560px) { .dv-table:not(.got) .dv-tr { grid-template-columns: minmax(0, 1fr) 72px; } }
+/* small windows (New folder, Rename, Get link) in the middle of the screen, in glass (Alex, 30 Nov) */
+.dv-pop.mid { inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(6,7,9,.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.dv-pop.mid[hidden] { display: none; }
+.dv-pop.mid .dv-menu.dv-ask { width: min(380px, 100%); max-width: none; padding: 20px; gap: 14px; border-radius: 24px; background: linear-gradient(170deg, rgba(58,62,72,.5), rgba(26,28,33,.62)); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 30px 80px rgba(0,0,0,.5); -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%); }
+.dv-pop.mid .dv-ask b { font-size: 16px; text-align: center; }
+.dv-pop.mid .dv-ask .in { height: 46px; border-radius: 14px; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.12); }
+.dv-pop.mid .dv-ask-note { text-align: center; }
+.dv-pop.mid .dv-ask-row { justify-content: center; }
+.dv-pop.mid .dv-ask-row .pill { min-width: 112px; height: 40px; border-radius: 20px; }
+.dv-pop.mid .dv-ask-row .pill:not(.main) { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: var(--text); }
+/* Studio Delivery in MyDrive (Alex, 30 Nov) */
+.dv-table.dv-stu-t .dv-tr { grid-template-columns: minmax(0, 1fr) !important; cursor: pointer; }
+.dv-tr.dv-stu.off { opacity: .5; cursor: default; }
+.dv-up-back { width: 34px; height: 34px; margin-right: 8px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.07); color: var(--text); display: inline-grid; place-items: center; vertical-align: middle; cursor: pointer; }
+.dv-up-back svg { width: 18px; height: 18px; }
+
+/* Studio's tab only for a Pro (Alex, 2 Dec) */
+.tabs a.tab-studio[hidden] { display: none; }
+
+/* the chosen tab's glass slides between tabs (2 Dec: "animation everywhere"); until measured, the tab carries it itself */
+.tabs { position: relative; }
+.tabs::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 0; width: var(--lw, 0); transform: translateX(var(--lx, 0)); border-radius: 999px; background: rgba(255,255,255,.14); opacity: 0; pointer-events: none; transition: transform .42s var(--ease), width .42s var(--ease), opacity .2s; }
+.tabs.lensed::before { opacity: 1; }
+.tabs.lensed button.on { background: transparent; }
+.tabs button, .tabs a.tab-studio { position: relative; z-index: 1; }
+@media (max-width: 560px) { .tabs::before { top: 3px; bottom: 3px; } }
+@media (prefers-reduced-motion: reduce) { .tabs::before { transition: none; } }
+/* On a phone what stands alone is centred (Alex, 2 Dec): MyBrand's small titles, colours and choices. Lists keep their left edge. */
+@media (max-width: 640px) {
+  .br-box h3 { justify-content: center; gap: 10px; text-align: center }
+  .br-box > .br-sws, .br-box > .br-fonts, .br-box > .br-bgs, .br-box > .br-logo { justify-content: center; justify-items: center }
+  .br-box > small, .br-box > .br-note, .br-box > p { text-align: center }
+}
+/* MyDrive on a phone: one card, as Send has (Alex, 2 Dec): the inner frame is gone */
+@media (max-width: 760px) {
+  .card.wide.is-drive .dv-main { padding: 4px 2px 6px; border: 0; border-radius: 0; background: none; }
+}
+
+/* MyDrive without its dark frame: the files stand straight on the background (Alex, 2 Dec) */
+.card.wide.is-drive { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; }
+.card.wide.is-drive::before, .card.wide.is-drive::after { display: none; }
+/* and on a phone small tiles, three across: the picture, its name under it, the menu on the picture's corner (the star is in that menu) */
+@media (max-width: 760px) {
+  .dv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .dv-tile { position: relative; padding: 5px 5px 7px; gap: 5px; border-radius: 14px; }
+  .dv-tile .dv-pic { order: -1; aspect-ratio: 4 / 3; border-radius: 10px; }
+  .dv-tile .dv-pic > svg { width: 28px; height: 28px; }
+  .dv-tile .dv-tn { gap: 0; justify-content: center; }
+  .dv-tile .dv-tn .dv-ic, .dv-tile .dv-tn .dv-star { display: none; }
+  .dv-tile .dv-tn b { font-size: 11.5px; text-align: center; }
+  .dv-tile .dv-tn .dv-more { position: absolute; top: 9px; right: 9px; width: 24px; height: 24px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; z-index: 1; }
+  .dv-tile .dv-tn .dv-more svg { width: 14px; height: 14px; }
+  .dv-tile .dv-meta { font-size: 9.5px; text-align: center; padding: 0; }
+  .dv-tile .dv-n { font-size: 10px; padding: 2px 6px; }
+  .dv-fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
+/* MyDrive on a computer wears the cards' own glass, as My transfers and MyBrand (Alex, 2 Dec: "everything is see-through, almost nothing reads"): the side and the files are two panes of it; the phone keeps its files straight on the picture */
+@media (min-width: 761px) {
+  .card.wide.is-drive .dv-side, .card.wide.is-drive .dv-main { background: linear-gradient(170deg, rgba(43,48,56,.42), rgba(20,22,26,.5)); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14); -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%); border-radius: 26px; }
+  .card.wide.is-drive .dv-side { padding: 14px; }
+  /* an entrance kept on the card or on .dv (animation fill) shuts their panes' blur off from the picture behind */
+  .card.wide.is-drive, .card.wide.is-drive > .dv { animation: none; transform: none; filter: none; opacity: 1; }
+  html.glassed .card.wide.is-drive .dv-side, html.glassed .card.wide.is-drive .dv-main { background: linear-gradient(170deg, rgba(43,48,56,var(--card-a1)), rgba(20,22,26,var(--card-a2))); }
+}
+/* MyBrand's logo shows whole, in a square (Alex, 2 Dec: "it hides inside") */
+.br-tile.logo { width: 84px; height: 84px; aspect-ratio: 1 / 1; padding: 10px; box-sizing: border-box; }
+.br-tile.logo img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+
+/* Settings is a tab of the bar, where Admin was; the gear in the account's pill and the Admin tab are not shown (Alex, 2 Dec) */
+.who .who-set { display: none !important; }
+.tabs a.tab-set.on { color: var(--text); }
+
+/* the background stands still: no slow zoom under the blurred cards (it made every change of tab heavy), a short fade on the first visit only */
+.bg img, .bg.on img { transform: none !important; transition: opacity .45s ease !important; }
+html.bg-now .bg img { transition: none !important; opacity: 1 !important; }
+
+/* a video's or photo's own small picture in its row's icon */
+.files .fi, .dv-ic { position: relative; overflow: hidden; }
+.row-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+/* on a computer My transfers, MyDrive, MyBrand and Admin are one width, as Studio's pages, so the window does not change size from tab to tab (Alex, 2 Dec) */
+@media (min-width: 900px) {
+  /* as wide as MyDrive always was: the whole page less 18 px a side (Alex, 2 Dec, second pass: "you made them smaller; all as MyDrive") */
+  /* 15% narrower than the whole page (Alex, 2 Dec, third pass: "all but Send the same size, 15% less wide than now") */
+  .card.wide, #v-brand, .card.wide.is-drive { width: 85%; max-width: 1700px; }
+  main:has(> .card.wide:not([hidden])) { padding-left: 18px; padding-right: 18px; }
+}
+
+/* From tab to tab one soft move (Alex, 2 Dec: "everything kicks, the menus hop; something smooth, soft"). Until now each
+   row, line and box of a window came in on its own (30 to 48 small animations a change of tab); now the window alone comes
+   in, a short fade in its place (28 Dec: no rise any more, it hopped on top of the slide), and nothing inside it moves by itself. */
+@keyframes win-soft { from { opacity: 0; } to { opacity: 1; } }
+.card { animation: win-soft .32s cubic-bezier(.2, .7, .2, 1) backwards; }
+.card > *, .pane, .pane > *, .rp, .files li, .dv-tr, .dv-tile { animation: none; }
+@media (min-width: 761px) { .card.wide.is-drive .dv-side, .card.wide.is-drive .dv-main { animation: win-soft .32s cubic-bezier(.2, .7, .2, 1) backwards; } }
+@media (max-width: 760px) { .card.wide.is-drive > .dv { animation: win-soft .32s cubic-bezier(.2, .7, .2, 1) backwards; } }
+@media (prefers-reduced-motion: reduce) { .card, .card.wide.is-drive .dv-side, .card.wide.is-drive .dv-main, .card.wide.is-drive > .dv { animation: none; } }
+/* the bar's words have one line height on every page, so the bar is 44 px here and in Studio (it was 48 there) */
+.tabs button, .tabs a.tab-studio { line-height: 16px; }
+/* room for the scroll bar is kept, so the centred bar does not step sideways when a longer tab brings one */
+html { scrollbar-gutter: stable; }
+
+/* the time left while uploading: one quiet line that keeps its height, so nothing moves when it appears */
+.up-eta { margin: 4px 0 0; min-height: 20px; font-size: 14px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; opacity: .92; }
+
+/* Apple and Google under Sign in: a quiet "or" with a line each side, then two even glass pills */
+.sso { display: grid; gap: 10px; }
+.sso-or { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--dim); text-transform: lowercase; }
+.sso-or::before, .sso-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.sso-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.sso-b { justify-content: center; gap: 9px; height: 44px; }
+.sso-b .sso-i { width: 18px; height: 18px; flex: none; stroke: none; }
+.sso-b[disabled] { opacity: .55; }
+#v-in.rc-on .sso { display: none; }
+
+/* Sign out: a small round button at the end of the account pill, the same on the Send pages and in Studio */
+.acc-out { width: 26px; height: 26px; flex: none; padding: 0; margin: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: inherit; background: rgba(255,255,255,.1); -webkit-appearance: none; appearance: none; }
+.acc-out:hover { background: rgba(255,255,255,.22); color: #fff; }
+.acc-out svg { width: 14px; height: 14px; display: block; }
+
+/* ===================== LIQUID GLASS (Alex, 3 Dec, version C of the sample https://claude.ai/artifact/Qi3DZs7mZCNrm5ADvXMnuL) =====================
+   No outline round any frame: deeper glass, a bright gloss in the top-left corner, a faint warm light at the bottom-right,
+   a soft red glow under the big frames and a slow shine that passes across them. The same on RoarTransfer and Studio. */
+:root { --lq-fill: linear-gradient(150deg, rgba(60,52,46,.55), rgba(16,14,13,.62));
+  --lq-gloss: radial-gradient(45% 60% at 0% 0%, rgba(255,255,255,.2), transparent 60%), radial-gradient(30% 40% at 100% 100%, rgba(255,140,110,.1), transparent 70%);
+  --lq-shadow: 0 40px 90px -30px rgba(0,0,0,.7), 0 0 60px -20px rgba(var(--acc-rgb, 229,48,42), .25);
+  --lq-small: 0 18px 40px -22px rgba(0,0,0,.6) }
+@keyframes lq-sweep { 0%, 100% { transform: translateX(0) rotate(18deg) } 50% { transform: translateX(260%) rotate(18deg) } }
+.card, .brp-card, .card.wide.is-drive .dv-side, .card.wide.is-drive .dv-main, html.glassed .card, html.glassed .card.wide.is-drive .dv-side, html.glassed .card.wide.is-drive .dv-main { background: var(--lq-gloss), var(--lq-fill); border-color: transparent; box-shadow: var(--lq-shadow); -webkit-backdrop-filter: blur(34px) saturate(180%); backdrop-filter: blur(34px) saturate(180%) }
+.card.wide.is-drive { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none }
+@media (max-width: 760px) { .card.wide.is-drive .dv-main { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none } }
+
+/* My Brand lives in Settings now (Alex, 3 Dec): no tab of its own; a way back to Settings, the Studio box and the site's look */
+#tab-brand { display: none !important }
+.br-back { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 10px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--text); text-decoration: none; font-weight: 600; font-size: 13.5px; justify-self: start; margin-bottom: 6px }
+.br-back:hover { background: rgba(255,255,255,.14) }
+.br-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.br-two > div { display: grid; gap: 6px; min-width: 0 }
+.br-two small { color: var(--muted); font-size: 12px }
+.br-tile.wide { aspect-ratio: 16 / 7; width: 100% }
+.br-tile.wide img { width: 100%; height: 100%; object-fit: cover }
+.br-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px }
+.br-look { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; border: 0; cursor: pointer; background: #1c1f24 center / cover; overflow: hidden; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08) }
+.br-look span { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 6px; font-size: 11.5px; font-weight: 600; background: linear-gradient(transparent, rgba(0,0,0,.65)) }
+.br-look.on { box-shadow: inset 0 0 0 2px var(--red-hi, #ff5a50), 0 0 0 3px rgba(var(--acc-rgb, 212,0,0), .25) }
+@media (max-width: 560px) { .br-two { grid-template-columns: 1fr } }
+
+/* My Files (Alex, 3 Dec): one tab with Transfers | Drive at the top, MyDrive no longer a tab of its own */
+#tab-drive { display: none !important }
+.card.wide.is-drive { display: grid }
+
+/* ===================== SHEEN (Alex, 3 Dec: "in the end I want this", version A of https://claude.ai/artifact/Qi3DZs7mZCNrm5ADvXMnuL)
+   replaces Liquid: no outline, a soft light falling from the top, lighter glass; corners kept clean (no sweep, no clip) */
+:root { --lq-fill: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 38%, rgba(20,22,26,.38));
+  --lq-gloss: radial-gradient(70% 55% at 22% 0%, rgba(255,255,255,.16), transparent 70%);
+  --lq-shadow: 0 30px 70px -20px rgba(0,0,0,.55);
+  --lq-small: 0 16px 36px -20px rgba(0,0,0,.5) }
+.card, .brp-card, .card.wide.is-drive .dv-side, .card.wide.is-drive .dv-main, html.glassed .card, html.glassed .card.wide.is-drive .dv-side, html.glassed .card.wide.is-drive .dv-main { -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%) }
+
+/* Clean rounded corners on iPhone (Alex, 3 Dec: "the frames' edges break, a black line"): Safari does not round a backdrop
+   blur that sits on the card itself, so the glass is drawn on a layer behind the card, masked to its own curve; the
+   shadow stays on the card */
+html body .card:not(.is-drive), html body .brp-card { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 0 !important; position: relative; isolation: isolate }
+html body .card:not(.is-drive)::before, html body .brp-card::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--lq-gloss), var(--lq-fill); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000); overflow: hidden }
+html.glassed body .card:not(.is-drive)::before { background: var(--lq-gloss), linear-gradient(170deg, rgba(43,48,56,var(--card-a1)), rgba(20,22,26,var(--card-a2))) }
+
+/* Clean edges everywhere (Alex, 3 Dec: "the corners of every window and box are broken, on the whole site").
+   Safari does not cut a box's own backdrop blur at its round corners: it showed as a straight bright line under rows,
+   cards and panels. The big frames already blur what is behind them (on a masked layer), so nothing inside them blurs
+   again; every box inside gets one even fine rim, and a soft shadow all round instead of one pulled in under it. */
+html[data-look="rt"] :is(#view, .card) *:not([class*="menu"]):not([class*="pop"]):not([class*="sheet"]):not([class*="modal"]):not(.dv-side):not(.dv-main) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
+html[data-look="rt"]:not([data-theme="light"]) :is(#view, .card) .glass:not(:is(.stage, .notes, .mstats, .extras, .scard)):not([class*="menu"]):not([class*="pop"]) { border: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 12px 34px -6px rgba(0,0,0,.28) !important; background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.045)) !important }
+
+/* Admin > Design (Alex, 3 Dec) */
+.ds { display: grid; gap: 16px; margin-top: 6px }
+.ds h3 { margin: 0 0 10px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600 }
+.ds-group, .ds-sample { padding: 16px 18px; border-radius: 20px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1) }
+.ds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 22px }
+.ds-row { display: grid; gap: 6px; padding: 8px 0; min-width: 0 }
+.ds-top { display: flex; align-items: center; gap: 8px; min-height: 26px }
+.ds-top b { font-size: 13.5px; font-weight: 600; flex: 1; min-width: 0 }
+.ds-v { font: 12px/1 ui-monospace, Menlo, monospace; color: var(--muted) }
+.ds-row.set .ds-v { color: var(--text) }
+.ds-x { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: var(--muted); cursor: pointer }
+.ds-x:hover { color: var(--text); background: rgba(255,255,255,.12) }
+.ds-x[hidden] { display: none }
+.ds-row input[type=range] { width: 100%; accent-color: var(--red-hi, #e5302a) }
+.ds-row input[type=color] { width: 100%; height: 36px; padding: 2px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); cursor: pointer }
+.ds-row .in { width: 100%; box-sizing: border-box }
+.ds-sample .files { margin: 0; padding: 0; list-style: none }
+.ds-li { display: flex; align-items: center; gap: 12px; padding: 10px 12px }
+.ds-th { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #3a3036, #1c181b); flex: none }
+.ds-tx { display: grid; gap: 2px } .ds-tx small { color: var(--muted) }
+.ds-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px }
+.ds-acts { position: sticky; bottom: 12px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 12px; border-radius: 999px; background: rgba(20,20,24,.82); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 14px 40px rgba(0,0,0,.4) }
+.ds-note { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); padding-left: 8px }
+@media (max-width: 600px) { .ds-acts { border-radius: 22px; justify-content: center } .ds-note { flex-basis: 100%; text-align: center; padding: 0 } }
+.ds-acts { background: rgba(18,18,22,.95); padding: 8px; gap: 8px }
+.ds-acts .pill.sm { padding: 0 16px; height: 38px; font-size: 13.5px }
+@media (max-width: 600px) { .ds-acts { display: grid; grid-template-columns: 1fr 1fr; padding: 8px; border-radius: 20px } .ds-acts .ds-note { grid-column: 1 / -1 } .ds-acts #ds-save { grid-column: 1 / -1 } .ds-acts .pill.sm { padding: 0 10px } }
+/* RoarDrive's two panes: the same clean edges as every frame (Alex, 4 Dec, the line under them): the glass on a masked
+   layer so Safari keeps the corners, an even fine rim, a soft shadow all round */
+@media (min-width: 901px) {
+html .card.wide.is-drive .dv-side, html .card.wide.is-drive .dv-main { position: relative; isolation: isolate; background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 1px solid rgba(255,255,255,.14) !important; box-shadow: 0 24px 60px -10px rgba(0,0,0,.34) !important }
+html .card.wide.is-drive .dv-side::before, html .card.wide.is-drive .dv-main::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--lq-gloss), var(--lq-fill); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000) }
+}
+/* the name column has room for the name (it was cut to four letters) */
+@media (min-width: 901px) { .dv-table:not(.got) .dv-tr { grid-template-columns: minmax(0, 3fr) minmax(0, 1.2fr) 74px 92px 78px 70px 78px; gap: 10px; } }
+
+/* RoarDrive's preview (Alex, 4 Dec: "the video plays clean with no frame at all; everything the frame had goes into one frame
+   under it with the link's details, as wide as the video, which you make bigger"): the picture alone, then one glass frame */
+html.dv-pv-on .lm { z-index: 200; }
+.dv-pv:has(> .dv-pv-col) { display: block; overflow-y: auto; overscroll-behavior: contain; padding: 24px; }
+.dv-pv:has(> .dv-pv-col) > .dv-pv-veil { position: fixed; background: rgba(6,7,9,.86); }
+.dv-pv-col { position: relative; width: min(1400px, 100%); margin: 0 auto; display: grid; gap: 14px; animation: dv-pop .22s var(--ease) both; }
+.dv-pv-col > .dv-pv-stage { min-height: 200px; border: 0; border-radius: 16px; background: none; box-shadow: none; }
+.dv-pv-col > .dv-pv-stage video, .dv-pv-col > .dv-pv-stage img { width: 100%; max-height: calc(100dvh - 120px); border-radius: 16px; }
+.dv-pv-col > .dv-pv-stage img { width: auto; margin: 0 auto; }
+.dv-pv-col > .dv-pv-stage.k-other { background: rgba(255,255,255,.04); }
+.dv-pv-count { position: absolute; top: 12px; left: 50%; translate: -50% 0; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.55); font: 600 12px var(--sans); color: #fff; }
+.dv-pv-info > .lm-card { width: 100% !important; max-height: none; overflow: visible; animation: none; padding: 20px 22px 22px !important; border-radius: 22px; align-content: start; }
+.dv-pv-info .lm-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 24px; align-items: start; }
+.dv-pv-info .lm-cols.one { grid-template-columns: minmax(0, 1fr); }
+.dv-pv-info .lm-c1, .dv-pv-info .lm-c2 { display: grid; gap: 14px; min-width: 0; align-content: start; }
+.dv-pv-info .lm-c1 > .lm-st { justify-content: flex-start; text-align: left; }
+.dv-pv-info .lm-delrow { display: flex; justify-content: center; padding-top: 2px; }
+.dv-pv-info .lm-tools { justify-content: flex-start; }
+.dv-pv-info .lm-cols.one .lm-tools { justify-content: center; }
+@media (max-width: 760px) {
+  .dv-pv:has(> .dv-pv-col) { padding: calc(10px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom)); }
+  .dv-pv-col > .dv-pv-stage video, .dv-pv-col > .dv-pv-stage img { max-height: 62dvh; border-radius: 12px; }
+  .dv-pv-info > .lm-card { padding: 16px !important; }
+  .dv-pv-info .lm-cols { grid-template-columns: minmax(0, 1fr); }
+  .dv-pv-info .lm-tools { justify-content: center; }
+  .dv-pv-info .lm-c1 > .lm-st { justify-content: center; text-align: center; }
+}
+
+/* the frame under a preview, compact (Alex, 4 Dec: "more gathered, minimal, no reason for it"): the state in the head,
+   the link's buttons, the round tools and the bin on one row, smaller everything */
+.dv-pv-info > .lm-card { gap: 12px; padding: 14px 16px 16px !important; border-radius: 20px; }
+.dv-pv-info .lm-h .fi { width: 34px; height: 34px; border-radius: 11px; }
+.dv-pv-info .lm-h .ft b { font-size: 15px; }
+.dv-pv-info .lm-st2 { display: flex; align-items: center; gap: 6px; justify-content: flex-start !important; font-size: 11.5px; }
+.dv-pv-info .lm-st2 i { width: 6px; height: 6px; }
+.dv-pv-info .lm-cols { gap: 10px 18px; }
+.dv-pv-info .lm-c1, .dv-pv-info .lm-c2 { gap: 10px; }
+.dv-pv-info .lm-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dv-pv-info .lm-acts .pill { width: auto; height: 36px; padding: 0 14px; font-size: 13px; gap: 6px; }
+.dv-pv-info .lm-acts .pill svg { width: 15px; height: 15px; }
+.dv-pv-info .lm-acts .dv-pv-b { width: 36px; height: 36px; }
+.dv-pv-info .lm-acts .dv-pv-b svg { width: 16px; height: 16px; }
+.dv-pv-info .lm-acts .dv-pv-b:first-of-type { margin-left: 4px; }
+.dv-pv-info .lm-trash { color: #ff6b61; border-color: rgba(255,90,80,.3); background: rgba(255,60,50,.08); }
+.dv-pv-info .lm-trash:hover { background: rgba(255,60,50,.18); }
+.dv-pv-info .lm-mail { gap: 6px; }
+.dv-pv-info .lm-mail .in { height: 36px; font-size: 13px; }
+.dv-pv-info .lm-mail .pill { height: 36px; padding: 0 14px; font-size: 13px; }
+.dv-pv-info .lm-mail .pill svg { width: 15px; height: 15px; }
+.dv-pv-info .ex-card { gap: 8px; padding: 10px 12px; border-radius: 16px; }
+.dv-pv-info .ex-k { font-size: 12px; }
+.dv-pv-info .ex-v { font-size: 14px; }
+.dv-pv-info .ex-chips { gap: 5px; flex-wrap: nowrap; }
+.dv-pv-info .ex-chip { flex: 1; height: 28px; padding: 0 8px; font-size: 12px; }
+.dv-pv-info .ex-max { font-size: 10.5px; }
+.dv-pv-info .lm-set { border-radius: 14px; }
+.dv-pv-info .lm-row { min-height: 0; padding: 7px 12px; }
+.dv-pv-info .lm-row .k { font-size: 13px; }
+.dv-pv-info .lm-row .k small { font-size: 10.5px; }
+.dv-pv-info .lm-row .pw-in { height: 32px; font-size: 12.5px; }
+.dv-pv-info .lm-fold { padding: 8px 12px; border-radius: 14px; font-size: 13px; }
+.dv-pv-info .lm-to .to-chip { font-size: 12px; }
+@media (max-width: 760px) { .dv-pv-info .lm-acts { justify-content: center; } .dv-pv-info .lm-acts .pill { flex: 1; } .dv-pv-info .ex-chips { flex-wrap: wrap; } }
+.dv-pv-info .lm-acts .pill, .dv-pv-info .lm-mail .pill { min-height: 0 !important; height: 36px !important; white-space: nowrap; box-shadow: none; }
+.dv-pv-info .ex-chip { white-space: nowrap; }
+@media (max-width: 760px) {
+  .dv-pv-info .lm-acts .pill { flex: 1 1 calc(50% - 3px); }
+  .dv-pv-info .lm-acts .dv-pv-b:first-of-type { margin-left: 0; }
+  .dv-pv-info .lm-row.pw-row { flex-wrap: nowrap; }
+  .dv-pv-info .lm-row .pw-in { width: 150px !important; height: 32px !important; font-size: 16px; }
+  .dv-pv-info .ex-chip { flex: 1 1 auto; padding: 0 6px; }
+}
+
+/* Painted glass (Alex, 5 Dec, F of https://claude.ai/artifact/Kuqjz6MpNbUB3EFPLgynyH, a little darker): on a computer My
+   files' two frames wear a blurred copy of the background made once by home.js bgBlur (--bgb, laid like the .bg picture:
+   cover, centred, fixed to the screen), so nothing is blurred live behind them. It fades in over the glass (has-bgb),
+   then the glass under it is switched off (bgb-done); without it the frames keep the glass above */
+@media (min-width: 901px) {
+  html .card.wide.is-drive .dv-side::after, html .card.wide.is-drive .dv-main::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .6s ease; background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 35%), linear-gradient(rgba(10,11,14,.7), rgba(10,11,14,.7)), var(--bgb, none) center / cover fixed no-repeat }
+  html.has-bgb .card.wide.is-drive .dv-side::after, html.has-bgb .card.wide.is-drive .dv-main::after { opacity: 1 }
+  html.has-bgb .card.wide.is-drive .dv-side, html.has-bgb .card.wide.is-drive .dv-main { border-color: rgba(255,255,255,.14) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 24px 60px -10px rgba(0,0,0,.34) !important }
+  html.bgb-done .card.wide.is-drive .dv-side::before, html.bgb-done .card.wide.is-drive .dv-main::before { display: none !important }
+}
+/* My files fits the screen (Alex, 5 Dec: "a scroll bar that is not needed"): on a computer the drive is exactly as tall
+   as the room between the header and the footer's links, so the page itself never scrolls; only the list (.dv-body)
+   scrolls, inside the right-hand frame with no visible bar, so the search, title and filters stay and the frame's glass
+   (its ::before / ::after) never scrolls away (Alex, 5 Dec: it did when the whole frame scrolled) */
+@media (min-width: 901px) {
+  .dv { height: max(420px, calc(100dvh - 252px)); min-height: 0; }
+  .dv-side, .dv-main { min-height: 0; overflow: hidden; }
+  .dv-side > .dv-nav { align-content: start; }
+  .dv-main > .dv-body, .dv-side > .dv-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .dv-main > .dv-body::-webkit-scrollbar, .dv-side > .dv-nav::-webkit-scrollbar { display: none; }
+  .dv-main > .dv-body { padding-top: 4px; -webkit-mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 28px), transparent); }
+}
+/* the phone's list stands straight on the picture: no square blurred box behind it (Alex, 5 Dec) */
+@media (max-width: 900px) { html .card.wide.is-drive .dv-main { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: none !important; border: 0 !important; box-shadow: none !important } }
+/* the painted glass of My files on every other page and on the menu (Alex, 5 Dec: "the same on every page but Send"):
+   the background blurred once (--bgb, home.js bgBlur) laid on the frame at its own place, no live blur */
+@media (min-width: 901px) {
+  html.has-bgb #tabs.tabs, html.has-bgb #v-brand::before, html.has-bgb #v-admin::before { background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 35%), linear-gradient(rgba(10,11,14,.7), rgba(10,11,14,.7)), var(--bgb) center / cover fixed no-repeat !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
+  html.has-bgb #tabs.tabs { border: 1px solid rgba(255,255,255,.14) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 14px 34px -10px rgba(0,0,0,.4) !important }
+  html.has-bgb #v-brand::before, html.has-bgb #v-admin::before { box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), inset 0 1px 0 rgba(255,255,255,.1) }
+}
+/* Admin made tidy (Alex, 5 Dec: "it says All transfers on top, is all that needed; steady, no scroll bar, the buttons
+   gathered and grouped"): no title, the tabs on top as Settings', each part a soft rounded tile; on a computer the frame
+   stands still and only the chosen tab scrolls, with no scroll bar */
+#v-admin > #adm-h1, #v-admin > #adm-sub { display: none !important }
+#v-admin > .adm-tab { margin: 2px auto 4px; flex: none; max-width: 100%; overflow-x: auto; scrollbar-width: none }
+#v-admin > .adm-tab::-webkit-scrollbar { display: none }
+#v-admin .pane > h2, #v-admin .pane .two h2 { margin: 6px 4px 8px; }
+#v-admin .bar2 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 4px }
+#v-admin .bar2 .view-as { display: flex; gap: 8px; flex-wrap: wrap }
+#v-admin .pane > .store, #v-admin .pane .two > div, #v-admin #adm-web .chart, #v-admin .pane > .bgs, #v-admin .pane > ul.files { border-radius: 20px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09); padding: 14px 16px }
+#v-admin .pane .two { gap: 14px }
+#v-admin .pane .two > div > h2:first-child { margin-top: 0 }
+#v-admin .pane .two .chart, #v-admin .pane .two .kinds, #v-admin .pane .two ul.files { border: 0; background: none; padding: 0 }
+#v-admin .facts > * { border-radius: 18px }
+@media (min-width: 901px) {
+  #v-admin.card.wide:not([hidden]) { display: flex !important; flex-direction: column; gap: 12px; height: max(460px, calc(100dvh - 250px)); min-height: 0; overflow: hidden }
+  #v-admin > .pane:not([hidden]) { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 2px 10px; align-content: start; -webkit-mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 24px), transparent) }
+  #v-admin > .pane::-webkit-scrollbar { display: none }
+  #v-admin > :not(.pane) { flex: none }
+}
+/* My Brand inside Settings (Alex, 5 Dec): Settings' own frame, title and row of tabs (as studio/style.css .set4), then
+   version A: the parts as tabs at the left, the chosen one under them, the preview at the right; on a computer it stands still */
+#v-brand.card.wide { width: min(1180px, 100%); }
+.bset { display: flex; flex-direction: column; gap: 16px; min-height: 0; text-align: left; }
+.bset-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.bset-h { grid-column: 2; font: 600 30px/1.1 var(--disp, 'Jost', sans-serif); margin: 0; text-align: center; letter-spacing: 0; }
+.bset-save { grid-column: 3; justify-self: end; display: flex; gap: 8px; }
+.bset-tw { display: flex; justify-content: center; min-width: 0; }
+.bset-tabs, .bset-subs { display: flex; gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+.bset-tabs::-webkit-scrollbar, .bset-subs::-webkit-scrollbar { display: none; }
+.bset-tabs a, .bset-tabs span, .bset-subs button { flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: none; font: 600 13.5px var(--sans); color: var(--muted); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .2s, color .2s; }
+.bset-tabs a:hover, .bset-subs button:hover { color: var(--text); }
+.bset-tabs span.on, .bset-subs button.on { background: rgba(255,255,255,.15); color: var(--text); }
+.bset-subs button { height: 32px; padding: 0 13px; font-size: 13px; }
+.bset-tw.sub { justify-content: flex-start; }
+.bset-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; min-height: 0; }
+.bset-ed { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.bset-scroll { display: grid; gap: 12px; align-content: start; min-height: 0; }
+#v-brand .br-box { border-radius: 20px; }
+#v-brand .br-pv { position: static; min-height: 0; }
+@media (min-width: 901px) {
+  #v-brand.card.wide:not([hidden]) { height: max(460px, calc(100dvh - 300px)); margin-top: 7px; display: flex !important; flex-direction: column; overflow: hidden; }
+  #v-brand > .bset { flex: 1 1 auto; }
+  .bset-body { flex: 1 1 auto; }
+  .bset-scroll { flex: 1 1 auto; overflow-y: auto; scrollbar-width: none; padding: 2px 2px 10px; -webkit-mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 22px), transparent); }
+  .bset-scroll::-webkit-scrollbar { display: none; }
+  #v-brand .br-pv { display: flex; flex-direction: column; overflow: hidden; }
+  #v-brand .br-pv > :not(.br-pvk) { flex: 1 1 auto; min-height: 0; }
+}
+@media (max-width: 900px) {
+  .bset-top { grid-template-columns: minmax(0, 1fr) auto; }
+  .bset-h { grid-column: 1; text-align: left; font-size: 26px; }
+  .bset-save { grid-column: 2; }
+  .bset-tw { justify-content: flex-start; }
+  .bset-body { grid-template-columns: minmax(0, 1fr); }
+  #v-brand .br-pv { order: -1; }
+}
+/* the same places as Studio's Settings, so going from tab to tab nothing moves (measured against studio/#settings) */
+#v-brand.card.wide { padding: 27px 28px 28px; }
+.bset-top { position: relative; display: block; }
+.bset-top .bset-h { text-align: center; }
+.bset-save { position: absolute; right: 0; top: 50%; translate: 0 -50%; }
+.bset-tabs, .bset-subs { background: rgba(255,255,255,.07); }
+.bset-tabs span.on, .bset-subs button.on { background: linear-gradient(145deg, rgba(64,68,76,.95), rgba(36,39,45,.95)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+@media (max-width: 900px) {
+  .bset-top { display: contents; }
+  .bset-top .bset-h { font-size: 26px; text-align: center; }
+  .bset-save { position: static; translate: none; order: 10; justify-content: center; }
+  #v-brand .br-pv { overflow: hidden; }
+  #v-brand .br-pv > :not(.br-pvk) { zoom: .72; }
+}
+.bset-tabs { gap: 0; }
+@media (max-width: 900px) {
+  #v-brand .br-pv > :not(.br-pvk) { zoom: 1; }
+  #v-brand .brp { aspect-ratio: auto; padding: 16px; }
+  #v-brand .brp-card { zoom: .74; }
+  #v-brand .br-pvk { display: none; }
+}
+
+/* one page for the whole site (Alex, 5 Dec): Studio and Settings in a frame kept alive over this page; it fades in over it and
+   out again, the header being the same pixels in both, so only what is under the menu changes (home.js stuShow / stuHide) */
+#rt-stu{position:fixed;top:0;left:0;width:100vw;height:100%;border:0;margin:0;padding:0;z-index:8000;background:transparent;color-scheme:dark;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,visibility 0s linear .24s}
+html.stu-on #rt-stu.ld{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .24s ease}
+html.stu-now #rt-stu{transition:none!important}
+html.stu-on,html.stu-on body{overflow:hidden;overscroll-behavior:none}
+html.stu-wait main{visibility:hidden;animation:stu-w 0s 4s forwards}
+@keyframes stu-w{to{visibility:visible}}
+/* the round sign-out of the account pill the same on every tab (Alex, 6 Dec): a pill rule gave it padding and pushed its sign aside */
+#who #out2.acc-out { padding: 0; border-radius: 50%; background: rgba(255,255,255,.08); display: grid; place-items: center }
+#who #out2.acc-out:hover { background: rgba(255,255,255,.22) }
+/* MyDrive's top row one height (Alex, 6 Dec): the list / grid pair and the round close as tall as the search, 52px */
+@media (min-width: 901px) {
+  .dv-top .dv-search { height: 48px !important; box-sizing: border-box }
+  .dv-top .dv-views { height: 48px; box-sizing: border-box; padding: 3px; align-items: center }
+  .dv-top .dv-views button { width: 46px; height: 40px }
+  .dv-top .dv-exit { width: 48px; height: 48px }
+}
+/* Admin > Backgrounds: a picture turned off stays, dim, with a crossed eye (Alex, 6 Dec) */
+.bgs .tile .x.vis { right: 40px; }
+.bgs .tile .x.vis svg { width: 15px; height: 15px; }
+.bgs .tile.off img { opacity: .32; filter: grayscale(1); transition: opacity .2s, filter .2s; }
+.bgs .tile.off .x.vis { background: rgba(212,0,0,.85); }
+/* MyDrive's places: FOLDERS with a fine line to its right, one's own folders under it (Alex, 6 Dec) */
+.dv-nav-k.dv-nav-kl { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.dv-nav-k.dv-nav-kl::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.22), transparent); }
+#dv-title[hidden] { display: none !important; }
+/* MyDrive's tiles: only the picture, the star and the menu on its top corner (Alex, 6 Dec) */
+.dv-tile.dv-tile2 { padding: 0; gap: 0; border: 0; background: none; border-radius: 14px; }
+.dv-tile.dv-tile2:hover { background: none; }
+.dv-tile.dv-tile2 .dv-pic { border-radius: 14px; aspect-ratio: 4 / 3; }
+.dv-tile2 .dv-tacts { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; z-index: 1; }
+.dv-tile2 .dv-tacts .dv-star, .dv-tile2 .dv-tacts .dv-more { width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,.42); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; opacity: 1; }
+.dv-tile2 .dv-tacts .dv-star svg, .dv-tile2 .dv-tacts .dv-more svg { width: 15px; height: 15px; }
+.dv-tile2 .dv-tacts .dv-star.on { color: #f5b942; }
+.dv-tile2 .dv-tacts .dv-star:hover, .dv-tile2 .dv-tacts .dv-more:hover { background: rgba(0,0,0,.6); }
+@media (max-width: 760px) {
+  .dv-tile2 .dv-tacts { top: 5px; right: 5px; gap: 4px; }
+  .dv-tile2 .dv-tacts .dv-star, .dv-tile2 .dv-tacts .dv-more { width: 24px; height: 24px; }
+  .dv-tile2 .dv-tacts .dv-star svg, .dv-tile2 .dv-tacts .dv-more svg { width: 13px; height: 13px; }
+}
+/* MyDrive's list: Name and Access, the other columns only when ticked in the ⋮ beside the views (Alex, 6 Dec) */
+@media (min-width: 761px) { .dv-table.dv-cols .dv-tr { grid-template-columns: var(--dvcols) !important; } .dv-table.dv-cols .dv-tr > .c-to { display: block; } }
+.dv-views .dv-colsbtn { color: var(--muted); }
+.dv-views .dv-colsbtn svg { width: 18px; height: 18px; }
+@media (max-width: 760px) { .dv-views .dv-colsbtn { display: none !important; } }
+/* Greek off for now (Alex, 6 Dec): no EN | GR anywhere */
+html:not(.rt-greek) .lang { display: none !important; }
+/* Bin / Expired: Empty bin at the right of the row (Alex, 6 Dec) */
+.dv-trow .dv-v-bin { margin-left: auto; }
+.dv-trow .dv-v-bin[hidden], #dv-chips[hidden] { display: none !important; }
+.dv-trow .dv-v-bin:disabled { opacity: .45; cursor: default; }
+/* tiles in 16:9 (Alex, 6 Dec) */
+.dv-tile.dv-tile2 .dv-pic { aspect-ratio: 16 / 9 !important; }
+/* the top of every window one height, 48px (Alex, 6 Dec): MyDrive's search row, Admin's tabs; Studio and Settings in studio/style.css */
+@media (min-width: 901px) {
+  #adm-tab { height: 48px; box-sizing: border-box; align-items: center }
+  #adm-tab button { height: 40px; padding-top: 0; padding-bottom: 0 }
+}
+@media (min-width: 901px) { #v-admin > .adm-tab { margin-top: -10px } }
+/* the ⋮ shows only in the list and folds away into the capsule in the big tiles (Alex, 6 Dec) */
+.dv-views .dv-colsbtn { overflow: hidden; transition: width .32s var(--ease, ease), opacity .2s, transform .32s var(--ease, ease); }
+.dv-views:not(.is-list) .dv-colsbtn { width: 0 !important; min-width: 0; padding: 0; opacity: 0; transform: scale(.6); pointer-events: none; }
+.dv-table.dv-cols .c-to .dv-to { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+/* the kinds beside the views (Alex, 6 Dec): Videos, Pictures, Other; a second tap shows everything again */
+.dv-kinds { margin-right: 8px; }
+@media (max-width: 760px) { .dv-kinds { margin-right: 4px; } }
+@media (max-width: 560px) { .dv-kinds button { width: 32px !important; } .dv-kinds button.on { color: var(--red-hi, #ff453a); } }
+/* the glass comes in softly after a page change, never at once (Alex, 6 Dec) */
+main > .card { transition: -webkit-backdrop-filter .45s ease, backdrop-filter .45s ease; }
+html:active-view-transition main > .card { -webkit-backdrop-filter: blur(0) saturate(100%); backdrop-filter: blur(0) saturate(100%); }
+/* on a phone the kinds get a line of their own under the search (Alex, 6 Dec) */
+@media (max-width: 560px) {
+  .dv-top { flex-wrap: wrap !important; }
+  .dv-top .dv-kinds { order: 9; flex: 1 0 100%; justify-content: center; gap: 10px; margin: 4px 0 0; }
+  .dv-top .dv-kinds button { width: 44px !important; height: 36px; }
+}
+/* a folder's Get link as a round chain between the kinds and the views (Alex, 6 Dec) */
+.dv-top .dv-flink { flex: none; width: 48px; height: 48px; margin-right: 8px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); display: grid; place-items: center; cursor: pointer; padding: 0; transition: background .2s, transform .18s; }
+.dv-top .dv-flink:hover { background: rgba(255,255,255,.14); }
+.dv-top .dv-flink:active { transform: scale(.92); }
+.dv-top .dv-flink[hidden] { display: none; }
+.dv-top .dv-flink svg { width: 19px; height: 19px; }
+.dv-top .dv-flink .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 900px) { .dv-top .dv-flink { width: 40px; height: 40px; margin-right: 4px; } }
+#dv-title[hidden] { display: none !important; }
+/* every gap in MyDrive's top row the same as the search's to the first sign (Alex, 6 Dec) */
+@media (min-width: 561px) { .dv-top > * { margin-left: 0 !important; margin-right: 0 !important; } }
+/* no X in MyDrive (Alex, 6 Dec): the folder's link takes its place at the end of the row */
+#dv-exit { display: none !important; }
+/* no fade over the first row of MyDrive's files (Alex, 6 Dec); only the foot still fades */
+@media (min-width: 901px) { .dv-main > .dv-body { padding-top: 8px; -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); } }
+.dv-top .dv-flink { margin: 0 !important; }
+@media (min-width: 901px) {
+  #v-admin > .pane:not([hidden]), .bset-scroll { -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent) !important; mask-image: linear-gradient(#000 calc(100% - 24px), transparent) !important; }
+}
+/* the preview: picture and bar in the middle of the screen; the bar one small column (Alex, 6 Dec) */
+.dv-pv:has(> .dv-pv-col) .dv-pv-col { min-height: calc(100dvh - 48px); align-content: center; }
+.dv-pv-col > .dv-pv-stage video, .dv-pv-col > .dv-pv-stage img { max-height: calc(100dvh - 230px); }
+.dv-pv-info > .lm-card { padding: 14px 16px !important; gap: 10px !important; border-radius: 20px; }
+.lmb-h { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.lmb-h .fi { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: rgba(212,0,0,.18); color: #ff8f86; }
+.lmb-h .fi svg { width: 17px; height: 17px; }
+.lmb-h .ft { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.lmb-h .ft b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lmb-h .ft small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lmb-h .ft small i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin: 0 5px 1px 0; vertical-align: middle; background: #888; }
+.lmb-h .ft small i.on { background: #2fd36b; } .lmb-h .ft small i.soon { background: #f5b942; } .lmb-h .ft small i.off { background: #777; }
+.lmb-acts { flex: none; display: flex; align-items: center; gap: 6px; }
+.lmb-acts .pill.sm { height: 36px; padding: 0 14px; font-size: 13px; }
+.lmb-acts .lm-tools, .lmb-acts > div { display: flex; gap: 6px; margin: 0; padding: 0; }
+.lmb-acts button:not(.pill) { width: 36px; height: 36px; }
+.lmb-r2 { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lmb-r2 .lmb-mail { flex: 1; min-width: 0; gap: 6px; }
+.lmb-r2 .lmb-mail .in { height: 38px; font-size: 13px; padding: 0 16px; }
+.lmb-r2 .lmb-mail .pill { height: 38px; padding: 0 16px; font-size: 13px; }
+.lmb-pills { flex: none; display: flex; gap: 6px; }
+.lmb-pill { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--muted); font: 500 13px var(--sans); cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; }
+.lmb-pill b { color: var(--text); font-weight: 600; }
+.lmb-pill svg { width: 15px; height: 15px; }
+.lmb-pill:hover { background: rgba(255,255,255,.1); color: var(--text); }
+.lmb-pill.on { background: rgba(255,255,255,.16); color: var(--text); border-color: rgba(255,255,255,.22); }
+.lmb-panel { display: grid; gap: 8px; animation: dv-pop .18s var(--ease) both; }
+.lmb-panel .lm-fold, .lmb-panel .lm-ev { display: none !important; }
+.lmb-panel[data-tab="exp"] .lm-set, .lmb-panel[data-tab="exp"] .sm-acts { display: none !important; }
+.lmb-panel[data-tab="sec"] .ex-card { display: none !important; }
+.lmb-panel .ex-card, .lmb-panel .lm-set { margin: 0; }
+.lmb-to { font-size: 12px; }
+@media (max-width: 760px) {
+  .lmb-h { flex-wrap: wrap; }
+  .lmb-acts { order: 3; flex: 1 0 100%; justify-content: center; flex-wrap: wrap; }
+  .lmb-r2 { flex-direction: column; align-items: stretch; }
+  .lmb-pills { justify-content: center; }
+}
+/* no New transfer in MyDrive (Alex, 6 Dec): Upload and New folder share the row */
+#dv-new { display: none !important; }
+.dv-acts3 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+/* Upload and New folder as tall and placed as the search beside them, pills with the sign beside the word (Alex, 6 Dec) */
+@media (min-width: 901px) {
+  .dv-acts3 .dv-new, .dv-acts3 .dv-new.dv-sec { height: 48px; flex-direction: row; gap: 8px; border-radius: 999px; font: 600 13.5px var(--sans); }
+  .dv-acts3 .dv-new svg { width: 17px; height: 17px; }
+}
+@media (min-width: 901px) {
+  .dv-side .dv-acts3 { margin-top: 8px; }
+  .dv-side #dv-nav { margin-top: 26px; }
+}
+/* the top row's labels (Alex, 6 Dec): a small dark glass pill that rises under the sign */
+@media (hover: hover) {
+  .dv-top [data-tip] { position: relative; }
+  .dv-top [data-tip]::after { content: attr(data-tip); position: absolute; top: calc(100% + 10px); left: 50%; z-index: 30; padding: 6px 11px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+    font: 600 12px var(--sans); letter-spacing: .01em; color: #fff; background: rgba(20,22,26,.86); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.1);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); opacity: 0; transform: translate(-50%, -4px) scale(.96); transition: opacity .16s ease, transform .2s cubic-bezier(.2,.8,.2,1); }
+  .dv-top [data-tip]:hover::after { opacity: 1; transform: translate(-50%, 0) scale(1); transition-delay: .25s; }
+  .dv-views.is-list .dv-colsbtn { overflow: visible; }
+}
+/* Maybe you mean (Alex, 6 Dec): one quiet line under the search, the names as small glass pills */
+.dv-sugg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 4px; font: 500 12.5px var(--sans); color: var(--muted); }
+.dv-sugg[hidden] { display: none; }
+.dv-sugg > span { margin-right: 2px; }
+.dv-sugg button { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); font: 600 12.5px var(--sans); cursor: pointer; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background .2s; }
+.dv-sugg button:hover { background: rgba(255,255,255,.14); }
+/* the search's clear X as white as the words (Alex, 6 Dec) */
+.dv-search input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-left: 8px; cursor: pointer; background: var(--text, #fff);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6 6 18' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6 6 18' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / 16px no-repeat; opacity: 1; }
+.dv-search input[type="search"]::-webkit-search-cancel-button:hover { opacity: 1; }
+/* MyDrive's top row alive (Alex, 6 Dec: "like water"): the folder's link grows out of the row and goes back into it, the search
+   gives way and takes the room back on the same spring; every sign answers the finger */
+.dv-top .dv-search { transition: flex-basis .55s cubic-bezier(.34,1.4,.64,1), width .55s cubic-bezier(.34,1.4,.64,1); }
+.dv-top > .dv-flink { overflow: hidden; transition: width .55s cubic-bezier(.34,1.56,.64,1), margin .55s cubic-bezier(.34,1.56,.64,1), opacity .3s ease, transform .55s cubic-bezier(.34,1.56,.64,1), border-radius .55s ease; }
+.dv-top > .dv-flink:not(.show) { width: 0 !important; min-width: 0; margin-left: -10px !important; opacity: 0; transform: scale(.3); border-width: 0; pointer-events: none; }
+.dv-top > .dv-flink.show { animation: dv-blob .7s cubic-bezier(.34,1.3,.64,1); }
+@keyframes dv-blob { 0% { border-radius: 40% 60% 55% 45% / 55% 40% 60% 45%; } 45% { border-radius: 58% 42% 40% 60% / 42% 60% 40% 58%; } 100% { border-radius: 50%; } }
+.dv-top .dv-views button, .dv-top .dv-flink { transition-property: background, color, transform, width, margin, opacity, border-radius; }
+.dv-top .dv-views button { transition-duration: .25s; transition-timing-function: cubic-bezier(.34,1.56,.64,1); }
+.dv-top .dv-views button:hover { transform: scale(1.06); }
+.dv-top .dv-views button:active { transform: scale(.9); }
+.dv-top .dv-views button.on { animation: dv-pick .4s cubic-bezier(.34,1.56,.64,1); }
+@keyframes dv-pick { 0% { transform: scale(.82); } 100% { transform: scale(1); } }
+.dv-sugg:not([hidden]) { animation: dv-pop .22s var(--ease) both; }
+@media (prefers-reduced-motion: reduce) { .dv-top > *, .dv-top .dv-views button { transition: none !important; animation: none !important; } }
+/* the chain as a pill that says what it copies (Alex, 6 Dec) */
+.dv-top > .dv-flink { width: auto; display: inline-flex; align-items: center; gap: 8px; padding: 0 18px 0 15px; border-radius: 999px; max-width: 240px; font: 600 13px var(--sans); white-space: nowrap; transition: max-width .55s cubic-bezier(.34,1.56,.64,1), padding .55s cubic-bezier(.34,1.56,.64,1), margin .55s cubic-bezier(.34,1.56,.64,1), opacity .3s ease, transform .55s cubic-bezier(.34,1.56,.64,1), background .2s; }
+.dv-top > .dv-flink:not(.show) { width: auto !important; max-width: 0; padding: 0; }
+.dv-top > .dv-flink.show { animation: none; }
+.dv-top > .dv-flink .fl-t { display: inline; }
+.dv-top > .dv-flink.done { background: rgba(47,211,107,.18); border-color: rgba(47,211,107,.4); }
+@media (max-width: 900px) { .dv-top > .dv-flink { width: auto !important; height: 40px; padding: 0 12px; font-size: 12px; } }
+/* A folder's link opens a folder (Alex, 6 Dec: "like my folders in My Files, only one folder"): a wider card, the
+   folder's name, how many and how big, then its files as tiles, 16:9 pictures with a round download in the corner,
+   the name and size under; ended files greyed; a picture or video opens big. */
+.card#v-get.gf-on { width: min(980px, 100%); }
+.gfold { display: grid; gap: 14px; }
+.gf-n { margin: -6px 0 0; text-align: center; font-size: 13px; color: var(--mute, rgba(255,255,255,.62)); }
+.gf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.gf-t { display: grid; gap: 6px; min-width: 0; }
+.gf-t > b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gf-t > small { font-size: 11.5px; color: var(--mute, rgba(255,255,255,.6)); margin-top: -4px; }
+.gf-pic { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); display: grid; place-items: center; }
+.gf-pic.open { cursor: zoom-in; }
+.gf-pic img, .gf-pic video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+.gf-pic.open:hover img, .gf-pic.open:hover video { transform: scale(1.04); }
+.gf-ic svg { width: 34px; height: 34px; opacity: .7; }
+.gf-play { position: absolute; left: 10px; bottom: 10px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.42); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; pointer-events: none; }
+.gf-play svg { width: 13px; height: 13px; }
+.gf-dl { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.42); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; border: 1px solid rgba(255,255,255,.18); transition: transform .25s cubic-bezier(.3,1.6,.5,1), background .2s; }
+.gf-dl:hover { transform: scale(1.08); background: rgba(0,0,0,.6); }
+.gf-dl svg { width: 15px; height: 15px; }
+.gf-t.off { opacity: .45; }
+.gf-x { position: absolute; top: 8px; right: 8px; font-style: normal; font-size: 11px; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.5); color: #fff; }
+.gf-lb { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 4vh 4vw; background: rgba(6,7,9,.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); animation: gf-in .22s ease both; }
+.gf-lb.out { animation: gf-out .2s ease both; }
+.gf-lb img, .gf-lb video { max-width: 100%; max-height: 92vh; border-radius: 16px; box-shadow: 0 30px 90px rgba(0,0,0,.6); }
+.gf-lbx { position: absolute; top: 18px; right: 18px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); color: #fff; cursor: pointer; }
+.gf-lbx svg { width: 16px; height: 16px; }
+@keyframes gf-in { from { opacity: 0 } } @keyframes gf-out { to { opacity: 0 } }
+@media (max-width: 560px) { .gf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+/* Empty bin rides in the top row and grows out at the right, as the folder's link does (Alex, 6 Dec) */
+.dv-top > .dv-binbtn.show:disabled { opacity: .45; cursor: default; }
+.dv-top > .dv-binbtn:not(:disabled):hover { background: rgba(255,80,70,.16); border-color: rgba(255,80,70,.35); }
+/* Our own question window (Alex, 6 Dec), in place of the browser's confirm: the menus' dark glass */
+.rt-ask { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: rgba(6,7,9,.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: rta-in .2s ease both; }
+.rt-ask.out { animation: rta-out .18s ease both; }
+.rt-ask-card { width: min(380px, 100%); padding: 22px 22px 18px; border-radius: 18px; background: rgba(28,30,35,.92); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06); -webkit-backdrop-filter: blur(24px) saturate(140%); backdrop-filter: blur(24px) saturate(140%); color: #fff; display: grid; gap: 18px; animation: rta-pop .32s cubic-bezier(.3,1.4,.5,1) both; }
+.rt-ask-card p { margin: 0; font-size: 14.5px; line-height: 1.45; text-align: center; color: rgba(255,255,255,.9); white-space: pre-line; }
+.rt-ask-row { display: flex; gap: 10px; justify-content: center; }
+.rt-ask-row .pill { min-width: 110px; justify-content: center; }
+.rt-ask-row .pill.red { background: rgba(235,59,48,.92); border-color: rgba(255,120,110,.5); color: #fff; box-shadow: 0 8px 24px rgba(235,59,48,.35); }
+.rt-ask-row .pill.red:hover { background: #ff453a; }
+@keyframes rta-in { from { opacity: 0 } } @keyframes rta-out { to { opacity: 0 } }
+@keyframes rta-pop { from { opacity: 0; transform: scale(.92) } }
+/* Dragging a file onto a place in the column (Alex, 6 Dec) */
+.dv-ghost { position: fixed; top: -200px; left: -400px; display: flex; align-items: center; gap: 10px; max-width: 280px; padding: 6px 14px 6px 6px; border-radius: 14px; background: rgba(30,32,38,.96); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 14px 40px rgba(0,0,0,.5); color: #fff; font: 600 13px var(--sans); }
+.dv-ghost img, .dv-ghost .dv-gic { width: 38px; height: 38px; flex: none; border-radius: 9px; object-fit: cover; background: rgba(255,255,255,.08); display: grid; place-items: center; }
+.dv-ghost .dv-gic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.dv-ghost b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.dv-dragging #dv-nav :is([data-fold], [data-nav="all"], [data-nav="expired"]) { transition: background .18s, box-shadow .18s, transform .25s cubic-bezier(.3,1.5,.5,1); }
+body.dv-dragging #dv-nav :is([data-nav="received"], [data-nav="got"], [data-nav="mailed"], [data-nav="studio"]) { opacity: .4; }
+#dv-nav .dv-drop { transform: scale(1.03); }
+#dv-nav [data-nav="expired"].dv-drop { background: rgba(255,69,58,.2) !important; box-shadow: inset 0 0 0 1.5px rgba(255,69,58,.6); }
+.dv-dropped { animation: dv-dropped .55s cubic-bezier(.3,1.6,.5,1); }
+@keyframes dv-dropped { 40% { transform: scale(1.07) } }
+.dv-note { position: fixed; left: 50%; bottom: 34px; z-index: 10001; translate: -50% 0; padding: 11px 20px; border-radius: 999px; background: rgba(28,30,35,.94); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 16px 44px rgba(0,0,0,.45); color: #fff; font: 600 13px var(--sans); animation: rta-pop .3s cubic-bezier(.3,1.4,.5,1) both; transition: opacity .3s, translate .3s; }
+.dv-note.out { opacity: 0; translate: -50% 8px; }
+/* The foot of the files (Alex, 6 Dec): how many and how big at the left, a minimal size slider at the right that makes
+   the tiles and the rows bigger or smaller (--dvz) */
+.dv-main { position: relative; }
+.dv-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 4px 0; position: sticky; bottom: 0; }
+.dv-foot[hidden] { display: none; }
+.dv-finfo { font-size: 12px; color: var(--mute, rgba(255,255,255,.55)); letter-spacing: .01em; }
+.dv-zoom { -webkit-appearance: none; appearance: none; width: 150px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--red-hi, #ff3b2f) var(--p, 37.5%), rgba(255,255,255,.16) var(--p, 37.5%)); outline: none; cursor: pointer; margin: 0; }
+.dv-zoom::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #f4f4f6; border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4); transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+.dv-zoom::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #f4f4f6; border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.dv-zoom:active::-webkit-slider-thumb { transform: scale(1.15); }
+@media (min-width: 561px) {
+  .dv-grid { grid-template-columns: repeat(auto-fill, minmax(calc(210px * var(--dvz, 1)), 1fr)) !important; }
+  .dv-tr:not(.dv-thead) { min-height: calc(54px * var(--dvz, 1)); }
+  .dv-tr .dv-ic { width: calc(34px * var(--dvz, 1)) !important; height: calc(34px * var(--dvz, 1)) !important; }
+  .dv-tr .dv-nm b { font-size: calc(14px * (.8 + .2 * var(--dvz, 1))); }
+}
+@media (min-width: 901px) {
+  .dv-grid { grid-template-columns: repeat(auto-fill, minmax(calc(240px * var(--dvz, 1)), 1fr)) !important; }
+  .dv-tr:not(.dv-thead) { min-height: calc(62px * var(--dvz, 1)); }
+  .dv-tr .dv-ic { width: calc(38px * var(--dvz, 1)) !important; height: calc(38px * var(--dvz, 1)) !important; }
+  .dv-tr .dv-nm b { font-size: calc(15px * (.8 + .2 * var(--dvz, 1))); }
+}
+@media (max-width: 560px) { .dv-zoom { display: none; } }
+/* Picking many files with a box or Cmd / Shift + click (Alex, 6 Dec) */
+.dv-lasso { position: fixed; z-index: 9000; pointer-events: none; border-radius: 6px; background: rgba(var(--acc-rgb, 255,59,47), .12); border: 1px solid rgba(var(--acc-rgb, 255,59,47), .7); transition: opacity .18s; }
+.dv-lasso.out { opacity: 0; }
+.dv-main { user-select: none; -webkit-user-select: none; }
+.dv-main input, .dv-main textarea { user-select: text; -webkit-user-select: text; }
+.dv-tr.dv-sel { background: rgba(var(--acc-rgb, 255,59,47), .14) !important; box-shadow: inset 0 0 0 1.5px rgba(var(--acc-rgb, 255,59,47), .55); }
+.dv-tile.dv-sel .dv-pic { box-shadow: 0 0 0 2.5px rgba(var(--acc-rgb, 255,59,47), .9), 0 0 0 6px rgba(var(--acc-rgb, 255,59,47), .18); }
+.dv-tile .dv-pic { transition: box-shadow .18s; }
+.dv-ghost.many i { position: absolute; top: -8px; left: 30px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #ff3b2f; color: #fff; font: 700 12px/22px var(--sans); text-align: center; font-style: normal; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+.dv-ghost.many { box-shadow: 0 14px 40px rgba(0,0,0,.5), 6px 6px 0 -1px rgba(30,32,38,.9), 12px 12px 0 -2px rgba(30,32,38,.7); }
+/* In a folder and Favorites the link is the round chain alone again (Alex, 6 Dec) */
+.dv-top > .dv-flink.show.round { width: 48px !important; max-width: 48px; padding: 0; justify-content: center; border-radius: 50%; }
+.dv-top > .dv-flink.round .fl-t { display: none; }
+@media (max-width: 900px) { .dv-top > .dv-flink.show.round { width: 40px !important; max-width: 40px; height: 40px; padding: 0; } }
+.dv-top > .dv-flink.show.round { overflow: visible; }
+/* The card that follows the pointer while a file is dragged (Alex, 6 Dec: "so one sees it is really held") */
+.dv-ghost.dv-float { position: fixed; z-index: 9500; pointer-events: none; transform: translate(-22px, -22px) scale(.9) rotate(0deg); opacity: 0; background: rgba(28,30,36,.98); border: 1.5px solid rgba(255,69,58,.85); box-shadow: 0 0 0 4px rgba(255,69,58,.16), 0 20px 50px rgba(0,0,0,.55); transition: transform .28s cubic-bezier(.3,1.6,.5,1), opacity .18s ease; }
+.dv-ghost.dv-float.up { opacity: 1; transform: translate(-22px, -22px) scale(1.04) rotate(-2.5deg); }
+.dv-ghost.dv-float.gone { opacity: 0; transform: translate(-22px, -22px) scale(.85) rotate(0deg); transition-duration: .2s; }
+.dv-ghost.dv-float.many { box-shadow: 0 0 0 4px rgba(255,69,58,.16), 0 20px 50px rgba(0,0,0,.55), 6px 6px 0 -1px rgba(40,42,48,.95), 12px 12px 0 -2px rgba(40,42,48,.75); }
+.dv-tr.dv-lifted, .dv-tile.dv-lifted { opacity: .38; outline: 1.5px dashed rgba(255,255,255,.4); outline-offset: -2px; border-radius: 14px; transition: opacity .2s; }
+/* What to do with the picked files, in the top row (Alex, 6 Dec): "N selected", Move, Download, Delete; it grows out
+   like the folder's link */
+.dv-top > .dv-selbar { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 48px; padding: 0 5px 0 16px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.06); max-width: 320px; overflow: hidden; white-space: nowrap; transition: max-width .55s cubic-bezier(.34,1.56,.64,1), padding .55s cubic-bezier(.34,1.56,.64,1), opacity .3s ease, transform .55s cubic-bezier(.34,1.56,.64,1), border-width .3s; }
+.dv-top > .dv-selbar:not(.show) { max-width: 0; padding: 0; opacity: 0; transform: scale(.4); border-width: 0; pointer-events: none; }
+.dv-selc { font: 600 13px var(--sans); color: var(--text); margin-right: 8px; }
+.dv-selbar button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: transparent; color: var(--text); display: grid; place-items: center; cursor: pointer; transition: background .2s, transform .2s cubic-bezier(.3,1.6,.5,1); }
+.dv-selbar button:hover { background: rgba(255,255,255,.12); transform: scale(1.06); }
+.dv-selbar button:active { transform: scale(.92); }
+.dv-selbar button svg { width: 18px; height: 18px; }
+.dv-selbar button.red { color: #ff6b61; }
+.dv-selbar button.red:hover { background: rgba(255,69,58,.18); }
+.dv-top > .dv-selbar.show { overflow: visible; }
+@media (max-width: 900px) { .dv-top > .dv-selbar { height: 40px; padding-left: 12px; } .dv-selbar button { width: 32px; height: 32px; } }
+.dv-menu-none { margin: 0; padding: 10px 14px; font-size: 13px; color: var(--mute, rgba(255,255,255,.6)); }
+.dv-search input[type="search"]::-webkit-search-cancel-button { filter: none !important; background: #fff !important; opacity: 1 !important; }
+
+.dv-dragdot { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: .01; pointer-events: none; z-index: -1; }
+.dv-search input[type="search"]:placeholder-shown::-webkit-search-cancel-button { display: none !important; }
+/* Studio Delivery as the other places (Alex, 6 Dec): the delivery's name on its tile, over a soft shade */
+.dv-pic .dv-stn { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 12px 10px; font: 600 12.5px var(--sans); color: #fff; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(transparent, rgba(0,0,0,.62)); pointer-events: none; z-index: 1; }
+.dv-tr.dv-stu .dv-ic { position: relative; overflow: hidden; }
+.dv-tr.dv-stu .dv-ic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dv-tile.off { cursor: default; }
+/* folders among the files as tiles the size of a photo (16:9), drawn in the accent of the moment (Alex, 6 Dec) */
+.dv-foldtile .dv-pic.dv-fpic { background: radial-gradient(90% 120% at 50% 115%, rgba(var(--acc-rgb, 255,59,47), .30), transparent 62%), linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.08); transition: box-shadow .18s, border-color .18s; }
+.dv-foldtile:hover .dv-pic.dv-fpic { border-color: rgba(var(--acc-rgb, 255,59,47), .45); }
+.dv-fart { width: 30%; max-width: 92px; margin-top: -14%; filter: drop-shadow(0 8px 18px rgba(var(--acc-rgb, 255,59,47), .35)); transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
+.dv-foldtile:hover .dv-fart { transform: translateY(-3px) scale(1.04); }
+.dv-fart .fa-back { fill: var(--red, #ff3b2f); opacity: .55; }
+.dv-fart .fa-sheet { fill: #fff; opacity: .92; transition: transform .25s; }
+.dv-foldtile:hover .dv-fart .fa-sheet { transform: translateY(-3px); }
+.dv-fart .fa-front { fill: var(--red, #ff3b2f); }
+.dv-fart .fa-shine { stroke: rgba(255,255,255,.35); stroke-width: 1.2; stroke-linecap: round; fill: none; }
+.dv-foldtile .dv-stn { display: flex; flex-direction: column; gap: 2px; background: none; padding: 0 14px 12px; }
+.dv-foldtile .dv-stn b { font: 600 13.5px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-foldtile .dv-stn small { font: 500 11px var(--sans); opacity: .6; }
+.dv-foldtile.dv-drop .dv-pic { box-shadow: 0 0 0 2.5px rgba(var(--acc-rgb, 255,59,47), .9), 0 0 24px rgba(var(--acc-rgb, 255,59,47), .35); }
+/* the top row on a phone, set straight (Alex, 6 Dec: the view and kind signs floated over the page): line one is the
+   places sign, the search and the two views; line two the kinds, the link, the bin and the picks' bar, each in its place */
+@media (max-width: 560px) {
+  .dv-main .dv-top { height: auto !important; flex-wrap: wrap !important; row-gap: 8px; column-gap: 6px; padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; }
+  .dv-main .dv-top > .dv-menu-btn { order: 1; flex: none; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.08); border: 1px solid var(--line); }
+  .dv-main .dv-top > .dv-search { order: 2; flex: 1 1 0 !important; min-width: 0; width: auto !important; height: 44px !important; padding: 0 14px !important; border-radius: 999px; background: rgba(255,255,255,.08) !important; border: 1px solid var(--line) !important; }
+  .dv-main .dv-top > #dv-views { order: 3; flex: none; height: 44px !important; padding: 3px !important; }
+  .dv-main .dv-top > #dv-views button { width: 38px !important; height: 36px !important; }
+  .dv-main .dv-top > #dv-views #dv-colsbtn { display: none; }
+  .dv-main .dv-top::after { content: ''; order: 4; flex: 0 0 100%; height: 0; }
+  .dv-main .dv-top > .dv-kinds { order: 5; flex: 0 0 auto !important; margin-right: auto !important; justify-content: flex-start; margin: 0 !important; height: 40px; padding: 2px !important; gap: 2px !important; }
+  .dv-main .dv-top > .dv-kinds button { width: 42px !important; height: 34px !important; }
+  .dv-main .dv-top > .dv-flink, .dv-main .dv-top > .dv-binbtn, .dv-main .dv-top > .dv-selbar { order: 6; }
+  .dv-main .dv-top > .dv-flink.show, .dv-main .dv-top > .dv-binbtn.show { height: 40px; }
+  .dv-main .dv-top > .dv-selbar.show { flex: 0 1 auto; justify-content: space-between; height: 44px; }
+}
+/* a picked tile's ring is drawn inside its edge, so the first tile's left side is never cut (Alex, 6 Dec) */
+.dv-tile.dv-sel .dv-pic { box-shadow: none !important; }
+.dv-tile .dv-pic::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; box-shadow: inset 0 0 0 2.5px transparent; transition: box-shadow .18s; }
+.dv-tile.dv-sel .dv-pic::after { box-shadow: inset 0 0 0 2.5px rgba(var(--acc-rgb, 255,59,47), .95), inset 0 0 0 5px rgba(var(--acc-rgb, 255,59,47), .22); }
+.dv-tile.dv-sel .dv-pic > img { filter: brightness(.88); }
+.dv-selbar button[hidden] { display: none !important; }
+
+/* Drop targets keep their lines whole (6 Dec): no scale past the side list's edge, rings drawn inside */
+#dv-nav .dv-drop { transform: none !important; }
+.dv-foldtile.dv-drop .dv-pic { box-shadow: none !important; }
+.dv-foldtile.dv-drop .dv-pic::after { box-shadow: inset 0 0 0 2.5px rgba(var(--acc-rgb, 255,59,47), .95), inset 0 0 0 6px rgba(var(--acc-rgb, 255,59,47), .25) !important; }
+
+/* Share / Copy link: each word dead centre in its own pill, in Safari too (6 Dec) */
+.dv-ask-row .pill { align-items: center; justify-content: center; text-align: center; gap: 0; padding: 0 18px; }
+.dv-ask-row .pill > span { display: block; flex: 0 0 auto; margin: 0 !important; text-align: center; }
+.dv-pop.mid .dv-ask-row .pill { flex: 1 1 0; min-width: 120px; max-width: 160px; }
+
+/* MyBrand's titles' faces: 21, all with Greek, as tiles of "Aa Αα" in each face (6 Dec) */
+.br-fonts { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.br-font { flex: none; height: auto; min-height: 64px; display: grid; place-content: center; gap: 3px; padding: 10px 6px; text-align: center; }
+.br-font b { font-size: 21px; font-weight: 500; line-height: 1.1; color: var(--text); }
+.br-font small { font-size: 11px; line-height: 1.2; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.br-font.on { box-shadow: inset 0 0 0 1.5px rgba(var(--acc-rgb, 212,0,0), .85); background: rgba(var(--acc-rgb, 212,0,0), .14); }
+@media (max-width: 560px) { .br-fonts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .br-font b { font-size: 19px; } }
+
+/* A folder's link as My Files (Alex, 6 Dec, sample "Folder link sample"): one wide glass window, a search, the kinds
+   and grid / list in one row, tiles sized by the slider, Download all small at the foot's right (sticky on a phone) */
+.card#v-get.gf-on { width: min(1160px, 100%); }
+#v-get.gf-on .g-title { font-size: clamp(26px, 3.4vw, 36px); }
+.gf-bar { display: flex; gap: 10px; align-items: center; }
+.gf-q { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); transition: background .2s, border-color .2s; cursor: text; }
+.gf-q:focus-within { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); }
+.gf-q svg { width: 18px; height: 18px; flex: none; opacity: .6; }
+.gf-q input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--text, #fff); font: 15px var(--sans); }
+.gf-q input::placeholder { color: var(--muted, rgba(255,255,255,.55)); }
+.gf-seg { display: flex; gap: 2px; padding: 4px; height: 46px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); flex: none; }
+.gf-seg button { width: 40px; display: grid; place-items: center; border: 0; border-radius: 999px; background: none; color: rgba(255,255,255,.72); cursor: pointer; transition: background .2s, color .2s; }
+.gf-seg button svg { width: 17px; height: 17px; }
+.gf-seg button:hover { color: #fff; }
+.gf-seg button.on { background: rgba(255,255,255,.16); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.gf-grid { grid-template-columns: repeat(auto-fill, minmax(var(--gf-tw, 210px), 1fr)) !important; }
+.gf-none { margin: 24px 0; text-align: center; font-size: 14px; color: var(--muted, rgba(255,255,255,.6)); }
+.gf-list { display: grid; gap: 4px; }
+.gf-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto 34px; gap: 14px; align-items: center; padding: 6px 8px 6px 6px; border-radius: 14px; background: rgba(255,255,255,.04); }
+.gf-row .gf-pic { border-radius: 9px; }
+.gf-row .gf-pic .gf-play { left: 50%; top: 50%; bottom: auto; width: 22px; height: 22px; margin: -11px 0 0 -11px; }
+.gf-row .gf-pic .gf-ic svg { width: 20px; height: 20px; }
+.gf-row .gf-pic .gf-x { display: none; }
+.gf-row > b { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gf-row > small { font-size: 12px; color: var(--muted, rgba(255,255,255,.6)); white-space: nowrap; }
+.gf-row .gf-dl { position: static; background: rgba(255,255,255,.08); }
+.gf-row.off { opacity: .45; }
+.gf-foot { display: flex; align-items: center; gap: 14px; padding-top: 4px; }
+.gf-foot[hidden] { display: none; }
+.gf-fn { flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted, rgba(255,255,255,.6)); }
+.gf-rng { width: 140px; accent-color: var(--red, #d40000); }
+.gf-rng[hidden] { display: none; }
+#v-get.gf-on .gf-foot #get-go { width: auto; min-height: 42px; padding: 0 20px; font-size: 14.5px; margin: 0; flex: none; }
+@media (max-width: 560px) {
+  .gf-bar { flex-wrap: wrap; }
+  .gf-q { flex: 1 1 100%; height: 44px; }
+  .gf-seg { height: 42px; flex: 1; justify-content: space-between; }
+  .gf-seg:last-child { flex: none; }
+  .gf-rng { display: none !important; }
+  .gf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .gf-row { grid-template-columns: 56px minmax(0, 1fr) 34px; }
+  .gf-row > small { display: none; }
+  .gf-foot { position: sticky; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 2; flex-wrap: wrap; justify-content: center; padding: 10px; margin: 0 -6px; border-radius: 22px; background: rgba(20,21,26,.72); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  .gf-fn { flex: 1 1 100%; text-align: center; }
+  #v-get.gf-on .gf-foot #get-go { flex: 1; justify-content: center; min-height: 44px; }
+}
+
+/* One file's link (Alex, 6 Dec): the file's box and Download share the video's corners; Download sits right under the
+   file, and the expiry under Send your own files / Report abuse, exactly as wide as the two together */
+#v-get { --get-r: 18px; }
+#v-get .pv { border-radius: var(--get-r); }
+#v-get #get-list li { border-radius: var(--get-r); }
+#v-get > #get-go { border-radius: var(--get-r); }
+#v-get .get-foot { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 8px; }
+#v-get .get-foot > #get-exp { grid-column: 1 / -1; justify-self: stretch; justify-content: center; margin: 2px 0 0; }
+#v-get .get-foot > #get-exp[hidden] { display: none; }
+
+/* A link's page shows nothing at the top right (Alex, 6 Dec) */
+html.is-get .top .end > :not(#signup-get) { display: none !important; }
+#signup-get[hidden] { display: none !important; }
+#signup-get { height: 34px; padding: 0 16px; border-radius: 999px; color: #fff; font-weight: 650; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: background .2s; }
+#signup-get:hover { background: rgba(255,255,255,.18); }
+@media (max-width: 700px) { html.is-get .top #signup-get:not([hidden]) { display: inline-flex !important; } }
+
+/* Sign out as a small pill with its word (Alex, 6 Dec: "you have to look for it") */
+#who #out2.acc-out { width: auto; height: 28px; padding: 0 12px 0 10px; gap: 6px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--text, #fff); background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); }
+#who #out2.acc-out:hover { background: rgba(255,255,255,.2); }
+#who #out2.acc-out span { white-space: nowrap; }
+@media (max-width: 480px) { #who #out2.acc-out { width: 28px; padding: 0; justify-content: center; } #who #out2.acc-out span { display: none; } }
+
+/* A folder's link, second pass (Alex, 6 Dec): the sender (logo, sent you) a little lower with a soft fading line under
+   it; the folder's name and its count at the left of the search, in the same row */
+#v-get.gf-on { padding-top: clamp(40px, 5vw, 56px); }
+#v-get.gf-on .gf-n { display: none; }
+.gf-sep { display: block; height: 1px; width: min(520px, 70%); margin: 2px auto 8px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.4) 28%, rgba(var(--acc-rgb, 212,0,0), .8) 50%, rgba(255,255,255,.4) 72%, transparent); }
+.gf-head { flex: 0 1 auto; min-width: 0; max-width: 34%; display: grid; gap: 2px; padding-right: 6px; }
+.gf-head b { font: 500 clamp(20px, 2vw, 26px)/1.15 var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gf-head small { font-size: 12.5px; color: var(--muted, rgba(255,255,255,.6)); white-space: nowrap; }
+@media (max-width: 560px) {
+  .gf-head { flex: 1 1 100%; max-width: none; text-align: center; padding: 0; margin-bottom: 4px; }
+  .gf-head b { white-space: normal; font-size: 24px; }
+}
+
+/* A right click (or a long press) never picks up the words of a button anywhere (Alex, 6 Dec); fields keep theirs */
+button, .pill, [role="button"], .dv-nav, .dv-menu, .dv-tile, .dv-tr, .tabs, .gf-t, .gf-row, .get-foot, .top { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable="true"], .linkbox, #dv-link-in { -webkit-user-select: text; user-select: text; }
+.dv-menu button:disabled { opacity: .4; cursor: default; }
+
+/* One file's link, version I (Alex, 6 Dec): the card 10% wider, and under Download how long is left as a box with a bar
+   that empties toward the end (red; brighter in the last day) */
+.card#v-get:not(.gf-on) { width: min(572px, 100%); }
+.gclock { display: grid; gap: 9px; padding: 14px 16px; border-radius: var(--get-r, 18px); background: rgba(255,255,255,.05); border: 1px solid var(--line, rgba(255,255,255,.14)); }
+.gclock[hidden] { display: none; }
+.gc-lr { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.gc-lr b { font: 600 21px/1.1 var(--disp); }
+.gc-lr span { font-family: var(--mono, ui-monospace, monospace); font-size: 12.5px; color: var(--muted, rgba(255,255,255,.6)); white-space: nowrap; }
+.gc-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; }
+.gc-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgba(var(--acc-rgb, 212,0,0), .55), var(--red, #d40000)); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.gclock.soon .gc-bar i { background: linear-gradient(90deg, #ff8a3d, #ff3b2f); }
+@media (max-width: 560px) { .gc-lr b { font-size: 18px; } }
+
+/* One file (version I, as in the sample): the name in bold at the left and the size at the right, one plain line, no box,
+   no icon; Download a touch stronger */
+#v-get #get-list.one li { background: none; border: 0; padding: 2px 2px 0; }
+#v-get #get-list.one li .fi { display: none; }
+#v-get #get-list.one li .ft { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+#v-get #get-list.one li .ft b { font-size: 17px; font-weight: 600; }
+#v-get #get-list.one li .ft small { font-size: 12.5px; flex: none; }
+.card#v-get:not(.gf-on) > #get-go { min-height: 52px; font-size: 16px; font-weight: 650; }
+/* leaving Studio, the picture lights up again slowly from Studio's 75% dark (Alex, 6 Dec; home.js oneHide adds stu-undim) */
+.bg::before { content: ''; position: absolute; inset: 0; z-index: 1; background: #000; opacity: 0; pointer-events: none }
+html.stu-undim .bg::before { animation: stu-undim 2.6s cubic-bezier(.4, 0, .2, 1) both }
+@keyframes stu-undim { from { opacity: .75 } to { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { html.stu-undim .bg::before { animation: none } }
+/* My files' glass frame on a phone too (Alex, 7 Dec), as Studio's */
+@media (max-width: 900px) {
+  html .card.wide.is-drive .dv-main { padding: 14px !important; border-radius: 24px !important; border: 1px solid rgba(255,255,255,.14) !important; background: linear-gradient(170deg, rgba(43,48,56,.5), rgba(20,22,26,.6)) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 24px 60px -10px rgba(0,0,0,.45) !important }
+}
+
+/* Admin's overview keeps the room of its numbers until they come, so nothing under them drops (28 Dec 2026) */
+@media (min-width: 901px) { #adm-facts:empty { min-height: 207px } #adm-store { min-height: 141px } }
+
+/* the small footer links are easier to press on a phone: the area around each grows, the look stays (28 Dec 2026) */
+@media (max-width: 900px) { footer .legal a { position: relative } footer .legal a::after { content: ""; position: absolute; inset: -9px -7px } }
+
+/* the App Store badge (appstore.js): Apple's own artwork, never redrawn, 40px high or more */
+.appstore { display: inline-flex; flex: none; border-radius: 7px; } .appstore img { display: block; width: auto; height: 40px; }
+.appstore[hidden], .appstore-row[hidden] { display: none !important; }
+body:has(#v-in[hidden]) .top .appstore { display: none; }

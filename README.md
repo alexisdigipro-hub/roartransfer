@@ -5,7 +5,11 @@ roartransfer.com: send files up to 5 GB free with one short link anyone can down
 - `llms.txt` describes the service in plain text for AI assistants; `robots.txt` names the AI crawlers as welcome.
 
 - `roarphotos-mac/`: RoarPhotos, a photo and video library for the Mac that works offline (Tauri; its own README). Built at GitHub by `.github/workflows/roarphotos-mac.yml`.
-- One plain page (`index.html`), served by GitHub Pages at roartransfer.com (`CNAME`). No build step.
+- One plain page (`index.html`), served by GitHub Pages at roartransfer.com (`CNAME`).
+- **Small files (3 Dec 2026):** the pages load `home.min.js`, `home.min.css`, `studio/app.min.js` and `studio/style.min.css`, made by `sh build.sh` (esbuild) from the readable files. Edit `home.js`, `home.css`, `studio/app.js`, `studio/style.css`, then run `sh build.sh` before every commit: it rewrites the four copies and their `?v=` fingerprints in `index.html` and `studio/index.html`. Never edit a `.min` file. Background stills are served whole on every device (phone copies were tried on 3 Dec and taken back on 4 Dec: too soft).
+- **Links without Download (28 Dec 2026):** in Studio, a link that may not download plays a light copy of a sound or a picture (`studio/light.js`, made in the browser of the owner or an editor, kept next to the original as `<key>.light`). A video too (28 Dec 2026): `studio/light-video.js`, a worker, writes it again as 720p H.264 at 2.5 Mbps with every frame at its own time; the Studio page has to stay open, a line under the uploads says how far it is. What the browser cannot read (ProRes, .mxf, .webm) gets no copy and the line says so; its links play the original.
+- **Content policy (28 Dec 2026):** `dev/csp.js`, run by `sh build.sh`, writes into every page which code may run and which addresses the page may speak to. A new outside address is added there. After any change to an inline script, build again.
+- `design.js`: Admin > Design, the look of the whole site from sliders (`roar_site_design` in RoarMe's project, read by all, written by admins).
 - Sign in with a RoarMe account (Supabase project RoarMe).
   Sign in with Roar Account (3 Nov 2026, Alex: one sign-in for every Roar app) is the main button above the email
   sign-in: the page asks the Edge Function `roar-connect` (RoarMe's project, verify_jwt off) for a code, opens
@@ -27,7 +31,7 @@ roartransfer.com: send files up to 5 GB free with one short link anyone can down
   it includes, Receive files). Admin > Pro: make an account Pro by email (or Make Pro on an account row) for 1 month,
   1 year or always, Remove, Give again. Edge Function `roartransfer-pro` (in roarme) answers `me`, `list`, `grant`,
   `revoke` (the last three only for an admin); admins are always Pro.
-- Pro, more (25 Oct 2026): 1/3/7/30 days (since 26 Oct the shorter, the bigger: 1 day 50 GB, 3 days 40, 7 days 30, 30 days 20; `PRO_GB` here and in roartransfer-r2, a later new expiry kept within it by roartransfer-pro), unlimited downloads (files under `pro/<id>/`); Your brand in
+- Pro, more (25 Oct 2026): one space of 500 GB since 26 Dec 2026 for the Studio, what they sent, received and have in the Bin: a transfer may be up to 200 GB, or what is left when that is less (`spaceNow`, roartransfer-r2 'pro' `space`; the SQL is roarme's supabase/transfer-space.sql), for 1, 3, 7 days or the days left of the subscription, a yearly one also 30 days and 3 months; Settings > Account shows the space, unlimited downloads (files under `pro/<id>/`); Your brand in
   My Pro transfers (name, logo, up to 8 backgrounds, bucket `roartransfer-brand/<id>/`) shown on the Pro's download
   pages and Receive-files page; Details on each of their links (change expiry up to what storage keeps, set or remove
   the password, every open and download with when, country and device from `roar_transfer_events`); uploads resume
@@ -35,7 +39,7 @@ roartransfer.com: send files up to 5 GB free with one short link anyone can down
   "Always". SQL: `supabase/transfer-pro-plus.sql` in roarme.
 - Admin > Backgrounds (25 Oct 2026): the pictures behind every page (`roar_transfer_backgrounds`, files in
   `roartransfer-brand/site/`), one at random per visit; `stills/` only if the list cannot be read. Pictures up to 10 MB, made
-  2560 px WebP 0.86 before upload (`shrink`); older heavy ones are made light once when Admin opens (`slimBgs`).
+  2560 px WebP 0.86 before upload (`shrink`); older heavy ones are made light once when Admin opens (`slimBgs`). Since 6 Dec each has an eye beside its X: off keeps the picture but the site never shows it (column `off`).
 - Admin > Website (25 Oct 2026): roartransfer.com's own visitor numbers, no cookies and no addresses. Every page sends
   one hit (`roar_site_hit`: a random id in localStorage `rt-vid`, the page, the referring site's name, the language;
   country from Cloudflare, device from the user agent; robots and the admins' own browsers left out). Admin shows
@@ -115,6 +119,15 @@ roartransfer.com: send files up to 5 GB free with one short link anyone can down
 
 ## RoarTransfer Studio (studio.roartransfer.com; called RoarStudio until 7 Nov 2026)
 
+**One page (5 Dec 2026):** signed in, Studio and Settings open inside RoarTransfer's own page (`/`), in a frame kept alive
+over it (`#rt-stu`, home.js `oneShow` / `oneHide` / `window.rtStudio`). Going between Send, My Files, Studio, Settings and
+Admin never loads a page: the frame fades in or out over the page, the header being the same pixels in both. Addresses:
+`/#studio`, `/#studio/p/<id>`, `/#settings/brand`…; an old `/studio/…` address of a signed-in visitor is sent there by
+the first script of studio/index.html. A link's page (`/studio/?s=…`) and Studio for someone signed out stay a page of
+their own. Inside the frame studio/app.js knows it (`EMB`): `toHome(h)` asks the page for one of its tabs, `navTo` sends
+other links of the site to the page, a sign-out or a language change starts the whole page again. An upload on Send
+carries on while Studio is open, and Studio's player carries on while Send is open.
+
 The music cloud, a branch of RoarTransfer (Alex, 7 Nov 2026), in `studio/` (served at roartransfer.com/studio/;
 studio.roartransfer.com is sent there by `cloudflare/worker.js`). Plain page, no build step: `studio/index.html`,
 `studio/app.js`, `studio/audio.js`, `studio/style.css`.
@@ -169,7 +182,8 @@ studio.roartransfer.com is sent there by `cloudflare/worker.js`). Plain page, no
   technical grid behind, the mixing desk recoloured purple, 1340 px wide (100 more). **Credits** on the Finals
   (`projects.credits`): templates Music (with lyrics), Video, Photo, Custom; Copy; shown on the Finals link.
 - Database: `supabase/studio.sql` in roarme (roarstudio_* tables with RLS, roarstudio_people, roarstudio_invite).
-- Pricing (Alex, 8 Nov 2026), public since 8 Nov: roartransfer.com/pricing/ (Free / Pro, 7 € a month or 70 € a year) and
+- Pricing (Alex, 8 Nov 2026), public since 8 Nov: roartransfer.com/pricing/ (Free / Pro, 25 € a month or 250 € a year plus VAT with 500 GB since 26 Dec 2026, Studio first; before, 7 € and 70 €;
+  drawn as About since 28 Dec 2026: the same header, photographs, glass cards and footer) and
   roartransfer.com/studio/pricing/ (Studio Free / Studio Pro, 15 € a month or 150 € a year, RoarTransfer Pro included),
   both EN/GR, linked from the footers and in the sitemap. Paying is not open: Pro says Coming soon, with **Reserve my
   spot** under it (an email goes to `roarstudio_waitlist` through the roarstudio function, action `waitlist`, with the
@@ -200,8 +214,8 @@ studio.roartransfer.com is sent there by `cloudflare/worker.js`). Plain page, no
 - Speed (8 Nov 2026): stills and backgrounds re-encoded (about 1.5 MB less), the lower pictures of the pages load when
   near, supabase-js served from /supabase-2.45.4.js (jsDelivr as a fallback; not /vendor/, which Cloudflare had cached as missing), i18n.js only for Greek, no redraws while nothing plays (`frameLater`).
 - Speed, part 2 (8 Nov 2026): the home page's styles and script are their own files (home.css, home.js; index.html went
-  from 244 KB to 38 KB and browsers keep the rest), the other pages share pages.css (el/, about/) and guide.css (iphone/,
-  wetransfer-alternative/, EN and EL). A file's ?v= is a hash of its content; edit home.css/home.js and change it.
+  from 244 KB to 38 KB and browsers keep the rest), the other pages share site.css (fonts, header, how one page
+  fades into the next; since 28 Dec 2026) and guide.css (iphone/, wetransfer-alternative/, EN and EL). A file's ?v= is a hash of its content; edit home.css/home.js and change it.
   studio/style.css lost 205 declarations that a later rule with the same selector always overrode (same look, checked
   by comparing screenshots).
 - Any file (Alex, 9 Nov 2026): MIDI, PDF, sessions and anything else upload as files (kind 'file': a card with Download,

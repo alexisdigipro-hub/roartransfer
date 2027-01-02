@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/ 'sha256-iIXriMKbpzosBDnOmaHZAI7YA75Wu8Yrm1L8HWk/M0E=' 'sha256-qWlHtZQaD0GC1NsCiQgrZd3b5t4fiJeUL6C+H0+0YX4=' 'sha256-JvrulUSICCyPtvsa6uLDh90SRV2ZxkzCm4IWArLce8E='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://bzmjhbnwhdwmncxkqkdl.supabase.co https://*.r2.cloudflarestorage.com; connect-src 'self' data: blob: https://bzmjhbnwhdwmncxkqkdl.supabase.co wss://bzmjhbnwhdwmncxkqkdl.supabase.co https://*.r2.cloudflarestorage.com https://fonts.googleapis.com https://fonts.gstatic.com https://hub.themadlions.com/api/visit; frame-src 'self' blob: https://open.spotify.com https://suno.com https://*.suno.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- RoarTransfer Privacy Policy (Alex, 21 Oct 2026). Written from what the code does: supabase/functions/roartransfer-r2 and roar-transfer-get in the roarme repo, retention as of 10 Nov 2026 (grace 3 days, records 30 days after the end). Keep it true when the product changes. -->
 <title>Privacy Policy · RoarTransfer</title>
@@ -11,9 +12,9 @@
 <meta property="og:title" content="Privacy Policy · RoarTransfer">
 <meta property="og:url" content="https://roartransfer.com/privacy/">
 <meta property="og:image" content="https://roartransfer.com/og.jpg">
-<link rel="icon" href="../icon.svg?v=3" type="image/svg+xml">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=3">
-<link rel="preload" href="/fonts/jost-latin-var.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:Jost;font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/jost-latin-var.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:Jost;font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/jost-latin-ext-var.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<link rel="icon" href="../icon.svg?v=5" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=5">
+<link rel="preload" href="/fonts/jost-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root { --bg: #101114; --text: #eef0f3; --muted: rgba(214,220,228,.7); --dim: rgba(214,220,228,.45); --line: rgba(255,255,255,.09); --edge: rgba(255,255,255,.13); --red: #ff3b2f;
   --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; }
@@ -21,7 +22,12 @@
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 body { background: radial-gradient(1000px 600px at 50% -10%, #2c3038, transparent 65%), var(--bg); min-height: 100vh; }
 a { color: #fff; }
+.back { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--edge); color: #fff; text-decoration: none; font: 600 13px var(--sans); }
+.back:hover { background: rgba(255,255,255,.14); }
+.back svg { width: 16px; height: 16px; }
+.back [data-l] { display: none; } html[lang=en] .back [data-l=en], html[lang=el] .back [data-l=el] { display: inline; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px clamp(16px, 4vw, 40px); }
+@media (max-width: 430px) { header { gap: 8px; } }
 .mark { display: inline-flex; flex-direction: column; gap: 6px; text-decoration: none; }
 .mark b { font-family: Jost, Futura, var(--sans); font-size: 24px; font-weight: 200; letter-spacing: .02em; text-transform: uppercase; color: #fff; line-height: 1; }
 .mark b span { font-weight: 900; }
@@ -30,6 +36,7 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .lang { display: flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--edge); }
 .lang button { border: 0; background: transparent; cursor: pointer; padding: 6px 11px; border-radius: 999px; font: 600 11.5px var(--sans); letter-spacing: .08em; color: var(--muted); }
 .lang button.on { background: rgba(255,255,255,.16); color: #fff; }
+@media (max-width: 430px) { .mark b { font-size: 20px; } .mark small { font-size: 9px; letter-spacing: .2em; } .lang button { padding: 6px 9px; } }
 main { max-width: 820px; margin: 0 auto; padding: 10px 16px 60px; }
 .doc { padding: clamp(24px, 5vw, 48px); border-radius: 30px; background: rgba(22,24,28,.6); border: 1px solid var(--edge); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: 0 30px 80px rgba(0,0,0,.35); }
 h1 { margin: 0; font-family: Jost, Futura, var(--sans); font-size: clamp(34px, 6vw, 52px); font-weight: 300; line-height: 1.02; }
@@ -44,25 +51,27 @@ footer { text-align: center; padding: 0 16px 30px; font-size: 12px; color: var(-
 footer a { color: var(--muted); margin: 0 8px; }
 [data-l] { display: none; } html[lang=en] [data-l=en], html[lang=el] [data-l=el] { display: block; }
 </style>
-<style>/* one page fades into the next (Alex, 25 Oct: changing page jolted) */@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.38s;animation-timing-function:cubic-bezier(.16,1,.3,1)}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
+<link rel="stylesheet" href="/site.css?v=e0588dd813">
 </head>
 <body>
 <header>
   <a class="mark" href="../"><b>Roar<span>Transfer</span></b><small>By The<strong>Mad</strong>Lions</small></a>
+  <a class="back" href="../" id="go-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-l="en">Back</span><span data-l="el">Πίσω</span></a>
   <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="el">GR</button></div>
 </header>
 <main><article class="doc">
 <div data-l="en">
 <h1>Privacy <b>Policy</b></h1>
-<p class="upd">Last updated: 15 November 2026</p>
-<p>RoarTransfer (roartransfer.com) is run by <strong>The Mad Lions</strong>, a film production house in Athens, Greece (“we”). This page says, in plain words, what we keep when you use RoarTransfer, why, for how long, and what you can ask of us. Questions: <a href="mailto:lab@themadlions.com">lab@themadlions.com</a>. RoarTransfer Studio has <a href="../studio/privacy/">its own Privacy Policy</a>.</p>
+<p class="upd">Last updated: 28 December 2026</p>
+<p>RoarTransfer (roartransfer.com) is run by <strong>The Mad Lions</strong>, a film production house (“we”). The company behind it, and the controller of your personal data, is MAD LIONS LTD (МАД ЛАЙЪНС ЕООД), EIK 203955731, 22 Vasil Mechkuevski Street, 2700 Blagoevgrad, Bulgaria. This page says, in plain words, what we keep when you use RoarTransfer, why, for how long, and what you can ask of us. Questions: <a href="mailto:lab@themadlions.com">lab@themadlions.com</a>. Studio is part of RoarTransfer and these words cover it too.</p>
 <div class="box"><p style="margin:0"><strong>No ads, and your files are never used to train AI.</strong> We use no tracking cookies and never sell anything about you. To count visits we use our own counter and Cloudflare Web Analytics, which sets no cookies (section 5).</p></div>
 
 <h2>1. What we keep</h2>
 <ul>
 <li><strong>Your account</strong> (if you make one): your email address, your password and your settings (such as which emails you want). The password is stored only in hashed form by our sign-in provider; we can never read it. The same account also works in RoarMe and the other apps of The Mad Lions Lab.</li>
+<li><strong>Studio</strong> (Pro, roartransfer.com/studio): what you put in a project (the files you upload, their versions, the facts the page reads from them such as length, loudness and waveform, covers, credits, lyrics, folders and playlists); notes, with the second, spot or drawing they are about and spoken notes recorded only when you press the microphone; stills you grab and the hearts on pictures; your private notepad; your studio's banner and what new links start with; who is in a project and with which role; and the share links you make, with their end date and what they allow (a link password only as a one-way hash). People on a link need no account: if they write a note, approve, pick or grab a still, we keep the name they type with it. Activity (notes, uploads, approvals, finals, downloads, and that a link was opened or played, with the name given, never an IP address) feeds the bell and the emails you turned on.</li>
 <li><strong>Your brand</strong> (Pro): the name, logo and background pictures you add, shown on your download pages and your Receive files page.</li>
-<li><strong>Your files</strong>: the files you upload, kept only for the time you choose (24 hours without an account; 1, 3 or 7 days with a Free account; 1, 3, 7 or 30 days with Pro; 30 days for files sent to a Pro member’s Receive files page). Section 3 says exactly when they are deleted.</li>
+<li><strong>Your files</strong>: the files you upload, kept only for the time you choose (24 hours without an account; 1, 3 or 7 days with a Free account; with Pro 1, 3 or 7 days, the days left of the subscription, or up to 3 months with a yearly one; 30 days for files sent to a Pro member’s Receive files page). Section 3 says exactly when they are deleted.</li>
 <li><strong>About each transfer</strong>: file names, sizes and types, when it was sent and when it ends, the title and message you add, the email addresses you send it to, whether it has a password or is locked until paid, and how many times the link was opened and downloaded. Sending a transfer again by email makes a new link to the same files for the addresses you enter; it ends when the files end and keeps the password of the first one. My transfers shows each upload as one row with the addresses it went to.</li>
 <li><strong>A preview picture</strong>: when you send a video or picture without a password, your browser makes one still from the first one. It is kept with the link, shown to anyone who has the link (also when the link is pasted in WhatsApp, iMessage, Slack and similar apps, whose servers fetch it), and deleted when the link ends.</li>
 <li><strong>Each open and download</strong> of a link: when it happened, the country and the kind of device (for example iPhone or Mac), never the IP address. A Pro sender sees this list in the link’s Details.</li>
@@ -86,32 +95,36 @@ footer a { color: var(--muted); margin: 0 8px; }
 <li><strong>Files</strong>: a file is deleted from storage when its link ends, at the time shown. Files sent to a Receive files page are kept 30 days.</li>
 <li><strong>One last download</strong>: the files of a Free account may be kept up to 3 more days after the link ends, so that a recipient who creates a new account can download each file one last time. Then they are deleted.</li>
 <li><strong>The record of a link</strong> (file names, sizes, dates, the title, message and email addresses, the number of opens and downloads, and the list of opens and downloads with country and kind of device) is kept for 30 days after the link ends, so the sender can still see it under Expired. Then it is deleted.</li>
-<li><strong>A link you delete</strong> stops working and its files are deleted at once; its record is hidden from you and deleted within 30 days.</li>
+<li><strong>A link you delete</strong> stops working at once. Its files go to your Bin, where you can bring them back, and are deleted after 30 days; if you empty the Bin or press Delete for good, they are deleted within a few hours. Its record is deleted within 30 days after the date the link would have ended.</li>
 <li><strong>IP addresses</strong>: with a transfer sent without an account or to a Receive files page, the IP address is kept with the transfer’s record and deleted with it, at most 30 days after the link ends. Wrong password tries are deleted after 24 hours, sign-up and password-reset requests after 30 days, messages sent to a Receive files page after 60 days, and abuse reports (with the reporter’s IP address) after 12 months. You can ask us to delete them sooner.</li>
 <li><strong>Visit counts</strong> (section 5): kept for up to 13 months, then deleted.</li>
+<li><strong>Safety copies</strong>: every night we copy the database (accounts and records, not the files you send), so that nothing is lost if something breaks. A copy is kept for up to 60 days, so something you delete can remain in the copies until then; they are used only to restore the service.</li>
 <li><strong>Your account</strong>, with your settings and your brand: until you delete it (Settings > Delete account in the iPhone app) or ask us to. It is deleted at once, with your transfers.</li>
+<li><strong>Studio</strong>: your project files and notes stay for as long as your Pro is active and 14 days after, or until you delete them. Deleting a version, a file or a project deletes its files from storage and its data from the database, stills, stems and spoken notes included. A Studio link stops working on its end date or when you delete it. Studio activity is deleted after 30 days.</li>
 </ul>
 
 <h2>4. Who helps us run it</h2>
 <p>We use a small number of providers, each only for its part, under data processing terms:</p>
 <ul>
-<li><strong>Supabase</strong>: accounts, sign-in and the records of transfers.</li>
+<li><strong>Supabase</strong>: accounts, sign-in and the records of transfers, kept in London, United Kingdom, a country the European Commission recognises as protecting personal data adequately.</li>
 <li><strong>Cloudflare</strong> (R2 storage, our domain and Cloudflare Web Analytics): the files themselves, the country of each visit, and cookie-free page-view counts.</li>
 <li><strong>Resend</strong>: the emails RoarTransfer sends: to recipients, the sign-up and password emails, and to you when someone downloads your files or sends you files. You can turn off the “someone downloaded” and “someone sent me files” emails in Settings; the sign-up and password emails always come.</li>
+<li><strong>Paddle</strong>, only if you buy Pro: it takes the payment as our reseller, with the email, country and card you give it. We send it your account’s id, and we keep from it the state and dates of your subscription, never your card.</li>
 <li><strong>GitHub Pages</strong>: hosts the web page itself.</li>
-<li><strong>Google Fonts</strong>: only on the pages of RoarTransfer Studio, whose typefaces load from Google’s servers. roartransfer.com itself serves its own.</li>
+<li><strong>Google Fonts</strong>: the letters of our emails, and of a Pro’s page when they chose one of these fonts for their brand; your browser or email app asks Google for them, so Google sees your IP address.</li>
+<li><strong>Suno and Spotify</strong>, only when a Studio project or link shows a song from them: their player comes from their own site, which sees your visit under its own privacy policy.</li>
 <li><strong>pCloud</strong>: a few transfers sent by the service’s administrators are stored in pCloud; opening one connects your browser to pCloud.</li>
 <li><strong>Apple</strong>: the App Store, and iOS for the iPhone app’s Keychain and Photos (section 5).</li>
 </ul>
 <p>Some of these providers may process data outside the European Economic Area; when they do, it is under the safeguards the GDPR requires (such as the EU Standard Contractual Clauses).</p>
 
 <h2>5. In your browser</h2>
-<p>The page stores a few things in your browser’s local storage: your sign-in (so you stay signed in), your language, an upload in progress (so it can resume after a lost connection or a reload), and the list of background pictures (so they show at once). For counting visits it keeps a random number in the tab’s session storage, only until you close the tab. With each page you open we keep that number, the page, the website you came from (its name only), your country and the kind of device (for example iPhone or Mac), never your IP address. These counts stay with us, are never shared and are used only to see how the site is doing. No tracking cookies.</p>
+<p>The page stores a few things in your browser’s local storage: your sign-in (so you stay signed in), your language, an upload in progress (so it can resume after a lost connection or a reload), and the list of background pictures (so they show at once). For counting visits nothing is kept in your browser. With each page you open we keep a new random number, the page, the website you came from (its name only), your country and city, the kind of device (for example iPhone or Mac), the system and the browser, the language, how long the page was open, the page before it here, where a link you pressed on our own pages leads, how far down the page you went, how fast it opened and any error in it. Cloudflare works out the place from your IP address as the visit arrives, and we never keep the address. Of a link we count that one was opened, never which. These counts stay with us, are never shared and are used only to see how the site is doing. No tracking cookies.</p>
 <p><strong>Language</strong>: the site picks Greek or English from your browser’s language and time zone. This happens only in your browser: nothing about your location is sent or stored for it. If you choose EN or GR at the top, your choice is remembered in your browser.</p>
 <p><strong>The iPhone app</strong>: the RoarTransfer app for iPhone uses the same account and the same service as the website, so everything on this page applies to it. It keeps your sign-in in the iPhone’s Keychain, on the device only. It asks to open your photos only to send the ones you choose, and to add to your Photos only when you save a download there. Downloads in the app count as downloads of the link. The app has no ads, no analytics and no tracking.</p>
 
 <h2>6. Your rights</h2>
-<p>You can ask to see, correct, export or delete what we keep about you, or object to how we use it. Write to <a href="mailto:lab@themadlions.com">lab@themadlions.com</a> and we answer within one month. You can also complain to the Hellenic Data Protection Authority (<a href="https://www.dpa.gr" target="_blank" rel="noopener">www.dpa.gr</a>).</p>
+<p>You can ask to see, correct, export or delete what we keep about you, or object to how we use it. Write to <a href="mailto:lab@themadlions.com">lab@themadlions.com</a> and we answer within one month. You can also complain to the Bulgarian Commission for Personal Data Protection (<a href="https://www.cpdp.bg" target="_blank" rel="noopener">www.cpdp.bg</a>) or to the authority of the EU country where you live (in Greece, <a href="https://www.dpa.gr" target="_blank" rel="noopener">www.dpa.gr</a>).</p>
 
 <h2>7. Children</h2>
 <p>RoarTransfer is not meant for anyone under 16.</p>
@@ -122,15 +135,16 @@ footer a { color: var(--muted); margin: 0 8px; }
 </div>
 <div data-l="el">
 <h1>Πολιτική <b>Απορρήτου</b></h1>
-<p class="upd">Τελευταία ενημέρωση: 15 Νοεμβρίου 2026</p>
-<p>Το RoarTransfer (roartransfer.com) το λειτουργεί η <strong>The Mad Lions</strong>, εταιρεία κινηματογραφικής παραγωγής στην Αθήνα («εμείς»). Εδώ λέμε απλά τι κρατάμε όταν χρησιμοποιείς το RoarTransfer, γιατί, για πόσο, και τι μπορείς να μας ζητήσεις. Ερωτήσεις: <a href="mailto:lab@themadlions.com">lab@themadlions.com</a>. Το RoarTransfer Studio έχει <a href="../studio/privacy/">δική του Πολιτική Απορρήτου</a>.</p>
+<p class="upd">Τελευταία ενημέρωση: 28 Δεκεμβρίου 2026</p>
+<p>Το RoarTransfer (roartransfer.com) το λειτουργεί η <strong>The Mad Lions</strong>, εταιρεία κινηματογραφικής παραγωγής («εμείς»). Η εταιρεία πίσω του, και υπεύθυνος επεξεργασίας των προσωπικών σου δεδομένων, είναι η MAD LIONS LTD (МАД ЛАЙЪНС ЕООД), EIK 203955731, 22 Vasil Mechkuevski Street, 2700 Blagoevgrad, Βουλγαρία. Εδώ λέμε απλά τι κρατάμε όταν χρησιμοποιείς το RoarTransfer, γιατί, για πόσο, και τι μπορείς να μας ζητήσεις. Ερωτήσεις: <a href="mailto:lab@themadlions.com">lab@themadlions.com</a>. Το Studio είναι μέρος του RoarTransfer και καλύπτεται κι αυτό από εδώ.</p>
 <div class="box"><p style="margin:0"><strong>Χωρίς διαφημίσεις, και τα αρχεία σου δεν χρησιμοποιούνται ποτέ για να εκπαιδευτεί AI.</strong> Δεν χρησιμοποιούμε cookies παρακολούθησης και δεν πουλάμε ποτέ τίποτα για σένα. Για να μετράμε τις επισκέψεις έχουμε δικό μας μετρητή και το Cloudflare Web Analytics, που δεν βάζει cookies (ενότητα 5).</p></div>
 
 <h2>1. Τι κρατάμε</h2>
 <ul>
 <li><strong>Τον λογαριασμό σου</strong> (αν φτιάξεις): το email, τον κωδικό και τις ρυθμίσεις σου (π.χ. ποια email θέλεις). Ο κωδικός αποθηκεύεται μόνο κρυπτογραφημένος (hash) από τον πάροχο σύνδεσης· δεν μπορούμε ποτέ να τον διαβάσουμε. Ο ίδιος λογαριασμός λειτουργεί και στο RoarMe και στις άλλες εφαρμογές του The Mad Lions Lab.</li>
+<li><strong>Studio</strong> (Pro, roartransfer.com/studio): ό,τι βάζεις σε ένα project (τα αρχεία που ανεβάζεις, τις εκδοχές τους, τα στοιχεία που διαβάζει η σελίδα από αυτά όπως διάρκεια, ένταση και κυματομορφή, εξώφυλλα, συντελεστές, στίχους, φακέλους και playlists)· σημειώσεις, με το δευτερόλεπτο, το σημείο ή τη ζωγραφιά που αφορούν, και φωνητικές σημειώσεις που ηχογραφούνται μόνο όταν πατάς το μικρόφωνο· καρέ που κρατάς και καρδιές στις φωτογραφίες· το ιδιωτικό σημειωματάριό σου· το banner του στούντιό σου και με τι ξεκινάνε τα νέα links· ποιος είναι σε ένα project και με ποιον ρόλο· και τα links που φτιάχνεις, με τη λήξη τους και τι επιτρέπουν (ο κωδικός ενός link μόνο ως μονόδρομο hash). Όσοι μπαίνουν από link δεν χρειάζονται λογαριασμό: αν γράψουν σημείωση, εγκρίνουν, διαλέξουν ή κρατήσουν καρέ, κρατάμε το όνομα που γράφουν μαζί του. Η δραστηριότητα (σημειώσεις, ανεβάσματα, εγκρίσεις, τελικά, λήψεις, και ότι ένα link άνοιξε ή έπαιξε, με το όνομα που δόθηκε, ποτέ διεύθυνση IP) τροφοδοτεί το καμπανάκι και τα email που έχεις ανοιχτά.</li>
 <li><strong>Το brand σου</strong> (Pro): το όνομα, το λογότυπο και τις εικόνες φόντου που προσθέτεις, που φαίνονται στις σελίδες λήψης σου και στη σελίδα Λήψης αρχείων σου.</li>
-<li><strong>Τα αρχεία σου</strong>: όσα ανεβάζεις, μόνο για όσο διαλέγεις (24 ώρες χωρίς λογαριασμό· 1, 3 ή 7 μέρες με δωρεάν λογαριασμό· 1, 3, 7 ή 30 μέρες με Pro· 30 μέρες για αρχεία που στέλνονται στη σελίδα Λήψης αρχείων ενός μέλους Pro). Η ενότητα 3 λέει ακριβώς πότε σβήνονται.</li>
+<li><strong>Τα αρχεία σου</strong>: όσα ανεβάζεις, μόνο για όσο διαλέγεις (24 ώρες χωρίς λογαριασμό· 1, 3 ή 7 μέρες με δωρεάν λογαριασμό· με Pro 1, 3 ή 7 μέρες, όσες μέρες μένουν στη συνδρομή, ή ως 3 μήνες με ετήσια· 30 μέρες για αρχεία που στέλνονται στη σελίδα Λήψης αρχείων ενός μέλους Pro). Η ενότητα 3 λέει ακριβώς πότε σβήνονται.</li>
 <li><strong>Για κάθε αποστολή</strong>: ονόματα, μεγέθη και τύπους αρχείων, πότε στάλθηκε και πότε λήγει, τον τίτλο και το μήνυμα που βάζεις, τα email στα οποία τη στέλνεις, αν έχει κωδικό ή είναι κλειδωμένη ως την πληρωμή, και πόσες φορές άνοιξε και κατέβηκε ο σύνδεσμος. Όταν ξαναστέλνεις μια αποστολή με email, φτιάχνεται νέος σύνδεσμος για τα ίδια αρχεία προς τις διευθύνσεις που γράφεις· λήγει όταν λήγουν τα αρχεία και κρατά τον κωδικό της πρώτης. Οι Αποστολές μου δείχνουν κάθε ανέβασμα σε μία γραμμή, με τις διευθύνσεις όπου στάλθηκε.</li>
 <li><strong>Μια εικόνα προεπισκόπησης</strong>: όταν στέλνεις βίντεο ή εικόνα χωρίς κωδικό, ο browser σου φτιάχνει ένα καρέ από το πρώτο. Κρατιέται μαζί με τον σύνδεσμο, φαίνεται σε όποιον έχει τον σύνδεσμο (και όταν τον επικολλά σε WhatsApp, iMessage, Slack και παρόμοιες εφαρμογές, που τον φέρνουν από τους δικούς τους servers) και σβήνεται όταν λήξει ο σύνδεσμος.</li>
 <li><strong>Κάθε άνοιγμα και κάθε λήψη</strong> ενός συνδέσμου: πότε έγινε, τη χώρα και το είδος της συσκευής (π.χ. iPhone ή Mac), ποτέ τη διεύθυνση IP. Ο αποστολέας Pro βλέπει αυτή τη λίστα στις Λεπτομέρειες του συνδέσμου.</li>
@@ -154,32 +168,36 @@ footer a { color: var(--muted); margin: 0 8px; }
 <li><strong>Αρχεία</strong>: ένα αρχείο σβήνεται από την αποθήκευση όταν λήξει ο σύνδεσμός του, την ώρα που φαίνεται. Τα αρχεία που στέλνονται σε μια σελίδα Λήψης αρχείων μένουν 30 μέρες.</li>
 <li><strong>Μία τελευταία λήψη</strong>: τα αρχεία ενός δωρεάν λογαριασμού μπορεί να μείνουν ως 3 μέρες ακόμα αφότου λήξει ο σύνδεσμος, ώστε ένας παραλήπτης που φτιάχνει νέο λογαριασμό να κατεβάσει κάθε αρχείο μία τελευταία φορά. Μετά σβήνονται.</li>
 <li><strong>Η εγγραφή ενός συνδέσμου</strong> (ονόματα και μεγέθη αρχείων, ημερομηνίες, ο τίτλος, το μήνυμα και τα email, πόσες φορές άνοιξε και κατέβηκε, και η λίστα με τα ανοίγματα και τις λήψεις, με χώρα και είδος συσκευής) μένει 30 μέρες αφότου λήξει ο σύνδεσμος, για να τη βλέπει ο αποστολέας στην καρτέλα «Έληξαν». Μετά σβήνεται.</li>
-<li><strong>Ένας σύνδεσμος που σβήνεις</strong> σταματά να δουλεύει και τα αρχεία του σβήνονται αμέσως· η εγγραφή του κρύβεται από σένα και σβήνεται μέσα σε 30 μέρες.</li>
+<li><strong>Ένας σύνδεσμος που σβήνεις</strong> σταματά αμέσως να δουλεύει. Τα αρχεία του πάνε στον Κάδο σου, από όπου μπορείς να τα επαναφέρεις, και σβήνονται μετά από 30 μέρες· αν αδειάσεις τον Κάδο ή πατήσεις οριστική διαγραφή, σβήνονται μέσα σε λίγες ώρες. Η εγγραφή του σβήνεται μέσα σε 30 μέρες από την ημερομηνία που θα έληγε ο σύνδεσμος.</li>
 <li><strong>Διευθύνσεις IP</strong>: σε αποστολή χωρίς λογαριασμό ή σε σελίδα Λήψης αρχείων, η IP κρατιέται μαζί με την εγγραφή της αποστολής και σβήνεται μαζί της, το πολύ 30 μέρες μετά τη λήξη του συνδέσμου. Οι λάθος προσπάθειες κωδικού σβήνονται μετά από 24 ώρες, τα αιτήματα εγγραφής και αλλαγής κωδικού μετά από 30 μέρες, τα μηνύματα σε σελίδα Λήψης αρχείων μετά από 60 μέρες, και οι αναφορές κατάχρησης (με την IP όποιου τις έκανε) μετά από 12 μήνες. Μπορείς να μας ζητήσεις να τις σβήσουμε νωρίτερα.</li>
 <li><strong>Μετρήσεις επισκέψεων</strong> (ενότητα 5): μένουν ως 13 μήνες και μετά σβήνονται.</li>
+<li><strong>Αντίγραφα ασφαλείας</strong>: κάθε βράδυ αντιγράφουμε τη βάση δεδομένων (λογαριασμούς και εγγραφές, όχι τα αρχεία που στέλνεις), για να μη χαθεί τίποτα αν κάτι χαλάσει. Κάθε αντίγραφο μένει ως 60 μέρες, οπότε κάτι που σβήνεις μπορεί να υπάρχει στα αντίγραφα μέχρι τότε· χρησιμοποιούνται μόνο για να επανέλθει η υπηρεσία.</li>
 <li><strong>Ο λογαριασμός σου</strong>, μαζί με τις ρυθμίσεις και το brand σου: ώσπου να τον σβήσεις (Ρυθμίσεις > Διαγραφή λογαριασμού στην εφαρμογή για iPhone) ή να μας ζητήσεις να τον σβήσουμε. Σβήνεται αμέσως, μαζί με τις αποστολές σου.</li>
+<li><strong>Studio</strong>: τα αρχεία και οι σημειώσεις των projects σου μένουν όσο είναι ενεργό το Pro σου και 14 μέρες μετά, ή μέχρι να τα σβήσεις. Όταν σβήνεις μια εκδοχή, ένα αρχείο ή ένα project, σβήνονται τα αρχεία του από τον χώρο αποθήκευσης και τα στοιχεία του από τη βάση, μαζί με καρέ, stems και φωνητικές σημειώσεις. Ένα link του Studio σταματά να δουλεύει στη λήξη του ή όταν το σβήσεις. Η δραστηριότητα του Studio σβήνεται μετά από 30 μέρες.</li>
 </ul>
 
 <h2>4. Ποιοι μας βοηθούν</h2>
 <p>Χρησιμοποιούμε λίγους παρόχους, τον καθένα μόνο για το κομμάτι του, με συμβάσεις επεξεργασίας δεδομένων:</p>
 <ul>
-<li><strong>Supabase</strong>: λογαριασμοί, σύνδεση και οι εγγραφές των αποστολών.</li>
+<li><strong>Supabase</strong>: λογαριασμοί, σύνδεση και οι εγγραφές των αποστολών, στο Λονδίνο, στο Ηνωμένο Βασίλειο, χώρα που η Ευρωπαϊκή Επιτροπή αναγνωρίζει ότι προστατεύει επαρκώς τα προσωπικά δεδομένα.</li>
 <li><strong>Cloudflare</strong> (αποθήκευση R2, το domain μας και Cloudflare Web Analytics): τα ίδια τα αρχεία, η χώρα κάθε επίσκεψης και μετρήσεις προβολών σελίδων χωρίς cookies.</li>
 <li><strong>Resend</strong>: τα email που στέλνει το RoarTransfer: στους παραλήπτες, τα email εγγραφής και κωδικού, και σε σένα όταν κάποιος κατεβάσει τα αρχεία σου ή σου στείλει αρχεία. Μπορείς να κλείσεις τα email «κάποιος κατέβασε» και «κάποιος μου έστειλε αρχεία» στις Ρυθμίσεις· τα email εγγραφής και κωδικού έρχονται πάντα.</li>
+<li><strong>Paddle</strong>, μόνο αν αγοράσεις Pro: παίρνει την πληρωμή ως μεταπωλητής μας, με το email, τη χώρα και την κάρτα που του δίνεις. Του στέλνουμε τον αριθμό του λογαριασμού σου και κρατάμε από αυτό την κατάσταση και τις ημερομηνίες της συνδρομής σου, ποτέ την κάρτα σου.</li>
 <li><strong>GitHub Pages</strong>: φιλοξενεί την ίδια τη σελίδα.</li>
-<li><strong>Google Fonts</strong>: μόνο στις σελίδες του RoarTransfer Studio, που φορτώνουν τις γραμματοσειρές τους από τους servers της Google. Το ίδιο το roartransfer.com έχει τις δικές του.</li>
+<li><strong>Google Fonts</strong>: τα γράμματα των email μας, και της σελίδας ενός Pro όταν έχει διαλέξει τέτοια γράμματα για το brand του· τα ζητά ο browser ή το email σου από την Google, που βλέπει έτσι την IP σου.</li>
+<li><strong>Suno και Spotify</strong>, μόνο όταν ένα project ή link του Studio δείχνει τραγούδι από εκεί: ο player έρχεται από τον δικό τους ιστότοπο, που βλέπει την επίσκεψή σου με τη δική του πολιτική απορρήτου.</li>
 <li><strong>pCloud</strong>: λίγες αποστολές των διαχειριστών της υπηρεσίας αποθηκεύονται στο pCloud· όταν ανοίγεις μία, ο browser σου συνδέεται με το pCloud.</li>
 <li><strong>Apple</strong>: το App Store, και το iOS για το Keychain και τις Φωτογραφίες της εφαρμογής για iPhone (ενότητα 5).</li>
 </ul>
 <p>Κάποιοι από αυτούς μπορεί να επεξεργάζονται δεδομένα εκτός Ευρωπαϊκού Οικονομικού Χώρου· τότε γίνεται με τις εγγυήσεις που απαιτεί ο ΓΚΠΔ (όπως οι Τυποποιημένες Συμβατικές Ρήτρες της ΕΕ).</p>
 
 <h2>5. Στον browser σου</h2>
-<p>Η σελίδα κρατά λίγα πράγματα στο local storage του browser σου: τη σύνδεσή σου (για να μένεις συνδεδεμένος), τη γλώσσα, ένα ανέβασμα που είναι σε εξέλιξη (για να συνεχίσει αν κοπεί η σύνδεση ή ξαναφορτωθεί η σελίδα), και τη λίστα με τις εικόνες φόντου (για να φαίνονται αμέσως). Για να μετράμε τις επισκέψεις κρατά έναν τυχαίο αριθμό στη μνήμη της καρτέλας, μόνο ώσπου να την κλείσεις. Σε κάθε σελίδα που ανοίγεις κρατάμε αυτόν τον αριθμό, τη σελίδα, τον ιστότοπο από τον οποίο ήρθες (μόνο το όνομά του), τη χώρα σου και το είδος της συσκευής (π.χ. iPhone ή Mac), ποτέ τη διεύθυνση IP σου. Οι μετρήσεις μένουν σε εμάς, δεν δίνονται σε κανέναν και χρησιμοποιούνται μόνο για να βλέπουμε πώς πάει ο ιστότοπος. Κανένα cookie παρακολούθησης.</p>
+<p>Η σελίδα κρατά λίγα πράγματα στο local storage του browser σου: τη σύνδεσή σου (για να μένεις συνδεδεμένος), τη γλώσσα, ένα ανέβασμα που είναι σε εξέλιξη (για να συνεχίσει αν κοπεί η σύνδεση ή ξαναφορτωθεί η σελίδα), και τη λίστα με τις εικόνες φόντου (για να φαίνονται αμέσως). Για να μετράμε τις επισκέψεις δεν κρατά τίποτα στον browser σου. Για κάθε σελίδα που ανοίγεις κρατάμε έναν νέο τυχαίο αριθμό, τη σελίδα, τον ιστότοπο από τον οποίο ήρθες (μόνο το όνομά του), τη χώρα και την πόλη σου, το είδος της συσκευής (π.χ. iPhone ή Mac), το σύστημα και τον browser, τη γλώσσα, πόση ώρα έμεινε ανοιχτή η σελίδα, την προηγούμενη σελίδα εδώ, πού οδηγεί ένα link που πάτησες στις δικές μας σελίδες, πόσο κατέβηκες στη σελίδα, πόσο γρήγορα άνοιξε και τα λάθη της. Τον τόπο τον βρίσκει η Cloudflare από τη διεύθυνση IP σου τη στιγμή που φτάνει η επίσκεψη, και τη διεύθυνση δεν την κρατάμε ποτέ. Για έναν σύνδεσμο μετράμε ότι άνοιξε κάποιος, ποτέ ποιος. Οι μετρήσεις μένουν σε εμάς, δεν δίνονται σε κανέναν και χρησιμοποιούνται μόνο για να βλέπουμε πώς πάει ο ιστότοπος. Κανένα cookie παρακολούθησης.</p>
 <p><strong>Γλώσσα</strong>: ο ιστότοπος διαλέγει ελληνικά ή αγγλικά από τη γλώσσα και τη ζώνη ώρας του browser σου. Αυτό γίνεται μόνο μέσα στον browser σου: τίποτα για την τοποθεσία σου δεν στέλνεται ούτε αποθηκεύεται γι’ αυτό. Αν διαλέξεις EN ή GR πάνω, ο browser σου θυμάται την επιλογή σου.</p>
 <p><strong>Η εφαρμογή για iPhone</strong>: η εφαρμογή RoarTransfer για iPhone χρησιμοποιεί τον ίδιο λογαριασμό και την ίδια υπηρεσία με τον ιστότοπο, οπότε ισχύουν όλα όσα λέει αυτή η σελίδα. Κρατά τη σύνδεσή σου στο Keychain του iPhone, μόνο στη συσκευή. Ζητά πρόσβαση στις φωτογραφίες σου μόνο για να στείλει όσες διαλέγεις, και για να προσθέσει στις Φωτογραφίες μόνο όταν αποθηκεύεις εκεί μια λήψη. Οι λήψεις μέσα από την εφαρμογή μετράνε ως λήψεις του συνδέσμου. Η εφαρμογή δεν έχει διαφημίσεις, analytics ή παρακολούθηση.</p>
 
 <h2>6. Τα δικαιώματά σου</h2>
-<p>Μπορείς να ζητήσεις να δεις, να διορθώσεις, να πάρεις ή να σβήσεις ό,τι κρατάμε για σένα, ή να αντιταχθείς στη χρήση του. Γράψε στο <a href="mailto:lab@themadlions.com">lab@themadlions.com</a> και απαντάμε μέσα σε έναν μήνα. Μπορείς επίσης να κάνεις καταγγελία στην Αρχή Προστασίας Δεδομένων Προσωπικού Χαρακτήρα (<a href="https://www.dpa.gr" target="_blank" rel="noopener">www.dpa.gr</a>).</p>
+<p>Μπορείς να ζητήσεις να δεις, να διορθώσεις, να πάρεις ή να σβήσεις ό,τι κρατάμε για σένα, ή να αντιταχθείς στη χρήση του. Γράψε στο <a href="mailto:lab@themadlions.com">lab@themadlions.com</a> και απαντάμε μέσα σε έναν μήνα. Μπορείς επίσης να κάνεις καταγγελία στη βουλγαρική Επιτροπή Προστασίας Προσωπικών Δεδομένων (<a href="https://www.cpdp.bg" target="_blank" rel="noopener">www.cpdp.bg</a>) ή στην αρχή της χώρας της ΕΕ όπου ζεις (στην Ελλάδα, <a href="https://www.dpa.gr" target="_blank" rel="noopener">www.dpa.gr</a>).</p>
 
 <h2>7. Παιδιά</h2>
 <p>Το RoarTransfer δεν απευθύνεται σε άτομα κάτω των 16.</p>
@@ -189,7 +207,11 @@ footer a { color: var(--muted); margin: 0 8px; }
 
 </div>
 </article></main>
-<footer><a href="../">roartransfer.com</a><a href="../privacy/">Privacy Policy</a><a href="../terms/">Terms of Service</a><a href="mailto:lab@themadlions.com">lab@themadlions.com</a><br><br>© 2026 The Mad Lions</footer>
+<footer><a href="../">roartransfer.com</a><a href="../privacy/">Privacy Policy</a><a href="../terms/">Terms of Service</a><a href="mailto:lab@themadlions.com">lab@themadlions.com</a><br><br>© 2026 MAD LIONS LTD</footer>
+<script>
+// back to where you came from on the site, else to RoarTransfer (Alex, 5 Dec)
+document.getElementById('go-back').addEventListener('click', function (e) { if ((document.referrer || '').indexOf(location.origin + '/') === 0 && history.length > 1) { e.preventDefault(); history.back() } })
+</script>
 <script>
 (function () {
   function set(l) { document.documentElement.lang = l === 'el' ? 'el' : 'en'; document.querySelectorAll('.lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.lang === document.documentElement.lang) }); try { localStorage.setItem('roartransfer.lang', document.documentElement.lang) } catch (e) {} }
@@ -199,7 +221,8 @@ footer a { color: var(--muted); margin: 0 8px; }
   set(s || ((navigator.languages || [navigator.language || '']).some(function (l) { return /^el\b/i.test(l || '') }) || /^(Europe\/Athens|Asia\/Nicosia|Europe\/Nicosia)$/.test(tz) ? 'el' : 'en'))
 })()
 </script>
-<!-- the site's own visitor count (Alex, 25 Oct): no cookies, a random id in this browser, Admin > Website reads it -->
-<script>try{if(!localStorage.getItem('rt-admin')){var v=sessionStorage.getItem('rt-vid');if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);sessionStorage.setItem('rt-vid',v)}var r=document.referrer?new URL(document.referrer).hostname.replace(/^www\./,''):'';if(/(^|\.)roartransfer\.com$/.test(r))r='';fetch('https://bzmjhbnwhdwmncxkqkdl.supabase.co/rest/v1/rpc/roar_site_hit',{method:'POST',keepalive:true,headers:{apikey:'sb_publishable_7mQ3e0NH5lCmdoIKx2-FUA_EgCoXx9X','Content-Type':'application/json'},body:JSON.stringify({v:v,p:'privacy',r:r,l:document.documentElement.lang||''})}).catch(function(){})}}catch(e){}</script>
+<!-- the site's own visitor count (Alex, 25 Oct): no cookies, nothing kept in the browser, Admin > Website reads it -->
+<script>try{if(!localStorage.getItem('rt-admin')){sessionStorage.removeItem('rt-vid');var v=Math.random().toString(36).slice(2)+Date.now().toString(36);var r=document.referrer?new URL(document.referrer).hostname.replace(/^www\./,''):'';if(/(^|\.)roartransfer\.com$/.test(r))r='';fetch('https://bzmjhbnwhdwmncxkqkdl.supabase.co/rest/v1/rpc/roar_site_hit',{method:'POST',keepalive:true,headers:{apikey:'sb_publishable_7mQ3e0NH5lCmdoIKx2-FUA_EgCoXx9X','Content-Type':'application/json'},body:JSON.stringify({v:v,p:'privacy',r:r,l:document.documentElement.lang||''})}).catch(function(){})}}catch(e){}</script>
+<script src="/visits.js" data-pages="/ /about/ /el/ /el/iphone/ /el/wetransfer-alternative/ /iphone/ /pricing/ /privacy/ /terms/ /wetransfer-alternative/ /studio/ /studio/pricing/ /studio/privacy/ /studio/terms/" defer></script>
 </body>
 </html>

@@ -5,6 +5,9 @@
 // Routes: #/ projects · #p/<project> · #t/<track>   (with ?s=<token> the same views of one share link)
 (function () {
   'use strict'
+  // a picture that did not load goes away, or gives its place to the one named in data-gone (no on...="" in the HTML: dev/csp.js)
+  document.addEventListener('error', function (e) { var t = e.target, g = t && t.tagName === 'IMG' && t.getAttribute('data-gone'); if (g == null || g === false) return; t.removeAttribute('data-gone'); if (g) t.src = g; else t.remove() }, true)
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-again]')) location.reload() })
   var URL_ = 'https://bzmjhbnwhdwmncxkqkdl.supabase.co'
   var KEY = 'sb_publishable_7mQ3e0NH5lCmdoIKx2-FUA_EgCoXx9X'
   var FN = URL_ + '/functions/v1/roarstudio'
@@ -15,23 +18,114 @@
   var $ = function (s, r) { return (r || document).querySelector(s) }
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)) }
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] }) }
+  // one page for the whole site (Alex, 5 Dec): signed in, Studio and Settings live inside RoarTransfer's page (/), in a frame
+  // it keeps alive, so going between the tabs never loads a page. EMB: this copy is that frame. home(h) goes to one of
+  // RoarTransfer's own tabs ('' Send, '#mine', '#admin'…) in the same page; out() starts the whole page again after a sign-out
+  var EMB = (function () { try { return window.parent !== window && parent.location.origin === location.origin && !!parent.rtStudio } catch (e) { return false } })()
+  if (EMB) document.documentElement.classList.add('rt-emb')
+  // the language is the whole page's: a change here starts RoarTransfer's page again in it, this frame with it
+  if (EMB && window.RSLang) RSLang.set = function (l) { try { localStorage.setItem('rs-lang', l); localStorage.setItem('roartransfer.lang', l) } catch (e) {} try { parent.location.reload() } catch (e) { location.reload() } }
+  function toHome(h) { if (EMB) { try { parent.rtStudio.home(h || ''); return } catch (e) {} } location.href = '../' + (h || '') }
+  function outHome() { if (EMB) { try { parent.location.href = '/'; return } catch (e) {} } location.href = '../' }
+  // a link or a slide to a page of the site outside Studio: RoarTransfer's own tabs stay in the page, the rest open over it
+  function navTo(href) {
+    var u; try { u = new URL(href, location.href) } catch (e) { location.href = href; return }
+    if (EMB && u.origin === location.origin && u.pathname.indexOf('/studio/') !== 0) { if (u.pathname === '/' && !u.search) toHome(u.hash); else try { parent.location.href = u.href } catch (e) { location.href = href } return }
+    location.href = href
+  }
+  if (EMB) document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank' || a.hasAttribute('download')) return
+    var u; try { u = new URL(a.href, location.href) } catch (x) { return }
+    if (u.origin !== location.origin || u.pathname.indexOf('/studio/') === 0) return
+    e.preventDefault(); navTo(u.href)
+  })
   var store = { get: function (k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set: function (k, v) { try { localStorage.setItem(k, v) } catch (e) {} } }
 
   // ---- the theme (Alex, 7 Nov): Dark, Light or System, kept on this device ----
   function wearTheme() {
-    var t = store.get('rs-theme') || 'dark'
+    var t = 'dark'   // one look (Alex, 2 Dec: "no light and system, what we have is it"); the choice left Settings
     var light = t === 'light' || (t === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches)
     document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark')
-    var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = light ? '#ebe8f3' : '#0d0b14'
+    var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = light ? '#efece8' : '#121214'
   }
   wearTheme()
   // the picture behind everything (Alex, 7 Nov: new high-tech backgrounds, Nano Banana, at 25%), chosen in Settings, kept per device
-  var BGS = [{ id: 'waves', name: 'Waves' }, { id: 'city', name: 'Spectrum' }, { id: 'fibre', name: 'Fibre' }, { id: 'studio', name: 'Studio' }, { id: 'desk', name: 'Desk' }, { id: 'none', name: 'None' }]
+  var BGS = [{ id: 'rt', name: 'RoarTransfer' }, { id: 'waves', name: 'Waves' }, { id: 'city', name: 'Spectrum' }, { id: 'fibre', name: 'Fibre' }, { id: 'studio', name: 'Studio' }, { id: 'desk', name: 'Desk' }, { id: 'none', name: 'None' }]
+  // Studio inside RoarTransfer (Alex, 1 Dec): everyone starts on the RoarTransfer look, once; the old backgrounds stay as choices
+  if (!store.get('rs-look1')) { store.set('rs-look1', '1'); store.set('rs-bg', 'rt') }
+  // the RoarTransfer look wears the still RoarTransfer showed in this visit, else one of its pictures
+  function rtStill() {
+    var u = ''
+    // a Pro who wears their own brand on their RoarTransfer sees the same picture here as on the other tabs (Alex, 2 Dec: "Studio is the only one with a different background"): the one their home page shows this visit (rt-own-bg)
+    try {
+      var own = hopeOwn() ? JSON.parse(localStorage.getItem('rt-own') || 'null') : null
+      if (own && own.style && own.style.self && Array.isArray(own.bgs) && own.bgs.length) {
+        var ob = localStorage.getItem('rt-own-bg') || ''
+        if (own.bgs.indexOf(ob) < 0) { ob = own.bgs[Math.floor(Math.random() * own.bgs.length)]; localStorage.setItem('rt-own-bg', ob) }
+        if (/^https?:\/\//.test(ob)) return ob
+      }
+    } catch (e) {}
+    try { u = sessionStorage.getItem('rt-bg') || '' } catch (e) {}
+    if (!u) {
+      var l = []
+      try { l = (JSON.parse(localStorage.getItem('rt-bgs') || 'null') || []).map(function (b) { return b && b.url }).filter(Boolean) } catch (e) {}
+      if (!l.length) l = ['stills/salon.webp', 'stills/silhouette.webp', 'stills/corridor.webp', 'stills/shoes.webp']
+      u = l[Math.floor(Math.random() * l.length)]
+      try { sessionStorage.setItem('rt-bg', u) } catch (e) {}
+    }
+    return /^https:\/\//.test(u) ? u : mobBg('../' + u.replace(/^\/+/, ''))
+  }
+  // a phone shows only the middle of a picture: a narrow copy, about a third of the weight (3 Dec)
+  function mobBg(u) { return u }  // the phone copies were too soft (Alex, 4 Dec): every device takes the full picture again
+  // signed in on this device, and not on a link's page (a link wears its sender's look, never the visitor's)
+  function hopeOwn() { try { return !/[?&]s=/.test(location.search) && !!localStorage.getItem('roarme-auth-2') } catch (e) { return false } }
+  // the background darkens slowly each time Studio opens (Alex, 6 Dec): index.html calls this as it shows Studio
+  window.rtDim = function () { var de = document.documentElement; de.classList.remove('dim-in'); void de.offsetWidth; de.classList.add('dim-in') }
+  document.documentElement.classList.add('dim-in')
   function wearBg() {
-    var b = store.get('rs-bg') || 'waves'
-    document.documentElement.style.setProperty('--bgimg', b === 'none' ? 'none' : "url('" + (b === 'desk' ? 'bg.webp' : 'bg-' + b + '.webp') + "')")
+    var b = store.get('rs-bg') || 'rt'
+    if (b === 'rt') document.documentElement.setAttribute('data-look', 'rt'); else document.documentElement.removeAttribute('data-look')
+    // Sora had no Greek (Alex, 6 Dec: only fonts with Greek): every look uses Jost, whose Greek comes from Commissioner
+    var bu = b === 'none' ? '' : b === 'rt' ? rtStill() : b === 'desk' ? 'bg.webp' : 'bg-' + b + '.webp'
+    document.documentElement.style.setProperty('--bgimg', b === 'none' ? 'none' : "url('" + bu.replace(/'/g, '%27') + "')")
+    if (b === 'rt') { bgBlur(bu); try { sessionStorage.setItem('rt-bg-seen', '1') } catch (e) {} } else document.documentElement.classList.remove('has-bgb')
+  }
+  // the painted glass (as RoarTransfer's My files, Alex 5 Dec): the background blurred once on a canvas, kept as --bgb
+  function bgBlur(u) {
+    var src = new Image(); src.decoding = 'async'; if (/^https?:/.test(u)) src.crossOrigin = 'anonymous'
+    src.onload = function () {
+      try {
+        var w = src.naturalWidth, h = src.naturalHeight; if (!w || !h) return
+        var step = function (from, tw) { var c = document.createElement('canvas'); c.width = tw; c.height = Math.max(1, Math.round(tw * h / w)); var x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(from, 0, 0, c.width, c.height); return c }
+        var c = step(step(step(step(src, 240), 72), 32), 20)
+        c = step(step(step(step(c, 40), 96), 256), 640)
+        var d = c.toDataURL('image/jpeg', .8); document.documentElement.style.setProperty('--bgb', 'url(' + d + ')'); if (window.rtKeepBgb) rtKeepBgb(u, d)
+        document.documentElement.classList.add('has-bgb')
+      } catch (e) { document.documentElement.classList.remove('has-bgb') }
+    }
+    src.onerror = function () { document.documentElement.classList.remove('has-bgb') }
+    src.src = u
   }
   wearBg()
+  ;(function () { var v = $('#view'); if (!v || !window.MutationObserver) return; var t = 0
+    new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { var k = VIEWK(); if (!k || $('.spin', v) && !$('.set4, .adm-tabs-w', v)) return; var h = v.innerHTML; if (h.length < 400000) try { sessionStorage.setItem(k, h) } catch (e) {} }, 400) }).observe(v, { childList: true, subtree: true, attributes: true }) })()
+  // no jump at the start (2 Dec): a sign-in kept on this device shows RoarTransfer's bar and the account pill at once, with
+  // the tabs it had last time (rt-nav, kept by both pages); a link's page (?s=) never does
+  var hope = false
+  try { hope = !/[?&]s=/.test(location.search) && !!localStorage.getItem('roarme-auth-2') } catch (e) {}
+  function navWear(nv) {
+    $$('#rt-tabs [data-pro]').forEach(function (a) { a.hidden = !(a.getAttribute('href') === '../#drive' ? nv.d : nv.b) })
+    $$('#rt-tabs [data-admin]').forEach(function (a) { a.hidden = !nv.a })
+    var pb = $('#rt-pro'); if (pb) pb.hidden = !nv.p
+  }
+  function navRead() { try { return JSON.parse(localStorage.getItem('rt-nav') || '{}') || {} } catch (e) { return {} } }
+  function navSet(patch) { try { localStorage.setItem('rt-nav', JSON.stringify(Object.assign(navRead(), patch))) } catch (e) {} }
+  var VIEWK = function () { return /^#(settings|admin)/.test(location.hash) ? 'rt-view:' + location.hash : '' }
+  if (hope && VIEWK()) { try { var snap0 = sessionStorage.getItem(VIEWK()); if (snap0) { $('#view').innerHTML = snap0; document.documentElement.classList.add('rt-in') } } catch (e) {} }
+  // the Pro's own logo beside the mark from the first frame, as on the other tabs (kept by both pages as rt-own)
+  if (hope) try { var own0 = JSON.parse(localStorage.getItem('rt-own') || 'null'), lg0 = $('#rt-own'); if (lg0 && own0 && own0.logo && own0.style && own0.style.self && /^https:\/\//.test(own0.logo)) { lg0.src = own0.logo; lg0.hidden = false } } catch (e) {}
+  if (hope) { var tb0 = $('#rt-tabs'), rw0 = $('#rt-who'); if (tb0) tb0.hidden = false; if (rw0) rw0.hidden = false; navWear(navRead()); document.documentElement.classList.add('rt-in') }
   if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', wearTheme)
 
   // ---- line icons ----
@@ -90,12 +184,14 @@
   function ago(t) { var s = (Date.now() - new Date(t)) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : s < 604800 ? Math.floor(s / 86400) + ' d ago' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }
   function hue(id) { var h = 0; id = String(id || ''); for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 360; return h }
   function initials(n) { n = String(n || '?').trim(); var p = n.split(/\s+/); return ((p[0] || '?')[0] + (p[1] ? p[1][0] : '')).toUpperCase() }
-  function avatar(name, url, id) { return '<span class="av" style="' + (url ? "background-image:url('" + esc(url) + "')" : 'background:hsl(' + hue(id || name) + ',55%,42%)') + '">' + (url ? '' : esc(initials(name))) + '</span>' }
+  // the picture's address goes through cssu(), as covers and logos do: escaped only as HTML, a quote in it closed the CSS
+  // string, so a member's own avatar address could lay styles over the page for everyone in the project (security check, 2 Dec)
+  function avatar(name, url, id) { url = cssu(url); return '<span class="av" style="' + (url ? "background-image:url('" + url + "')" : 'background:hsl(' + hue(id || name) + ',55%,42%)') + '">' + (url ? '' : esc(initials(name))) + '</span>' }
   function lufsText(v) { return v == null ? '' : (v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + ' LUFS' }
   function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove() }, 2800) }
   // picture addresses from the database go into the page only from our own storage or as inline pictures (security check, 8 Nov)
-  function cssu(u) { u = String(u || ''); return /^(https:\/\/bzmjhbnwhdwmncxkqkdl\.supabase\.co\/storage\/v1\/object\/public\/|data:image\/(jpeg|png|webp);base64,|blob:https:\/\/roartransfer\.com\/)/.test(u) ? u.replace(/["'()\\\s<>]/g, function (c) { return encodeURIComponent(c) }) : '' }
-  function coverStyle(id) { var h = hue(id); return 'background:radial-gradient(120% 90% at 80% 10%,hsl(' + ((h + 40) % 360) + ',70%,45%) 0%,transparent 55%),linear-gradient(160deg,hsl(' + h + ',55%,22%),hsl(' + ((h + 320) % 360) + ',70%,30%))' }
+  function cssu(u) { u = String(u || ''); return /^(https:\/\/bzmjhbnwhdwmncxkqkdl\.supabase\.co\/storage\/v1\/object\/public\/|data:image\/(jpeg|png|webp);base64,|blob:https:\/\/roartransfer\.com\/)/.test(u) ? u.replace(/["'()\\\s<>&]/g, function (c) { return { "'": '%27', '(': '%28', ')': '%29' }[c] || encodeURIComponent(c) }) : '' }
+  function coverStyle(id) { var h = hue(id); if (document.documentElement.getAttribute('data-look') === 'rt') return 'background:radial-gradient(110% 90% at 85% 5%,hsla(' + ((h % 40) + 350) % 360 + ',85%,52%,.55) 0%,transparent 55%),linear-gradient(160deg,hsl(' + h + ',8%,26%),hsl(' + h + ',10%,11%))'; return 'background:radial-gradient(120% 90% at 80% 10%,hsl(' + ((h + 40) % 360) + ',70%,45%) 0%,transparent 55%),linear-gradient(160deg,hsl(' + h + ',55%,22%),hsl(' + ((h + 320) % 360) + ',70%,30%))' }
   function lens(g) { var on = $('button.on', g), l = $('.lens', g); if (on && l) { l.style.left = on.offsetLeft + 'px'; l.style.width = on.offsetWidth + 'px' } }
 
   // ---- the shared window ----
@@ -135,10 +231,10 @@
     var h = { apikey: KEY, 'Content-Type': 'application/json' }
     if (share && /^share-/.test(action) && action !== 'share-create') { body.token = share.token; body.password = share.password; if (!body.name) body.name = store.get('rs-guest') || '' }
     // signed in, even on a link: the function then knows a member of the project and does not count their own visits (Alex, 9 Nov)
-    if (session) h.Authorization = 'Bearer ' + session.access_token
+    if (session && action !== 'share-submit') h.Authorization = 'Bearer ' + session.access_token
     return fetch(FN, { method: 'POST', headers: h, body: JSON.stringify(body) }).then(function (r) {
       return r.json().catch(function () { return { error: 'Error ' + r.status } }).then(function (d) { if (!r.ok && !d.error) d.error = 'Error ' + r.status; d._status = r.status; return d })
-    })
+    }).catch(function () { return { error: 'No connection. Try again.', _status: 0 } })
   }
 
   // ---- what a file is: sound, picture in motion, or a still ----
@@ -161,13 +257,154 @@
   }
   // a song from Suno (Alex, 9 Nov): a link, played in Suno's own player (roarstudio-import)
   function sunoOf(v) { return (String((v && v.mime) || '').match(/id=([0-9a-f-]{36})/) || [])[1] || '' }
-  function addSuno(project, track, folder, then) {
-    prompt1(track ? 'A new version from Suno or Spotify' : 'Add from Suno or Spotify', 'Paste the link (Share, Copy link): a Suno song (public), or a Spotify song, album or playlist. It plays here in their own player.', '', 'Add', function (url) {
-      var h = { apikey: KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }
-      return fetch(URL_ + '/functions/v1/roarstudio-import', { method: 'POST', headers: h, body: JSON.stringify({ action: 'link', project: project, track: track || null, folder: folder || null, url: url }) })
-        .then(function (r) { return r.json() }).then(function (d) { if (d.error) throw new Error(d.error); toast('“' + (d.title || 'Song') + '” added'); if (then) then(d) })
-        .catch(function (e) { toast(e.message); return new Promise(function () {}) })
+  // From RoarTransfer (Alex, 30 Nov: "all the files I have uploaded, to use them as deliveries"): the person's own live
+  // RoarTransfer files, ticked and copied into this project (the function copies them inside the storage, so they stay
+  // when the RoarTransfer link ends); then each copy is read here once for its waveform, loudness, size and still.
+  function fromTransfer(project, folder) {
+    modal('<div class="spread"><h2>From RoarTransfer</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><input class="in" id="ft-q" type="search" placeholder="Search your files" autocomplete="off"><div class="ft-list" id="ft-list"><div class="spin"></div></div><div class="row end"><span class="muted grow" id="ft-st"></span><button class="btn" data-x>Cancel</button><button class="btn main" id="ft-go" disabled>Copy here</button></div>', function (m) {
+      var rows = [], picked = {}
+      var paint = function () {
+        var q = ($('#ft-q', m).value || '').trim().toLowerCase()
+        var list = rows.filter(function (r) { return !q || String(r.name || '').toLowerCase().indexOf(q) >= 0 })
+        $('#ft-list', m).innerHTML = list.length ? list.map(function (r) {
+          return '<label class="ft-row"><input type="checkbox" data-t="' + esc(r.token) + '"' + (picked[r.token] ? ' checked' : '') + '><span class="ft-n"><b>' + esc(r.name || 'file') + '</b><small>' + size(r.size) + ' · ' + new Date(r.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</small></span></label>'
+        }).join('') : '<p class="muted">' + (rows.length ? 'Nothing matches.' : 'No live files on RoarTransfer yet.') + '</p>'
+        var n = Object.keys(picked).length
+        $('#ft-go', m).disabled = !n; $('#ft-go', m).textContent = n ? 'Copy ' + n + ' here' : 'Copy here'
+      }
+      $('#ft-q', m).oninput = paint
+      $('#ft-list', m).onchange = function (e) { var t = e.target.dataset.t; if (!t) return; if (e.target.checked) picked[t] = 1; else delete picked[t]; paint() }
+      sb.rpc('roar_my_transfers').then(function (r) {
+        rows = (r.data || []).filter(function (x) { return x.token && !x.stopped && !x.deleted && new Date(x.expires).getTime() > Date.now() && /^(free|week|pro)\//.test(x.path || '') })
+          .sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at) })
+        paint()
+      })
+      $('#ft-go', m).onclick = function () {
+        var btn = this, toks = Object.keys(picked), done = 0, made = []
+        btn.disabled = true; $('#ft-q', m).disabled = true
+        var next = function (i) {
+          if (i >= toks.length) {
+            toast(done ? (done === 1 ? '1 file copied' : done + ' files copied') : 'Nothing was copied')
+            close(); render()
+            made.forEach(readCopy)
+            return
+          }
+          $('#ft-st', m).textContent = 'Copying ' + (i + 1) + ' of ' + toks.length + '…'
+          rtApi('import', { project: project, token: toks[i], folder: folder }).then(function (d) {
+            if (d.error) toast(d.error); else { done++; made.push(d.version) }
+            next(i + 1)
+          })
+        }
+        next(0)
+      }
     })
+  }
+  // a copied file read once, quietly: the same reading as an upload, sent with version-meta
+  function rtApi(action, body) {
+    var h = { apikey: KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }
+    return fetch(URL_ + '/functions/v1/roarstudio-transfer', { method: 'POST', headers: h, body: JSON.stringify(Object.assign({ action: action }, body || {})) })
+      .then(function (r) { return r.json().catch(function () { return { error: 'Error ' + r.status } }) })
+  }
+  function readCopy(v) {
+    if (!v || !v.id || kindOf(v) === 'file' || Number(v.size) > 400 * 1024 * 1024) return
+    api('url', { version: v.id }).then(function (d) {
+      if (!d.url) return
+      return fetch(d.url).then(function (r) { return r.blob() }).then(function (bl) {
+        makeLight(v, bl)
+        return analyseAny(new File([bl], v.file_name || 'file', { type: v.mime || bl.type }))
+      }).then(function (meta) { if (meta) return rtApi('meta', { version: v.id, meta: meta }) })
+    }).catch(function () {})
+  }
+  // "No download" on a link (28 Dec 2026): whoever has it gets a light copy, made by the browser of the one who uploads or shares
+  // (light.js) and kept beside the original. One at a time, quietly; what fails is tried again the next time the project opens.
+  var liGot = null, liSeen = {}, liRun = Promise.resolve()
+  function lightLib() {
+    return liGot || (liGot = new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'light.js?v=923a496997'; s.onload = ok; s.onerror = function () { liGot = null; no(new Error('light')) }; document.head.appendChild(s) }))
+  }
+  // a video (light-video.js, a worker): the Studio page has to stay open, so a line under the uploads says how far it is; a film this
+  // browser cannot read is said once, and its links go on playing the original
+  var liVid = Promise.resolve(), liRows = []
+  // the page was drawn again: its lines go back in their place
+  function lightRows() { var l = $('#ups'); if (l && ctx && ctx.project) liRows.forEach(function (r) { if (!r.b.isConnected && r.p === ctx.project.id) l.appendChild(r.b) }) }
+  function lightRow(v) {
+    var b = document.createElement('div'), row = { b: b, p: v.project_id }; b.className = 'up glass'; liRows.push(row)
+    b.innerHTML = '<div class="spread"><span><b>' + esc(v.file_name || 'Video') + '</b> <span class="muted">Light copy for links</span></span><span class="muted st"></span></div><div class="bar"><i></i></div>'
+    return function (t, p) {
+      if (t == null) { b.remove(); liRows = liRows.filter(function (x) { return x !== row }); return }
+      $('.st', b).textContent = t; $('.bar', b).hidden = p == null; if (p != null) $('.bar i', b).style.width = Math.round(p * 100) + '%'
+      lightRows()
+    }
+  }
+  function videoCopy(src, size, say) {
+    return new Promise(function (ok, no) {
+      var w = new Worker('light-video.js?v=6826cb8956'), end = function (f, x) { w.terminate(); f(x) }
+      w.onerror = function () { end(no, new Error('worker')) }
+      w.onmessage = function (e) {
+        var d = e.data
+        if (d.late) lightLib().then(function () { return window.RSLight.late(d.late) }).then(function (n) { w.postMessage({ late: n }) }, function (x) { end(no, x) })
+        else if (d.p != null) say('Making it · ' + Math.round(d.p * 100) + '% · keep this page open', d.p)
+        else if (d.blob) end(ok, d.blob)
+        else { var er = new Error(d.no); er.cannot = d.cannot; er.film = !d.net; end(no, er) }
+      }
+      w.postMessage({ src: src, size: size })
+    })
+  }
+  function makeVideo(v, file) {
+    var phone = /iPhone|iPad|Android/i.test(navigator.userAgent) || IOS
+    if (liSeen[v.id] || !window.Worker || store.get('rs-nolight-' + v.id) || (phone && Number(v.size) > 400 * 1024 * 1024)) return
+    liSeen[v.id] = 1
+    var say = lightRow(v)
+    liVid = liVid.then(function () {
+      return file || api('url', { version: v.id }).then(function (d) { if (!d.url) throw new Error('url'); return d.url })
+    }).then(function (src) { say('Making it · keep this page open', 0); return videoCopy(src, file ? file.size : Number(v.size), say) }).then(function (b) {
+      say('Sending it · keep this page open', 0)
+      return api('light-put', { version: v.id, type: b.type, size: b.size }).then(function (d) {
+        if (!d.url) throw new Error('put')
+        return new Promise(function (ok, no) {
+          var x = new XMLHttpRequest(); x.open('PUT', d.url); x.setRequestHeader('Content-Type', b.type)
+          x.upload.onprogress = function (e) { say('Sending it · keep this page open', e.loaded / b.size) }
+          x.onload = function () { if (x.status >= 200 && x.status < 300) ok(); else no(new Error('put')) }; x.onerror = function () { no(new Error('put')) }
+          x.send(b)
+        })
+      }).then(function () { return api('light-done', { version: v.id, type: b.type }) })
+    }).then(function (q) { say(null); if (q.ok) v.light = 'video/mp4'; else delete liSeen[v.id] }).catch(function (e) {
+      // a film with a damaged part fails the same way each time: after three tries on this browser it is left alone
+      var k = 'rs-nolight-' + v.id, n = e && e.film ? Number(store.get(k + '-n') || 0) + 1 : 0; if (n) store.set(k + '-n', String(n))
+      if (n > 2) { e.cannot = true; e.message = 'a part of it' }
+      if (e && e.cannot) { store.set(k, '1'); say('Not made: this browser cannot read ' + e.message + '. Links without Download play the original.') } else { say(null); delete liSeen[v.id] }
+    })
+  }
+  function makeLight(v, blob) {
+    if (!share && v && v.id && !v.light && kindOf(v) === 'video') return makeVideo(v, blob)
+    var k = kindOf(v), max = /iPhone|iPad|Android/i.test(navigator.userAgent) ? 80 : 300
+    if (share || !v || !v.id || v.light || liSeen[v.id] || (k !== 'audio' && k !== 'image') || Number(v.size) > max * 1024 * 1024 || Number(v.duration) > 5400) return
+    liSeen[v.id] = 1
+    liRun = liRun.then(function () {
+      return blob || api('url', { version: v.id }).then(function (d) { if (!d.url) throw new Error('url'); return fetch(d.url) }).then(function (r) { if (!r.ok) throw new Error('fetch'); return r.blob() })
+    }).then(function (b) { return lightLib().then(function () { return window.RSLight.make(b, k) }) }).then(function (m) {
+      if (!m) return
+      return api('light-put', { version: v.id, type: m.type, size: m.blob.size }).then(function (d) {
+        if (!d.url) return
+        return fetch(d.url, { method: 'PUT', headers: { 'Content-Type': m.type }, body: m.blob }).then(function (r) { if (!r.ok) throw new Error('put'); return api('light-done', { version: v.id, type: m.type }) }).then(function (q) { if (q.ok) v.light = m.type })
+      })
+    }).catch(function () { delete liSeen[v.id] })
+  }
+  // a project with a link that may not download: the copies its files still miss
+  var liFor = {}
+  function lightFill(c, now) {
+    if (share || !c || !c.project || RANK.indexOf(c.role) < 2 || (liFor[c.project.id] && !now)) return
+    var miss = c.versions.filter(function (v) { var k = kindOf(v); return !v.light && (k === 'audio' || k === 'image' || k === 'video') })
+    if (!miss.length) return
+    liFor[c.project.id] = 1
+    sb.from('roarstudio_shares').select('token, expires_at').eq('project_id', c.project.id).eq('can_download', false).neq('kind', 'finals').then(function (r) {
+      if ((r.data || []).some(function (s) { return !s.expires_at || new Date(s.expires_at) > new Date() })) miss.forEach(function (v) { makeLight(v) })
+    })
+  }
+  // the server's word that a light copy was made changes nothing on the page: no redraw for it
+  function lightOnly(p) {
+    var n = p && p.eventType === 'UPDATE' && p.new, v = n && ctx && ctx.versions && ctx.versions.filter(function (x) { return x.id === n.id })[0]
+    if (!v || !n.light || ['label', 'approved_at', 'final_at', 'duration', 'lufs', 'width'].some(function (k) { return String(v[k] == null ? '' : v[k]) !== String(n[k] == null ? '' : n[k]) })) return false
+    v.light = n.light; return true
   }
   function fileType(v) { var e = (String((v && (v.file_name || v.name)) || '').split('.').pop() || '').toLowerCase(); return /^(mid|midi|kar)$/.test(e) ? 'MIDI file' : e && e.length <= 6 ? e.toUpperCase() + ' file' : 'File' }
   function hideV() { var st = share ? share.data && share.data.studio : null; return !!(st && st.hide_versions) }
@@ -196,7 +433,12 @@
   // the screen redraws 60 times a second only while something plays; paused, 4 times a second is plenty (Alex, 8 Nov: faster)
   function frameLater(fn) { if (audio.paused) setTimeout(fn, 250); else requestAnimationFrame(fn) }
   // a file whose copy in the cloud is gone (Alex, 8 Nov: a cleanup job deleted the Studio's files): say so plainly
-  ;[audEl, vidEl].forEach(function (el) { el.addEventListener('error', function () { if (el.src && /r2\.cloudflarestorage/.test(el.src) && el.error && el.error.code !== 1) fileLost() }) })
+  ;[audEl, vidEl].forEach(function (el) { el.addEventListener('error', function () { if (el.src && /r2\.cloudflarestorage/.test(el.src) && el.error && el.error.code !== 1) lostOrNot(el.src) }) })
+  // only a copy that is truly gone (404) says so; anything else is a kind of file this browser cannot show, or the network
+  function lostOrNot(u) {
+    var c = window.AbortController ? new AbortController() : null
+    fetch(u, c ? { signal: c.signal } : {}).then(function (r) { if (c) c.abort(); if (r.status === 404) fileLost(); else if (r.ok) toast('This browser cannot show this kind of file. Download it instead.'); else toast('The file did not open. Reload the page and try again.') }).catch(function () { toast('No connection. Try again.') })
+  }
   // the file's copy in the cloud is gone (the 8 Nov cleanup bug): a clear panel on the player with Upload again (Alex, 8 Nov)
   function fileLost() {
     var box = $('#media'); if (!box || $('.lost', box)) return
@@ -226,7 +468,26 @@
       urlCache[v.id] = { url: d.url, until: Date.now() + 5 * 3600e3 }; return d.url
     })
   }
+  // the site's colours (Alex, 3 Dec: "no purple anywhere; 60% one colour, 30% the second, 10% the accent"): the accent comes from
+  // the brand (--red-hi), the second colour is a warm light sand, the rest the graphite glass
+  function accCol(a) {
+    var h = (getComputedStyle(document.documentElement).getPropertyValue('--red-hi') || '').trim() || '#ff5a50', m = /^#?([0-9a-f]{6})$/i.exec(h)
+    if (a == null) return h
+    if (m) { var n = parseInt(m[1], 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')' }
+    var r = /rgba?\(([^)]+)\)/.exec(h); if (r) { var p = r[1].split(',').slice(0, 3).join(','); return 'rgba(' + p + ',' + a + ')' }
+    return h
+  }
+  // the spectrogram's colours: graphite, then sand, then the accent, then a hot white
+  function heatCol(v) {
+    var st = [[0, [22, 22, 25]], [.45, [120, 104, 90]], [.7, [229, 48, 42]], [1, [255, 236, 214]]], i = 1
+    while (i < st.length - 1 && v > st[i][0]) i++
+    var a = st[i - 1], b = st[i], t = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0])))
+    return 'rgb(' + a[1].map(function (c, k) { return Math.round(c + (b[1][k] - c) * t) }).join(',') + ')'
+  }
   function load(v, keepTime, autoplay) {
+    // what is playing keeps playing while you look at other files, photos and pages (Alex, 3 Dec): another file's page
+    // takes the player only when its own play is pressed
+    if (!autoplay && !keepTime && !audio.paused && cur.version && cur.version.track_id !== v.track_id) return Promise.resolve()
     var t = keepTime ? audio.currentTime : 0, was = !audio.paused
     var el = kindOf(v) === 'video' ? vidEl : audEl
     if (el !== audio) { audio.pause(); audio = el; cur.url = '' }
@@ -242,9 +503,122 @@
     })
   }
   function play() { if (audio.playbackRate !== audio.defaultPlaybackRate) audio.playbackRate = audio.defaultPlaybackRate; if (audio === audEl) { ensureGraph(); if (actx && actx.state === 'suspended') actx.resume() } applyGain(); var p = audio.play(); if (p && p.catch) p.catch(function () {}) }
+  // Reading documents on the file's page (Alex, 3 Dec: "I cannot read text files, PDF, doc, the classic ones"):
+  // a PDF in the browser's own reader, Word (.docx) as its paragraphs, text kinds as text; the rest keep Download
+  var DOC_TEXT = /^(txt|md|markdown|csv|tsv|json|srt|vtt|xml|log|ini|yaml|yml|fountain|html?|css|js|rtf)$/
+  function docKind(v) { var e = (String(v.file_name || '').split('.').pop() || '').toLowerCase(); return e === 'pdf' ? 'pdf' : e === 'docx' ? 'docx' : DOC_TEXT.test(e) ? 'text' : '' }
+  function docRead(box, x, canDl) {
+    var dk = docKind(x); if (!dk || Number(x.size || 0) > 80e6) return
+    // closed when the page opens (Alex, 3 Dec: "it need not be open, you may have three"): Read slides it open, and only then is it fetched
+    var card = box.querySelector('.fcardx')
+    var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn'; rb.id = 'fread'; rb.innerHTML = ic('full') + ' Read'
+    if (card) { var dlb = card.querySelector('#fdl'), acts = document.createElement('span'); acts.className = 'fc-acts'; acts.appendChild(rb); if (dlb) { card.insertBefore(acts, dlb); acts.appendChild(dlb) } else card.appendChild(acts) }
+    // Read opens the document over the page's frame (on a phone over the whole screen), with its name, Download and Close
+    // on top, so the document's own scroll is the only one (Alex, 6 Dec: "it opens underneath, the scrolls are double")
+    var pane = document.createElement('div'); pane.className = 'docv docv-' + dk; pane.setAttribute('role', 'dialog'); pane.setAttribute('aria-label', x.file_name || 'Document')
+    pane.innerHTML = '<div class="docv-bar"><span class="docv-ic">' + ic('file') + '</span><span class="docv-nm" data-notr>' + esc(x.file_name || '') + '</span><span class="docv-acts">' + (canDl ? '<button type="button" class="btn sm" data-dvdl>' + ic('down') + ' Download</button>' : '') + '<button type="button" class="ico sm" data-dvx aria-label="Close" title="Close">' + ic('x') + '</button></span></div><div class="docv-in"><div class="docv-body"><div class="spin"></div></div></div>'
+    var body = pane.querySelector('.docv-body'), loaded = false, home = box
+    var fail = function () { shut(); if (pane.isConnected) pane.remove(); if (rb.isConnected) rb.remove() }
+    function fit() {
+      if (!pane.classList.contains('open')) return
+      var v = $('#view'), r = v && VB_FIX.matches ? v.getBoundingClientRect() : null
+      if (r) { pane.style.left = r.left + 'px'; pane.style.top = Math.max(0, r.top) + 'px'; pane.style.width = r.width + 'px'; pane.style.height = Math.min(r.height, innerHeight - Math.max(0, r.top) - 8) + 'px' }
+      else { pane.style.left = pane.style.top = pane.style.width = pane.style.height = '' }
+    }
+    function key(e) { if (e.key === 'Escape') { e.preventDefault(); shut() } }
+    function shut() {
+      if (!pane.classList.contains('open')) return
+      pane.classList.remove('open'); document.documentElement.classList.remove('docv-on')
+      removeEventListener('resize', fit); removeEventListener('scroll', fit, true); document.removeEventListener('keydown', key, true)
+      if (pane.isConnected) home.appendChild(pane)
+      try { rb.focus() } catch (e) {}
+    }
+    rb.onclick = function () {
+      if (!pane.isConnected) return
+      document.body.appendChild(pane); pane.classList.add('open'); document.documentElement.classList.add('docv-on'); fit()
+      addEventListener('resize', fit); addEventListener('scroll', fit, true); document.addEventListener('keydown', key, true)
+      if (!loaded) { loaded = true; load() }
+    }
+    pane.querySelector('[data-dvx]').onclick = shut
+    var dvdl = pane.querySelector('[data-dvdl]'); if (dvdl) dvdl.onclick = function () { var d = card && card.querySelector('#fdl'); if (d) d.click() }
+    // the page leaves (another file, another tab): the open document goes with it
+    var gone = setInterval(function () { if (!rb.isConnected) { clearInterval(gone); shut(); if (pane.isConnected) pane.remove() } }, 800)
+    box.appendChild(pane)
+    // words picked in the text become the start of a note about them (Alex, 3 Dec: "work on the text, to correct it")
+    if (dk !== 'pdf' && canDo('commenter')) {
+      var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'btn sm main docv-note'; nb.hidden = true; nb.innerHTML = ic('pin') + ' Note on this'; pane.appendChild(nb)
+      var picked = ''
+      var seen = function () {
+        setTimeout(function () {
+          var sel = window.getSelection(), t = sel && String(sel).trim()
+          if (!t || !sel.rangeCount || !body.contains(sel.anchorNode)) { nb.hidden = true; return }
+          picked = t.replace(/\s+/g, ' ').slice(0, 300)
+          var r = sel.getRangeAt(0).getBoundingClientRect(), pr = pane.getBoundingClientRect()
+          nb.style.left = Math.max(8, Math.min(pr.width - 150, r.left - pr.left + r.width / 2 - 70)) + 'px'
+          nb.style.top = Math.max(8, r.top - pr.top - 44) + 'px'; nb.hidden = false
+        }, 10)
+      }
+      body.addEventListener('mouseup', seen); body.addEventListener('touchend', seen); body.addEventListener('scroll', function () { nb.hidden = true }, true)
+      nb.addEventListener('mousedown', function (e) { e.preventDefault() })
+      nb.onclick = function () {
+        var ta = $('#cmp-t'); nb.hidden = true; if (!ta) return
+        shut()
+        ta.value = '\u201C' + picked + '\u201D \u2192 ' + ta.value
+        ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length)
+        if (window.innerWidth < 900) ta.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        try { window.getSelection().removeAllRanges() } catch (e) {}
+      }
+    }
+    function load() {
+    ;(share ? api('share-url', { version: x.id }) : api('url', { version: x.id })).then(function (d) {
+      if (!d.url) throw new Error('no url')
+      return fetch(d.url, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('fetch'); return dk === 'text' ? r.text() : r.arrayBuffer() })
+    }).then(function (data) {
+      if (!pane.isConnected) return
+      if (dk === 'pdf') {
+        var u = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }))
+        body.innerHTML = '<iframe title="' + esc(x.file_name) + '" src="' + u + (canDl ? '' : '#toolbar=0&navpanes=0') + '"></iframe>'
+      } else if (dk === 'text') {
+        body.innerHTML = '<pre class="docv-pre"></pre>'; body.firstChild.textContent = String(data).slice(0, 400000)
+      } else {
+        return docxParas(data).then(function (ps) {
+          if (!ps.length) return fail()
+          body.innerHTML = '<article class="docv-page">' + ps.map(function (p) { return p.h ? '<h3>' + esc(p.t) + '</h3>' : '<p>' + (esc(p.t) || '&nbsp;') + '</p>' }).join('') + '</article>'
+        })
+      }
+    }).catch(fail)
+    }
+  }
+  // .docx is a zip: find word/document.xml, inflate it in the browser (DecompressionStream) and read its paragraphs
+  function docxParas(buf) {
+    var b = new Uint8Array(buf), dv = new DataView(buf), i = b.length - 22
+    while (i >= 0 && dv.getUint32(i, true) !== 0x06054b50) i--
+    if (i < 0) return Promise.resolve([])
+    var n = dv.getUint16(i + 10, true), p = dv.getUint32(i + 16, true), dec = new TextDecoder()
+    for (var k = 0; k < n; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break
+      var meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true)
+      var name = dec.decode(b.subarray(p + 46, p + 46 + nl))
+      if (name === 'word/document.xml') {
+        var start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), raw = b.subarray(start, start + csz)
+        var xmlP = meth === 0 ? Promise.resolve(dec.decode(raw)) : typeof DecompressionStream === 'undefined' ? Promise.resolve('') : new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
+        return xmlP.then(function (xml) {
+          var doc = new DOMParser().parseFromString(xml, 'application/xml'), W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+          return [].slice.call(doc.getElementsByTagNameNS(W, 'p')).map(function (pp) {
+            var t = [].slice.call(pp.getElementsByTagNameNS(W, 't')).map(function (x) { return x.textContent }).join('')
+            var st = pp.getElementsByTagNameNS(W, 'pStyle')[0], sv = st ? st.getAttributeNS(W, 'val') || st.getAttribute('w:val') || '' : ''
+            return { t: t, h: /^(Heading|Title)/i.test(sv) }
+          })
+        })
+      }
+      p += 46 + nl + el + cl
+    }
+    return Promise.resolve([])
+  }
   function download(v) {
     if (kindOf(v) === 'suno') { window.open(linkOf(v).open, '_blank', 'noopener'); return }
-    (share ? api('share-url', { version: v.id, download: true }) : api('url', { version: v.id, download: true })).then(function (d) {
+    (share ? api('share-url', { version: v.id, download: true, pin: store.get('rs-pin-ok-' + share.token) || '' }) : api('url', { version: v.id, download: true })).then(function (d) {
+      if (d.error === 'pin') { store.set('rs-pin-ok-' + share.token, ''); toast('This link needs its download PIN. Press Download again.'); return }
       if (!d.url) { toast(d.error || 'Could not download'); return }
       var a = document.createElement('a'); a.href = d.url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove()
     })
@@ -254,14 +628,65 @@
   var qs = new URLSearchParams(location.search)
   var shareToken = qs.get('s')
   function route() {
-    if (location.hash === '#settings') return { kind: 'settings' }
+    var sm = location.hash.match(/^#settings(?:\/([a-z]+))?$/); if (sm) return { kind: 'settings', page: sm[1] || '' }
     if (location.hash === '#storage') return { kind: 'storage' }
     if (location.hash === '#admin') return { kind: 'admin' }
     var m = location.hash.match(/^#([ptfdl])\/([0-9a-f-]{36})/); return m ? { kind: m[1], id: m[2] } : { kind: 'home' }
   }
   function go(h) { if (location.hash === h) render(); else location.hash = h }
-  window.addEventListener('hashchange', function () { render() })
-  $('#home').onclick = function () { go(share ? '#/' : '#/') }
+  window.addEventListener('hashchange', function () { render(); embAt() })
+  function embAt() { if (EMB) try { parent.rtStudio.at(location.hash, document.title) } catch (e) {} }
+  embAt()
+  $('#home').onclick = function () { if (session && !share) toHome(''); else go('#/') }
+  // the Studio tab from inside a project or a page goes to the projects without loading the page again
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('#rt-tabs a[href="./"]'); if (a) { e.preventDefault(); go('#/'); return }
+    var h = e.target.closest && e.target.closest('[data-home]'); if (h) go('#/')
+  })
+  // a round Back to the projects on the pages that had only the logo for it (the logo is RoarTransfer's now)
+  var BACK_HOME = '<button class="ico" data-home aria-label="Back to the projects" title="Projects">' + ic('back') + '</button>'
+  // the chosen tab whole in sight in the bar
+  function tabSee() {
+    var bar = $('#rt-tabs'), on = bar && $('a.on', bar); if (!on || bar.hidden || bar.scrollWidth <= bar.clientWidth + 1) return
+    var br = bar.getBoundingClientRect(), r = on.getBoundingClientRect()
+    bar.scrollLeft = bar.scrollLeft + r.left - br.left - (br.width - r.width) / 2
+  }
+  // slides (Alex, 2 Dec): on the projects a slide left or right goes to the next or the previous tab of the bar; on a page
+  // inside (a project, a file, Settings…) a slide to the right is its Back. Players, pictures being marked, fields and
+  // sideways scrollers are left alone.
+  ;(function () {
+    var st = null
+    var NO = 'input, textarea, select, [contenteditable], canvas, video, .wave, .stage, .ctl, [type=range], .zoom, .mini, .modal, .menu, .ctxm, .rt-tabs, .pins, .stem, .vers'
+    function free(t) {
+      if (!session || share || !t || !t.closest || !t.closest('#view') || t.closest(NO)) return false
+      if ($('#layer').firstChild || $('.menu') || $('.ctxm')) return false
+      var v = $('#view'); for (var n = t; n && n !== v; n = n.parentElement) { if (n.scrollWidth > n.clientWidth + 6) { var o = getComputedStyle(n).overflowX; if (o === 'auto' || o === 'scroll') return false } }
+      return true
+    }
+    function rest() { var v = $('#view'); if (v.style.transform) { v.style.transition = 'transform .28s cubic-bezier(.16,1,.3,1)'; v.style.transform = ''; setTimeout(function () { v.style.transition = '' }, 300) } }
+    document.addEventListener('touchstart', function (e) {
+      st = null; if (e.touches.length !== 1 || !free(e.target)) return
+      st = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), on: null, dx: 0, home: route().kind === 'home' }
+    }, { passive: true })
+    document.addEventListener('touchmove', function (e) {
+      if (!st) return
+      var dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y
+      if (st.on === null) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; st.on = Math.abs(dx) > Math.abs(dy) * 1.4 && (st.home || dx > 0); if (!st.on) { st = null; return } }
+      st.dx = st.home ? dx : Math.max(0, dx)
+      var v = $('#view'); v.style.transition = 'none'; v.style.transform = 'translateX(' + Math.round(st.dx * .3) + 'px)'
+    }, { passive: true })
+    function end() {
+      if (!st || !st.on) { st = null; return }
+      var dx = st.dx, home = st.home, quick = Date.now() - st.t < 280 && Math.abs(dx) > 34; st = null
+      if (Math.abs(dx) < 70 && !quick) return rest()
+      var v = $('#view'); v.style.transition = ''; v.style.transform = ''
+      if (!home) { var b = $('#back, #fback, [data-setback], [data-home]', v); if (b) b.click(); else go('#/'); return }
+      var l = $$('#rt-tabs a').filter(function (a) { return !a.hidden && a.getClientRects().length }), i = -1; l.forEach(function (a, k) { if (a.classList.contains('on')) i = k })
+      var to = l[i + (dx < 0 ? 1 : -1)]; if (to) navTo(to.href)
+    }
+    document.addEventListener('touchend', end, { passive: true })
+    document.addEventListener('touchcancel', function () { if (st && st.on && Math.abs(st.dx) > 70) end(); else { st = null; rest() } }, { passive: true })
+  })()
 
   var live = null // realtime channel of the open project
   function unlisten() { if (live) { sb.removeChannel(live); live = null } }
@@ -318,15 +743,18 @@
     var t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
     if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') || (!typing && e.key === '/')) { if (session && !share) { e.preventDefault(); searchBox() } }
   })
-  function langBtn() { var el = window.RSLang && RSLang.lang === 'el'; return '<button class="langb" id="langb" data-notr title="' + (el ? 'Switch to English' : 'Ελληνικά') + '">' + (el ? 'EN' : 'ΕΛ') + '</button>' }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#langb'); if (b && window.RSLang) RSLang.set(RSLang.lang === 'el' ? 'en' : 'el') })
   function paintMe() {
-    var b = $('#me-btn'); if (!b || !session) return
+    var b = $('#me-btn'); if (!b || !session || b.classList.contains('rt-set')) return
     var name = (me && me.name) || (session.user.email || '').split('@')[0]
     b.style.cssText = me && me.avatar ? "background-image:url('" + String(me.avatar).replace(/'/g, '%27') + "')" : 'background:hsl(' + hue(session.user.id) + ',55%,40%)'
     b.textContent = me && me.avatar ? '' : initials(name)
   }
   // a new picture for the Roar Account, from the Studio: it changes in every Roar app (roar-avatars/<id>/…, roar_profiles.avatar_url)
+  // the picture in Settings > Account follows the account's own, also when it comes after Settings was drawn
+  function mePic() {
+    var b = $('#st-pic'); if (!b || !me) return
+    if (me.avatar) { b.style.backgroundImage = "url('" + String(me.avatar).replace(/'/g, '%27') + "')"; b.style.background = ''; b.style.backgroundImage = "url('" + String(me.avatar).replace(/'/g, '%27') + "')"; b.textContent = '' }
+  }
   function changePhoto() {
     cropBox({ title: 'Your picture', w: 400, h: 400, current: me && me.avatar, onDone: function (url) {
       return fetch(url).then(function (r) { return r.blob() }).then(function (blob) {
@@ -336,49 +764,84 @@
           var pub = sb.storage.from('roar-avatars').getPublicUrl(path).data.publicUrl
           return sb.from('roar_profiles').update({ avatar_url: pub }).eq('id', session.user.id).then(function (q) {
             if (q.error) throw new Error(q.error.message)
-            me.avatar = pub; paintMe(); toast('Picture saved')
+            me.avatar = pub; try { localStorage.setItem('rs-me', JSON.stringify({ u: session.user.id, name: me.name, avatar: pub })) } catch (e) {} paintMe(); mePic(); toast('Picture saved'); if (route().kind === 'settings') renderSettings()
           })
         })
       }).catch(function (e) { toast(e.message) })
     } })
   }
   function setTop(crumbs) {
+    var tb = $('#rt-tabs'); if (tb) tb.hidden = !session || !!share
+    setTimeout(tabSee, 60)
+    var onSet = !!session && !share && route().kind === 'settings'
+    // Settings is a tab of the bar (Alex, 2 Dec), lit on Settings and on the pages it leads to (Storage, Admin)
+    // Admin is its own tab beside Settings, the admin's alone (Alex, 5 Dec)
+    var inAdm = !!session && !share && route().kind === 'admin'
+    var inSet = onSet || (!!session && !share && route().kind === 'storage')
+    $$('#rt-tabs a[href="./"]').forEach(function (x) { x.classList.toggle('on', !inSet && !inAdm) }); $$('#rt-tabs [data-set]').forEach(function (x) { x.classList.toggle('on', inSet) }); $$('#rt-tabs [data-admin]').forEach(function (x) { x.classList.toggle('on', inAdm) }); var gb = $('#me-btn'); if (gb) gb.classList.toggle('on', onSet)
+    var rw = $('#rt-who'); if (rw) rw.hidden = !session || !!share
+    var rm = $('#rt-mail'); if (rm && session && !share) rm.textContent = session.user.email || ''   // the account's address in the pill, as on the other tabs
+    document.documentElement.classList.toggle('rt-in', !!session && !share)
+    document.documentElement.classList.toggle('on-set', onSet)
+    langMark()
+    // Settings is the whole site's page: someone without Pro does not get a Studio tab on it
+    proCheck().then(function (ok) { $$('#rt-tabs a[href="./"]').forEach(function (x) { x.hidden = !ok && !!session && !share && route().kind === 'settings' }) })
     $('#crumbs').innerHTML = (crumbs || []).map(function (c, i) { return '<span class="sep">/</span><span>' + esc(c) + '</span>' }).join('')
     var r = $('#right')
     if (share) {
       var st = share.data && share.data.studio
-      r.innerHTML = langBtn() + (st && (st.logo || st.name) ? '<span class="brand" data-notr>' + (st.logo ? '<img src="' + esc(cssu(st.logo)) + '" alt="">' : '') + (st.name ? '<b>' + esc(st.name) + '</b>' : '') + '</span>' : (session ? '' : '<a class="btn sm" href="./">Sign in</a>'))
+      r.innerHTML = (st && (st.logo || st.name) ? '<span class="brand" data-notr>' + (st.logo ? '<img src="' + esc(cssu(st.logo)) + '" alt="">' : '') + (st.name ? '<b>' + esc(st.name) + '</b>' : '') + '</span>' : (session ? '' : '<a class="btn sm" href="./">Sign in</a>'))
       return
     }
-    if (!session) { r.innerHTML = langBtn() + '<a class="btn sm rtlink about" href="https://themadlions.com/lab/roarstudio/" target="_blank" rel="noopener" title="About RoarTransfer Studio">' + ic('people') + '<span>About</span></a>'; return }
+    if (!session) { r.innerHTML = ''; return }
     var name = (me && me.name) || (session.user.email || '').split('@')[0]
-    r.innerHTML = langBtn() + '<button class="ico srch" id="srch-b" aria-label="Search" title="Search everything (/)">' + ic('loupe') + '</button><button class="ico bell" id="bell" aria-label="Notifications">' + ic('bell') + '<b id="bell-n" hidden></b></button><button class="me" id="me-btn" aria-label="Account" style="' + (me && me.avatar ? "background-image:url('" + esc(me.avatar) + "')" : 'background:hsl(' + hue(session.user.id) + ',55%,40%)') + '">' + (me && me.avatar ? '' : esc(initials(name))) + '</button>'
-    $('#me-btn').onclick = function (e) {
-      e.stopPropagation()
-      var old = $('.menu'); if (old) { old.remove(); return }
-      var m = document.createElement('div'); m.className = 'menu'
-      var br = this.getBoundingClientRect(); m.style.position = 'fixed'; m.style.top = Math.round(br.bottom + 8) + 'px'; m.style.right = Math.max(8, Math.round(window.innerWidth - br.right)) + 'px'; m.style.left = 'auto'
-      m.innerHTML = '<div class="who">' + esc(session.user.email || '') + '</div><button id="mn-pic">' + ic('image') + ' Change picture</button><button id="mn-set">' + ic('gear') + ' Settings</button><button id="mn-sto">' + ic('disk') + ' Storage</button>' + (me && me.admin ? '<button id="mn-adm">' + ic('gear') + ' Admin</button>' : '') + '<button id="mn-acc">' + ic('people') + ' My Roar account</button><button id="mn-rt">' + ic('out') + ' Open RoarTransfer</button><button id="mn-about" class="mn-about">' + ic('people') + ' About</button><button id="mn-out">' + ic('back') + ' Sign out</button>'
-      document.body.appendChild(m)
-      $('#mn-set').onclick = function () { m.remove(); go('#settings') }
-      $('#mn-pic').onclick = function () { m.remove(); changePhoto() }
-      $('#mn-about').onclick = function () { m.remove(); window.open('https://themadlions.com/lab/roarstudio/', '_blank', 'noopener') }
-      $('#mn-sto').onclick = function () { m.remove(); go('#storage') }
-      if ($('#mn-adm')) $('#mn-adm').onclick = function () { m.remove(); go('#admin') }
-      $('#mn-acc').onclick = function () { m.remove(); window.open('https://themadlions.com/account/', '_blank') }
-      $('#mn-rt').onclick = function () { location.href = '../' }
-      $('#mn-out').onclick = function () { m.remove(); sb.auth.signOut() }
-      setTimeout(function () { document.addEventListener('click', function f() { m.remove(); document.removeEventListener('click', f) }) })
-    }
+    r.innerHTML = ''; toolBtns()
+    $('#me-btn').onclick = function () { go('#settings') }
+    var rout = $('#rt-out'); if (rout) rout.onclick = function () { sb.auth.signOut({ scope: 'local' }).then(outHome) }
+    bellCount(); dockTools()
+  }
+  function toolBtns() {
+    if ($('#srch-b') || !session || share) return
+    var r = $('#right'); if (!r) return
+    r.insertAdjacentHTML('beforeend', '<button class="ico srch" id="srch-b" aria-label="Search" title="Search everything (/)">' + ic('loupe') + '</button><button class="ico bell" id="bell" aria-label="Notifications">' + ic('bell') + '<b id="bell-n" hidden></b></button>')
     $('#bell').onclick = function () { activityPanel() }
     $('#srch-b').onclick = searchBox
-    bellCount()
+    if (toolBtns.n) bellCount(); toolBtns.n = 1
   }
+  // the search and the bell stand inside the page's frame, at the left of its own buttons (Alex, 5 Dec: "why up there,
+  // under the language; put them in the projects' frame, left of New project"); a page with no such row keeps them up top
+  function dockTools() {
+    if (!session || share) return
+    toolBtns()
+    var b = $('#srch-b'), bl = $('#bell'), r = $('#right'); if (!b || !bl || !r) return
+    var t = $('#view > .head .tools') || $('#view .head .tools')
+    // the search first, the bell at the very end, right of the ⋯ (Alex, 6 Dec)
+    if (t) { if (b.parentNode !== t) t.insertBefore(b, t.firstChild); if (t.lastElementChild !== bl) t.appendChild(bl) }
+    else if (b.parentNode !== r) { r.appendChild(b); r.appendChild(bl) }
+  }
+  try { new MutationObserver(function () { dockTools() }).observe($('#view'), { childList: true, subtree: true }) } catch (e) {}
 
+  // what a file dropped on the page does while a file's page is open (28 Dec 2026: every page opened before kept its own
+  // listener, so one drop became a new version of all of them)
+  var trackDrop = null, stopRec = null
+  // true while the page that asked is still the one shown: a late answer never paints over the page opened after it
+  function still() { var h = location.hash; return function () { return location.hash === h } }
   function render() {
     var view = $('#view')
+    trackDrop = null; if (stopRec) { stopRec(); stopRec = null }
+    $$('.sgv, .plb').forEach(function (b) { b.remove() }); document.body.classList.remove('sgv-open')
     if (vidEl.parentNode && !vidEl.paused) { var mv = $('#mini-v'); if (mv) mv.appendChild(vidEl) }
-    view.classList.remove('enter', 'lux'); void view.offsetWidth; view.classList.add('enter')
+    // the same page drawn again within a few seconds (the account, the people and Pro each answer in turn) keeps still: its entrance plays once (Alex, 2 Dec: "the frames and buttons flicker as it loads")
+    var rk = (share ? 's' : session ? 'in' : 'out') + location.hash, again = rk === render.k && Date.now() - (render.at || 0) < 5000
+    render.k = rk; render.at = Date.now()
+    view.classList.toggle('rs-again', again)
+    if (!again) {
+      // between Studio and Settings the page slides in as between any two tabs; inside Studio it fades in its place (28 Dec 2026)
+      var set = /^#(settings|storage|admin)/.test(location.hash), slid = Date.now() - (view.rtAt || 0) < 300
+      view.classList.remove('enter', 'lux'); if (!slid) view.classList.remove('rt-in-fwd', 'rt-in-back'); void view.offsetWidth; view.classList.add('enter')
+      if (!slid && render.set !== undefined && render.set !== set && window.rtSlide) rtSlide(view)
+      render.set = set
+    }
     unlisten(); close()
     if (share) return renderShare()
     if (!session) { setTop([]); return renderSignedOut(view) }
@@ -393,6 +856,52 @@
     if (r.kind === 'admin') return renderAdmin()
     return renderProjects()
   }
+
+  // one still frame on a computer for every page of Studio (Alex, 6 Dec: "the project, a folder, a song: one scroll more, it
+  // should be fixed"): as Settings and Admin, the frame and its head stand still and only what is under the head scrolls,
+  // with no scroll bar. Whatever a page puts after its head goes into .vbody (also what it adds later); a phone scrolls as before
+  var VB_FIX = window.matchMedia ? matchMedia('(min-width: 901px)') : { matches: false }
+  function vbWrap() {
+    var v = $('#view'); if (!v) return
+    var hd = null; for (var i = 0; i < v.children.length; i++) if (v.children[i].classList.contains('head')) { hd = v.children[i]; break }
+    var on = !!(VB_FIX.matches && session && !share && hd && !$('.set4, .set2, .adm-tabs-w', v))
+    var vb = $(':scope > .vbody', v)
+    if (!on) {
+      v.classList.remove('vfix')
+      if (vb) { while (vb.firstChild) v.insertBefore(vb.firstChild, vb); vb.remove() }
+      return
+    }
+    if (!vb) { vb = document.createElement('div'); vb.className = 'vbody' }
+    var after = false, move = []
+    for (var k = 0; k < v.children.length; k++) { var c = v.children[k]; if (c === hd) { after = true; continue } if (after && c !== vb && !c.classList.contains('projbar')) move.push(c) }
+    // the projects' bar stands still under the head with it (Alex, 6 Dec)
+    var top = hd.nextElementSibling && hd.nextElementSibling.classList.contains('projbar') ? hd.nextElementSibling : hd
+    if (vb.parentNode !== v || vb.previousElementSibling !== top) v.insertBefore(vb, top.nextSibling)
+    move.forEach(function (c) { vb.appendChild(c) })
+    v.classList.add('vfix')
+    // it scrolls only when what is in it does not fit: then the edges fade; when it fits it stands still, no bounce, no fade (Alex, 6 Dec)
+    if (!vb.__ro && window.ResizeObserver) { vb.__ro = new ResizeObserver(function () { vbFits(vb) }); vb.__ro.observe(vb) }
+    if (vb.__ro) Array.prototype.forEach.call(vb.children, function (c) { if (!c.__vo) { c.__vo = 1; vb.__ro.observe(c) } })
+    vbFits(vb)
+    notesWatch()
+  }
+  // the notes beside a player as tall as the player, the same whatever tab (Notes, Notepad, Views) is open (Alex, 6 Dec)
+  function notesFit() {
+    var st = $('#view .player > .stage'), rc = $('#view .player > .rcol'), n = rc && $(':scope > .notes', rc), ms = rc && $(':scope > .mstats', rc)
+    if (!st || !n) return
+    if (!VB_FIX.matches) { n.style.height = ''; return }
+    var gap = parseFloat(getComputedStyle(rc).rowGap || getComputedStyle(rc).gap) || 0
+    var h = st.getBoundingClientRect().height - (ms && !ms.hidden && ms.offsetHeight ? ms.getBoundingClientRect().height + gap : 0)
+    n.style.height = Math.max(300, h) + 'px'
+  }
+  var nfRo = window.ResizeObserver ? new ResizeObserver(function () { notesFit() }) : null
+  function notesWatch() {
+    var st = $('#view .player > .stage'), ms = $('#view .player > .rcol > .mstats')
+    ;[st, ms].forEach(function (e) { if (e && nfRo && !e.__nf) { e.__nf = 1; nfRo.observe(e) } })
+    notesFit()
+  }
+  function vbFits(vb) { var over = vb.scrollHeight - vb.clientHeight; vb.classList.toggle('vscroll', over > 2) }
+  ;(function () { var v = $('#view'); if (!v || !window.MutationObserver) return; new MutationObserver(vbWrap).observe(v, { childList: true }); if (VB_FIX.addEventListener) VB_FIX.addEventListener('change', vbWrap) })()
 
   // =====================================================================================================
   // signed out: what it is, and the sign-in (Roar Account first, email below, as RoarTransfer)
@@ -411,6 +920,7 @@
       '<div class="field"><label for="pw">Password</label><input class="in" id="pw" type="password" autocomplete="current-password" required></div>' +
       '<p class="err" id="in-err" hidden></p><p class="ok" id="in-ok" hidden></p>' +
       '<button class="btn" id="in-go" style="height:46px">Sign in</button>' +
+      '<div class="sso"><span class="sso-or">or</span><div class="sso-row"><button type="button" class="btn sso-b" data-sso="apple"><svg class="sso-i" width="17" height="19" viewBox="0 0 17 20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1.1 7.4c-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.6 1-1.4 1.4-2.9 1.4-3-.1 0-2.7-1-2.7-4.3zM11.6 3c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span data-notr>Apple</span></button><button type="button" class="btn sso-b" data-sso="google"><svg class="sso-i" width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span data-notr>Google</span></button></div></div>' +
       '<div class="row" style="justify-content:space-between"><button type="button" class="btn sm" id="in-sw">Create an account</button><button type="button" class="btn sm" id="in-forgot">Forgot password</button></div></div>' +
       '<div id="rc-wait" hidden style="display:grid;gap:12px"><h2>Allow it on your Roar account</h2><p class="muted" style="margin:0">A tab opened on themadlions.com. Check the code is the same there and press Allow.</p><div class="code" id="rc-code">······</div><p class="err" id="rc-err" hidden></p><div class="row"><button type="button" class="btn" id="rc-again">Open the page again</button><button type="button" class="btn" id="rc-x">Cancel</button></div></div>' +
       '<div id="mfa" hidden style="display:grid;gap:12px"><h2>Two-step verification</h2><p class="muted" style="margin:0">Type the 6-digit code from your authenticator app.</p><input class="in mono" id="mfa-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="text-align:center;letter-spacing:.3em;font-size:20px"><p class="err" id="mfa-err" hidden></p><div class="row"><button class="btn main" id="mfa-go">Verify</button><button type="button" class="btn" id="mfa-x">Cancel</button></div></div>' +
@@ -420,6 +930,15 @@
     var paint = function () { $('#in-h').textContent = up ? 'Create your Roar account' : 'Sign in'; $('#in-go').textContent = up ? 'Create account' : 'Sign in'; $('#in-sw').textContent = up ? 'I have an account' : 'Create an account'; $('#nm-f').hidden = !up; $('#in-forgot').hidden = up; $('#pw').autocomplete = up ? 'new-password' : 'current-password' }
     var mode = function (w) { $('#in-main').hidden = !!w; $('#rc-wait').hidden = w !== 'wait'; $('#mfa').hidden = w !== 'mfa' }
     $('#in-sw').onclick = function () { up = !up; err(''); paint() }
+    // Apple or Google, as on the Send page: there and back to Studio, where the session is read from the address
+    form.querySelectorAll('[data-sso]').forEach(function (b) {
+      b.onclick = function () {
+        var all = form.querySelectorAll('[data-sso]'); err(''); all.forEach(function (x) { x.disabled = true })
+        var fail = function (m) { all.forEach(function (x) { x.disabled = false }); err(m && !/fetch|network/i.test(m) ? m : 'Could not reach the server. Check your connection.') }
+        sb.auth.signInWithOAuth({ provider: b.getAttribute('data-sso'), options: { redirectTo: location.origin + location.pathname + location.search } })
+          .then(function (r) { if (r.error) fail(r.error.message) }).catch(function () { fail('') })
+      }
+    })
     var authFn = function (b) { return fetch(URL_ + '/functions/v1/roartransfer-auth', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json().catch(function () { return { error: 'Error ' + r.status } }) }) }
     $('#in-forgot').onclick = function () {
       var email = $('#em').value.trim()
@@ -487,7 +1006,7 @@
         })
       })
     }
-    $('#mfa-x').onclick = function () { needMfa = false; mode(); sb.auth.signOut() }
+    $('#mfa-x').onclick = function () { needMfa = false; mode(); sb.auth.signOut({ scope: 'local' }) }
     paint()
     if (needMfa) { mode('mfa'); setTimeout(function () { $('#mfa-c').focus() }, 30) }
   }
@@ -579,7 +1098,7 @@
     })
   }
   function projOrder(list) {
-    var o = store.get('rs-porder') || [], at = {}; if (!Array.isArray(o)) o = []
+    var o = String(store.get('rs-porder') || '').split(',').filter(Boolean), at = {}
     o.forEach(function (id, i) { at[id] = i })
     var fresh = list.filter(function (p) { return at[p.id] == null }), known = list.filter(function (p) { return at[p.id] != null }).sort(function (a, b) { return at[a.id] - at[b.id] })
     return fresh.concat(known)
@@ -587,12 +1106,12 @@
   function moveProj(ps, id, to) {
     var ids = ps.map(function (p) { return p.id }), from = ids.indexOf(id); if (from < 0) return
     ids.splice(from, 1); ids.splice(Math.max(0, Math.min(ids.length, to)), 0, id)
-    store.set('rs-porder', ids); renderProjects()
+    store.set('rs-porder', ids.join(',')); renderProjects()
   }
   function projCtx(ps, id, x, y) {
     var p = ps.filter(function (q) { return q.id === id })[0]; if (!p) return
     var i = ps.indexOf(p), own = p.owner === session.user.id, c = { project: p, role: own ? 'owner' : 'editor' }
-    ctxMenu(p.title, [['open', 'next', 'Open'], ['edit', 'pen', 'Edit title and artist'], ['cover', 'image', 'Change cover'], '-',
+    ctxMenu(p.title, [['open', 'next', 'Open'], ['edit', 'pen', 'Edit title and client'], ['cover', 'image', 'Change cover'], '-',
       ['first', 'up', 'Move to the start', i === 0], ['left', 'back', 'Move back', i === 0], ['right', 'next', 'Move forward', i === ps.length - 1], ['last', 'down', 'Move to the end', i === ps.length - 1]]
       .concat(own ? ['-', ['del', 'trash', 'Delete project', false, 'danger']] : []), x, y, function (k) {
       if (k === 'open') go('#p/' + id)
@@ -607,20 +1126,35 @@
   }
   function renderProjects() {
     setTop([])
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
+    var view = $('#view'), on = still(); view.innerHTML = '<div class="spin"></div>'
     Promise.all([
       sb.from('roarstudio_projects').select('id, title, artist, owner, cover, updated_at, created_at').order('updated_at', { ascending: false }),
       sb.from('roarstudio_tracks').select('id, project_id'),
-      api('usage')
+      api('usage'),
+      proCheck(),
+      sb.from('roarstudio_ending').select('delete_at, gone_at').maybeSingle()
     ]).then(function (r) {
+      if (!on()) return
       if (r[0].error) { view.innerHTML = errorBox(r[0].error.message); return }
       var ps = projOrder(r[0].data || []), counts = {}
+      // Studio is part of Pro (Alex, 2 Dec): without Pro and with nobody's project shared, the page says so instead
+      if (!ps.length && r[3] === false) { view.innerHTML = '<div class="empty glass pro-need pro-page"><span class="pn-ic">' + ic('star') + '</span><h2>Studio is part of <b>Pro</b></h2><p>Make projects, upload every version, collect notes on the exact second and deliver the finals in one link. Projects people share with you open here without Pro.</p><div class="row"><a class="btn" href="../">Back to RoarTransfer</a><a class="btn main" href="../pricing/">See Pro</a></div></div>'; return }
       ;(r[1].data || []).forEach(function (t) { counts[t.project_id] = (counts[t.project_id] || 0) + 1 })
-      view.innerHTML = '<div class="head"><div><h1>Projects</h1><div class="sub">' + ps.length + ' project' + (ps.length === 1 ? '' : 's') + (r[2] && r[2].bytes ? ' · ' + size(r[2].bytes) + ' stored' : '') + '</div><p class="pdesc">Your workspace for sound, video and pictures: upload every version, collect notes on the exact second or spot, approve, and deliver the finals in one link.</p></div><div class="tools">' + (ps.length ? '<div class="lens-group vmode" id="vmode"><span class="lens"></span><button data-m="big" aria-label="Big tiles" title="Big tiles">' + ic('big') + '</button><button data-m="small" aria-label="Small tiles" title="Small tiles">' + ic('small') + '</button><button data-m="list" aria-label="List" title="List">' + ic('rows') + '</button></div>' : '') + '<button class="btn main" id="np">' + ic('plus') + ' New project</button></div></div>' +
-        (ps.length ? '<div class="grid g-' + (store.get('rs-view') || 'big') + '" id="pgrid">' + ps.map(function (p) {
-          return '<div class="proj glass" role="button" tabindex="0" data-p="' + p.id + '"><div class="cover" style="' + (p.cover ? "background:#000 url('" + cssu(p.cover) + "') center/cover" : coverStyle(p.id)) + '">' + '</div><div class="pinfo"><span class="pact"><button class="ico sm" data-pedit="' + p.id + '" aria-label="Edit ' + esc(p.title) + '" title="Edit">' + ic('pen') + '</button>' + (p.owner === session.user.id ? '<button class="ico sm danger" data-pdel="' + p.id + '" aria-label="Delete ' + esc(p.title) + '" title="Delete">' + ic('trash') + '</button>' : '') + '</span><b>' + esc(p.title) + '</b><span>' + esc(p.artist || (p.owner === session.user.id ? 'Yours' : 'Shared with you')) + ' · ' + (counts[p.id] || 0) + ' file' + (counts[p.id] === 1 ? '' : 's') + '</span><span class="when">' + ago(p.updated_at) + '</span></div></div>'
-        }).join('') + '<button class="proj new-proj" id="np2"><span class="ico">' + ic('plus') + '</span>New project</button></div>'
-        : '<div class="empty glass"><span class="ico" style="width:64px;height:64px">' + ic('music') + '</span><h2>Start your first project</h2><p>A project is an album, a single or a film score. Put tracks in it, upload versions, and invite the people you work with.</p><button class="btn main" id="np2">' + ic('plus') + ' New project</button></div>')
+      // said once (Alex, 2 Dec: "it is as if you have the same thing twice"): with no project yet the card below does the talking and holds the one New project; with projects the head has it, and the grid has no second one
+      var pinfo = ps.length + ' project' + (ps.length === 1 ? '' : 's') + (r[2] && r[2].bytes ? ' · ' + size(r[2].bytes) + ' stored' : '')
+      var pmode = store.get('rs-view') === 'list' ? 'list' : 'big'
+      // one row as My files' (Alex, 6 Dec): the search across, New project, grid / list, the bell; no title; how many and
+      // how big at the foot with the size slider at its right
+      // Pro has ended: until when the files stay (Alex, 26 Dec: 14 days)
+      var en = r[3] === false && r[4] && r[4].data
+      var ending = en && !en.gone_at ? '<div class="endbar glass"><span><b>Your Pro has ended</b><small>' + 'Your files stay until ' + '<span data-notr>' + new Date(en.delete_at).toLocaleDateString(window.RSLang && RSLang.lang === 'el' ? 'el-GR' : 'en-GB', { day: 'numeric', month: 'long' }) + '</span></small></span><a class="btn main" href="../pricing/">Renew Pro</a></div>' : ''
+      view.innerHTML = ending + (!ps.length ? '' : '<div class="head phead projhead"><div class="projbar"><label class="pq"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></svg><input id="pq" type="search" autocomplete="off" placeholder="Search in your projects" aria-label="Search in your projects"></label>' +
+        '<button class="btn main" id="np">' + ic('plus') + ' New project</button>' +
+        '<div class="pviews" id="vmode"><button data-m="big" aria-label="Grid" title="Grid"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g></svg></button><button data-m="list" aria-label="List" title="List"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button><button class="pcols" id="pcols" aria-label="Columns" title="Columns"><svg viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></g></svg></button></div></div><div class="tools"></div></div>') +
+        (ps.length ? '<div class="grid g-' + pmode + '" id="pgrid">' + ps.map(function (p) {
+          return '<div class="proj glass" role="button" tabindex="0" data-p="' + p.id + '"><div class="cover" style="' + (p.cover ? "background:#000 url('" + cssu(p.cover) + "') center/cover" : coverStyle(p.id)) + '">' + '</div>' + '<span class="pact"><button class="ico sm" data-pedit="' + p.id + '" aria-label="Edit ' + esc(p.title) + '" title="Edit">' + ic('pen') + '</button>' + (p.owner === session.user.id ? '<button class="ico sm danger" data-pdel="' + p.id + '" aria-label="Delete ' + esc(p.title) + '" title="Delete">' + ic('trash') + '</button>' : '') + '</span><div class="pinfo"><b>' + esc(p.title) + '</b><span>' + esc(p.artist || (p.owner === session.user.id ? 'Yours' : 'Shared with you')) + ' · ' + (counts[p.id] || 0) + ' file' + (counts[p.id] === 1 ? '' : 's') + '</span><span class="when">' + ago(p.updated_at) + '</span></div></div>'
+        }).join('') + '</div>' + '<div class="plist" id="plist"></div><div class="pfoot"><span class="pinfo">' + pinfo + '</span><input type="range" class="pzoom" id="pzoom" min="0.7" max="1.5" step="0.01" value="1" aria-label="Size"></div>'
+        : '<div class="empty glass"><span class="ico" style="width:64px;height:64px">' + ic('folder') + '</span><h2>Start your first project</h2><p>A project is one job: a film, a campaign, an album, a shoot. Put its files in it, upload versions, and invite the people you work with.</p><button class="btn main" id="np2">' + ic('plus') + ' New project</button></div>')
       ps.forEach(function (p) { fixCover(p, function (u) { var el = $('[data-p="' + p.id + '"] .cover'); if (el) el.style.background = "#000 url('" + u + "') center/cover" }) })
       $$('[data-p]').forEach(function (b) {
         b.onclick = function (e) { if (e.target.closest('.pact') || b.dataset.lp) return; go('#p/' + b.dataset.p) }; b.onkeydown = function (e) { if (e.key === 'Enter') go('#p/' + b.dataset.p) }
@@ -641,16 +1175,108 @@
         confirmBox('Delete “' + pj.title + '”?', 'Every file, version and note in it is deleted, and the files leave the cloud. This cannot be undone.', 'Delete', function () { return api('delete-project', { project: pj.id }).then(function (d) { if (d.ok) { toast('Project deleted'); renderProjects() } else toast(d.error) }) })
       } })
       ;['#np', '#np2'].forEach(function (s) { var b = $(s); if (b) b.onclick = newProject })
+      var pq = $('#pq')
+      if (pq) pq.oninput = function () {
+        var q = pq.value.trim().toLowerCase()
+        ps.forEach(function (p) { var off = !!q && ((p.title || '') + ' ' + (p.artist || '')).toLowerCase().indexOf(q) < 0; $$('[data-p="' + p.id + '"], [data-pl="' + p.id + '"]').forEach(function (el) { el.hidden = off }) })
+      }
       var vm = $('#vmode')
+      // list mode as My files' list (Alex, 6 Dec): a table with columns, the dots in the views pick the columns, dots on each row
+      var PCOLS = [['client', 'Client'], ['files', 'Files'], ['upd', 'Updated'], ['made', 'Created']]
+      var pcols = { client: 1, files: 1, upd: 1, made: 0 }
+      try { var pc0 = JSON.parse(store.get('rs-pcols') || 'null'); if (pc0) pcols = pc0 } catch (e) {}
+      var paintList = function () {
+        var box = $('#plist'); if (!box) return
+        var on = PCOLS.filter(function (c) { return pcols[c[0]] })
+        var tpl = 'minmax(0, 2.4fr)' + on.map(function (c) { return c[0] === 'client' ? ' minmax(0, 1.4fr)' : ' 110px' }).join('') + ' 44px'
+        var cell = function (p, k) { return k === 'client' ? esc(p.artist || (p.owner === session.user.id ? 'Yours' : 'Shared with you')) : k === 'files' ? String(counts[p.id] || 0) : k === 'upd' ? ago(p.updated_at) : new Date(p.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) }
+        box.innerHTML = '<div class="pl-tr pl-head" style="grid-template-columns:' + tpl + '"><span>Name</span>' + on.map(function (c) { return '<span>' + c[1] + '</span>' }).join('') + '<span></span></div>' +
+          ps.map(function (p) {
+            return '<div class="pl-tr" role="button" tabindex="0" data-pl="' + p.id + '" style="grid-template-columns:' + tpl + '"><span class="pl-nm"><i class="pl-ic" style="' + (p.cover ? "background:#000 url('" + cssu(p.cover) + "') center/cover" : coverStyle(p.id)) + '"></i><b>' + esc(p.title) + '</b></span>' +
+              on.map(function (c) { return '<span class="pl-c pl-' + c[0] + '">' + cell(p, c[0]) + '</span>' }).join('') +
+              '<button class="pl-more" data-plm="' + p.id + '" aria-label="More" title="More"><svg viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></g></svg></button></div>'
+          }).join('')
+        var q = ($('#pq') && $('#pq').value.trim().toLowerCase()) || ''
+        $$('[data-pl]', box).forEach(function (r) {
+          var p = ps.filter(function (x) { return x.id === r.dataset.pl })[0]
+          if (q) r.hidden = ((p.title || '') + ' ' + (p.artist || '')).toLowerCase().indexOf(q) < 0
+          r.onclick = function (e) { var m = e.target.closest('[data-plm]'); if (m) { e.stopPropagation(); var rc = m.getBoundingClientRect(); projCtx(ps, p.id, rc.left, rc.bottom + 4); return } go('#p/' + p.id) }
+          r.onkeydown = function (e) { if (e.key === 'Enter') go('#p/' + p.id) }
+          r.oncontextmenu = function (e) { e.preventDefault(); projCtx(ps, p.id, e.clientX, e.clientY) }
+        })
+      }
+      var setMode = function (m) {
+        pmode = m; store.set('rs-view', m)
+        $$('[data-m]', vm).forEach(function (x) { x.classList.toggle('on', x.dataset.m === m) })
+        vm.classList.toggle('is-list', m === 'list')
+        var g = $('#pgrid'), l = $('#plist')
+        if (g) g.hidden = m === 'list'
+        if (l) { l.hidden = m !== 'list'; if (m === 'list') paintList() }
+      }
+      var pcolsMenu = function (btn) {
+        var was = $('.pcol-pop'); if (was) { was.parentNode.removeChild(was); return }
+        var tk = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        var pop = document.createElement('div'); pop.className = 'pcol-pop'
+        var paint = function () { pop.innerHTML = PCOLS.map(function (c) { return '<button type="button" data-pc="' + c[0] + '"' + (pcols[c[0]] ? ' class="on"' : '') + '><span>' + c[1] + '</span>' + (pcols[c[0]] ? tk : '') + '</button>' }).join('') }
+        paint(); document.body.appendChild(pop)
+        var r = btn.getBoundingClientRect(); pop.style.top = (r.bottom + 8) + 'px'; pop.style.right = Math.max(8, innerWidth - r.right) + 'px'
+        pop.onclick = function (e) { var c = e.target.closest('[data-pc]'); if (!c) return; pcols[c.dataset.pc] = pcols[c.dataset.pc] ? 0 : 1; store.set('rs-pcols', JSON.stringify(pcols)); paint(); paintList() }
+        setTimeout(function () { document.addEventListener('click', function shut(e) { if (!pop.contains(e.target) && !btn.contains(e.target)) { if (pop.parentNode) pop.parentNode.removeChild(pop); document.removeEventListener('click', shut) } }) }, 0)
+      }
       if (vm) {
-        var mode = store.get('rs-view') || 'big'
-        $$('button', vm).forEach(function (b) { b.classList.toggle('on', b.dataset.m === mode) }); setTimeout(function () { lens(vm) }, 30)
-        vm.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-view', b.dataset.m); $$('button', vm).forEach(function (x) { x.classList.toggle('on', x === b) }); lens(vm); var g = $('#pgrid'); g.className = 'grid g-' + b.dataset.m; g.classList.add('swap'); setTimeout(function () { g.classList.remove('swap') }, 400) }
+        setMode(pmode)
+        vm.onclick = function (e) {
+          var b = e.target.closest('button'); if (!b) return
+          if (b.id === 'pcols') { pcolsMenu(b); return }
+          setMode(b.dataset.m); var g = $('#pgrid'); if (g && !g.hidden) { g.classList.add('swap'); setTimeout(function () { g.classList.remove('swap') }, 400) }
+        }
+      }
+      // the size slider, as My files' (0.7 to 1.5, kept in rs-pz; a double click puts it back)
+      var pz = $('#pzoom')
+      if (pz) {
+        var zput = function () { var v = +pz.value; ['#pgrid', '#plist'].forEach(function (k) { var el = $(k); if (el) el.style.setProperty('--pz', v) }); pz.style.setProperty('--p', ((v - 0.7) / 0.8 * 100) + '%') }
+        pz.value = Math.min(1.5, Math.max(0.7, parseFloat(store.get('rs-pz')) || 1)); zput()
+        pz.oninput = zput
+        pz.onchange = function () { store.set('rs-pz', pz.value) }
+        pz.ondblclick = function () { pz.value = 1; zput(); store.set('rs-pz', '1') }
       }
     })
   }
+  // RoarTransfer Pro (Alex, 1 Dec): Studio projects are made by Pro accounts (and admins); people invited to one reach it without Pro.
+  // The database says the same (roarme supabase/studio-pro.sql). MyDrive and MyBrand in the tab bar show for Pro, as on RoarTransfer.
+  var isPro = null, proAsked = null
+  function proCheck() {
+    if (!session) { isPro = null; proAsked = null; return Promise.resolve(false) }
+    if (proAsked && proAsked.uid === session.user.id) return proAsked.p
+    var p = sb.rpc('roar_transfer_pro_me').then(function (r) { if (r.error) { proAsked = null; return isPro === true } isPro = r.data === true; $$('#rt-tabs [data-pro]').forEach(function (a) { a.hidden = !isPro }); tabSee(); var pb = $('#rt-pro'); if (pb) pb.hidden = !isPro; navSet({ d: isPro, b: isPro, s: isPro, p: isPro }); return isPro }, function () { proAsked = null; return isPro === true })
+    proAsked = { uid: session.user.id, p: p }
+    // Admin in the tab bar for the admin, as on RoarTransfer
+    sb.rpc('roar_is_admin').then(function (r) { $$('#rt-tabs [data-admin]').forEach(function (a) { a.hidden = r.data !== true }); tabSee(); navSet({ a: r.data === true }) }, function () {})
+    // the Pro's own logo beside the mark when their RoarTransfer wears their brand (RoarTransfer's wearOwn)
+    sb.auth.getSession().then(function (r) {
+      var t = r.data.session && r.data.session.access_token; if (!t) return
+      return fetch(URL_ + '/functions/v1/roartransfer-pro', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'me' }) }).then(function (x) { return x.ok ? x.json() : null }).then(function (d) {
+        var b = d && d.brand, lg = $('#rt-own'); if (!lg) return
+        var on = !!(b && b.logo && b.style && b.style.self && /^https:\/\//.test(b.logo))
+        lg.hidden = !on; if (on && lg.getAttribute('src') !== b.logo) lg.src = b.logo
+      })
+    }).catch(function () {})
+    return p
+  }
+  // EN | GR as on RoarTransfer: both sites keep the same language
+  function langMark() { var l = window.RSLang && RSLang.lang === 'el' ? 'el' : 'en'; $$('.rt-lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.l === l) }) }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.rt-lang button'); if (!b || !window.RSLang) return
+    try { localStorage.setItem('roartransfer.lang', b.dataset.l) } catch (er) {}
+    if ((RSLang.lang === 'el' ? 'el' : 'en') !== b.dataset.l) RSLang.set(b.dataset.l)
+  })
+  function proNeed() {
+    modal('<div class="spread"><span></span><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="pro-need"><span class="pn-ic">' + ic('star') + '</span><h2>Studio is part of <b>Pro</b></h2><p>Make projects, upload every version, collect notes and deliver the finals in one link. Projects people share with you stay open to you without Pro.</p><div class="row"><button type="button" class="btn" data-x>Not now</button><a class="btn main" href="../pricing/">See Pro</a></div></div>')
+  }
   function newProject() {
-    modal('<div class="spread"><h2>New project</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="npf" style="display:grid;gap:14px"><div class="field"><label for="np-t">Title</label><input class="in" id="np-t" maxlength="120" placeholder="Night Ferry (single)"></div><div class="field"><label for="np-a">Artist</label><input class="in" id="np-a" maxlength="120" placeholder="Who it is for"></div><p class="err" id="np-e" hidden></p><div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Create</button></div></form>', function (c) {
+    if (isPro === false) return proNeed()
+    if (isPro === null) return proCheck().then(function (ok) { if (ok) newProject(); else proNeed() })
+    modal('<div class="spread"><h2>New project</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="npf" style="display:grid;gap:14px"><div class="field"><label for="np-a">Client</label><input class="in" id="np-a" maxlength="120" placeholder="Who it is for"></div><div class="field"><label for="np-t">Title</label><input class="in" id="np-t" maxlength="120" placeholder="Spring campaign"></div><p class="err" id="np-e" hidden></p><div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Create</button></div></form>', function (c) {
       $('#npf', c).onsubmit = function (e) {
         e.preventDefault()
         var t = $('#np-t', c).value.trim() || 'Untitled'
@@ -661,13 +1287,14 @@
       }
     })
   }
-  function errorBox(m) { return '<div class="empty glass"><h2>Something went wrong</h2><p>' + esc(m) + '</p><button class="btn" onclick="location.reload()">Try again</button></div>' }
+  function errorBox(m) { return '<div class="empty glass"><h2>Something went wrong</h2><p>' + esc(m) + '</p><button class="btn" data-again>Try again</button></div>' }
 
   // =====================================================================================================
   // a project: its tracks (members) or the share link's tracks (guests)
   // =====================================================================================================
   var ctx = null // { project, role, tracks, versions, comments, people:{id:{name,avatar}} }
   function loadProject(id) {
+    var on = still()
     return Promise.all([
       sb.from('roarstudio_projects').select('*').eq('id', id).maybeSingle(),
       sb.from('roarstudio_tracks').select('*').eq('project_id', id).order('position').order('created_at'),
@@ -682,8 +1309,9 @@
       if (!r[0].data) throw new Error('This project does not exist, or you are not in it.')
       var people = {}
       ;(r[4].data || []).forEach(function (x) { people[x.user_id] = { name: x.name, avatar: x.avatar, role: x.role, email: x.email } })
+      if (!on()) return null // another page was opened meanwhile
       ctx = { project: r[0].data, tracks: r[1].data || [], versions: r[2].data || [], comments: r[3].data || [], people: people, peopleList: r[4].data || [], role: r[5].data || 'listener', folders: r[6].data || [], playlists: r[7].data || [], studio: null, picks: (r[8].data || []).map(function (k) { return { track_id: k.track_id, user_id: k.user_id, by: k.user_id ? (people[k.user_id] ? people[k.user_id].name : 'Member') : (k.guest_name || 'Guest') } }) }
-      return sb.from('roarstudio_studios').select('*').eq('owner', r[0].data.owner).maybeSingle().then(function (q) { ctx.studio = q.data || null; return ctx })
+      return sb.from('roarstudio_studios').select('*').eq('owner', r[0].data.owner).maybeSingle().then(function (q) { if (!on()) return null; ctx.studio = q.data || null; return ctx })
     })
   }
   var RANK = ['listener', 'commenter', 'editor', 'owner']
@@ -691,9 +1319,9 @@
 
   function renderProject(id) {
     curFolder = null
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
+    var view = $('#view'), on = still(); view.innerHTML = '<div class="spin"></div>'
     var p = share ? Promise.resolve(ctx) : loadProject(id)
-    p.then(function (c) { drawProject(c) }).catch(function (e) { setTop([]); view.innerHTML = errorBox(e.message) })
+    p.then(function (c) { if (on()) drawProject(c) }).catch(function (e) { if (!on()) return; setTop([]); view.innerHTML = errorBox(e.message) })
   }
   function latest(trackId) { var vs = ctx.versions.filter(function (v) { return v.track_id === trackId }); return vs[vs.length - 1] }
   var curFolder = null // the folder open in a project, null for its top
@@ -734,8 +1362,10 @@
   function brandBanner() { var st = share && share.data && share.data.studio; return st && st.banner ? '<div class="banner" style="background-image:url(' + cssu(st.banner) + ')"></div>' : '' }
   function drawProject(c) {
     var view = $('#view'), pr = c.project, edit = canDo('editor')
+    setTimeout(lightRows, 0); setTimeout(function () { lightFill(c) }, 2500)
     var folder = !share && curFolder ? (c.folders || []).filter(function (f) { return f.id === curFolder })[0] : null
     if (!folder) curFolder = null
+    if ((folder && folder.photos) || (share && share.data.kind === 'select')) return drawSelection(c, folder)
     setTop(folder ? [pr.title, folder.name] : [pr.title])
     var openNotes = function (tid) { var ids = c.versions.filter(function (v) { return v.track_id === tid }).map(function (v) { return v.id }); return c.comments.filter(function (n) { return ids.indexOf(n.version_id) >= 0 && !n.done && !n.parent_id }).length }
     var here = c.tracks.filter(function (t) { return share ? true : folder ? t.folder_id === folder.id : !t.folder_id })
@@ -747,14 +1377,20 @@
     var pickedHere = here.filter(function (t) { return kOf(t) === 'image' && pickCount(t.id) })
     if (pickOnly && !pickedHere.length) pickOnly = false
     if (pickOnly) shown = shown.filter(function (t) { return kOf(t) === 'image' && pickCount(t.id) })
-    var pickBar = counts.image && (pickedHere.length || pickOnly) && !(share && share.data.kind === 'finals') ? '<div class="pickbar"><button class="chip-b' + (pickOnly ? ' on' : '') + '" id="pk-only"' + (pickedHere.length ? '' : ' disabled') + '>' + ic('heart') + ' Picked <b>' + pickedHere.length + '</b></button>' + (pickedHere.length ? '<button class="chip-b" id="pk-copy" title="The picked file names, ready for Lightroom\'s Library Filter (Text > Filename > Contains)">' + ic('copy') + ' Copy names for Lightroom</button>' : '') + '</div>' : ''
-    var head = folder
-      ? '<button class="ico" id="fback" aria-label="Back to ' + esc(pr.title) + '">' + ic('back') + '</button><span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span><div style="min-width:0"><h1>' + esc(folder.name) + '</h1><div class="sub">' + esc(pr.title) + ' · ' + here.length + ' file' + (here.length === 1 ? '' : 's') + '</div></div>'
-      : '<button class="pcover' + (edit && !share ? ' edit' : '') + '" id="pcover" style="' + coverAttr(pr) + '" aria-label="' + (edit && !share ? 'Change the cover' : esc(pr.title)) + '">' + (edit && !share ? '<i>' + ic('image') + '</i>' : '') + '</button><div style="min-width:0"><h1>' + esc(pr.title) + '</h1><div class="sub">' + esc(pr.artist || '') + (pr.artist ? ' · ' : '') + c.tracks.length + ' file' + (c.tracks.length === 1 ? '' : 's') + (share ? (share.data.project.owner_name ? ' · shared by ' + esc(share.data.project.owner_name) : '') : '') + '</div></div>'
+    var pickBar = counts.image && (pickedHere.length || pickOnly) && !(share && share.data.kind === 'finals') ? '<div class="pickbar"><button class="chip-b' + (pickOnly ? ' on' : '') + '" id="pk-only"' + (pickedHere.length ? '' : ' disabled') + '>' + ic('heart') + ' Picked <b>' + pickedHere.length + '</b></button>' + (pickedHere.length && !share ? '<button class="chip-b" id="pk-copy" title="The picked file names, ready for Lightroom\'s Library Filter (Text > Filename > Contains)">' + ic('copy') + ' Copy names for Lightroom</button>' : '') + '</div>' : ''
+    var lib = !!(folder && folder.photos), sel = !!(share && share.data.kind === 'select')
+    var head = sel
+      ? '<span class="fi lib-fi">' + ic('image') + '</span><div style="min-width:0"><h1>' + esc((share.data.library && share.data.library.name) || 'Photo library') + '</h1><div class="sub">' + esc(pr.title) + ' · ' + here.length + ' photo' + (here.length === 1 ? '' : 's') + (share.data.project.owner_name ? ' · from ' + esc(share.data.project.owner_name) : '') + '</div></div>'
+      : folder
+      ? '<button class="ico" id="fback" aria-label="Back to ' + esc(pr.title) + '">' + ic('back') + '</button>' + (lib ? '<span class="fi lib-fi">' + ic('image') + '</span>' : '<span class="fi" style="background:linear-gradient(160deg,#f0e6da,#b9aa98);color:#2a211a">' + ic('folder') + '</span>') + '<div style="min-width:0"><h1>' + esc(folder.name) + '</h1><div class="sub">' + (lib ? 'Photo library · ' : '') + esc(pr.title) + ' · ' + here.length + (lib ? ' photo' : ' file') + (here.length === 1 ? '' : 's') + '</div></div>'
+      : (share ? '' : BACK_HOME) + '<button class="pcover' + (edit && !share ? ' edit' : '') + '" id="pcover" style="' + coverAttr(pr) + '" aria-label="' + (edit && !share ? 'Change the cover' : esc(pr.title)) + '">' + (edit && !share ? '<i>' + ic('image') + '</i>' : '') + '</button>' + (share ? '<div style="min-width:0"><h1>' + esc(pr.title) + '</h1><div class="sub">' + esc(pr.artist || '') + (pr.artist ? ' · ' : '') + c.tracks.length + ' file' + (c.tracks.length === 1 ? '' : 's') + (share.data.project.owner_name ? ' · shared by ' + esc(share.data.project.owner_name) : '') + '</div></div>'
+        // one line, smaller (Alex, 20 Dec: "not two lines; one line, the client and the title, in smaller letters")
+        : '<div class="ptitle" title="' + c.tracks.length + ' file' + (c.tracks.length === 1 ? '' : 's') + '"><h1>' + (pr.artist ? '<span>' + esc(pr.artist) + '</span>' : '') + '<b>' + esc(pr.title) + '</b></h1></div>')
     var tools = share ? '' : (edit ? '<button class="btn main" id="new-btn">' + ic('plus') + ' New</button>' : '') +
+      (edit && lib ? '<button class="btn" id="lib-send" title="Send for selection" aria-label="Send for selection">' + ic('share') + ' Send for selection</button><button class="btn" id="lib-wm" title="Watermark" aria-label="Watermark">' + ic('pen') + ' Watermark</button>' : '') +
       (edit && !folder ? '<button class="btn" id="sh-btn" aria-label="Share">' + ic('share') + ' Share</button>' : '') +
       (!folder ? '<button class="btn" id="pp-btn" aria-label="People">' + ic('people') + ' People</button>' : '') +
-      (edit && !folder ? '<button class="ico" id="st-btn" aria-label="Stats" title="Stats: who opened, played and downloaded' + (me && me.pro ? '' : ' (Studio Pro)') + '">' + ic('chart') + '</button>' : '') +
+      (edit && !folder ? '<button class="ico" id="st-btn" aria-label="Stats" title="Stats: who opened, played and downloaded' + (me && me.pro ? '' : ' (Pro)') + '">' + ic('chart') + '</button>' : '') +
       (edit ? '<button class="ico" id="pm-btn" aria-label="More">' + ic('dots') + '</button>' : '')
     var extra = '', extraTop = ''
     if (!share && !folder) {
@@ -764,8 +1400,6 @@
         var fk = { audio: 0, video: 0, image: 0, file: 0, suno: 0 }; f.forEach(function (v) { fk[kindOf(v)]++ })
         extraTop = '<button class="finbar" id="fin-btn"><span class="fb-ic">' + ic('star') + '</span><span class="nm"><small>Delivery</small><b>Finals</b></span><span class="fb-k">' + ['audio', 'video', 'image', 'file'].filter(function (k) { return fk[k] }).map(function (k) { return '<span><i class="kdot k-' + k + '"></i>' + fk[k] + ' ' + KIND_PLURAL[k] + '</span>' }).join('') + '</span><span class="fb-size">' + f.length + ' file' + (f.length === 1 ? '' : 's') + ' · ' + size(f.reduce(function (a, v) { return a + Number(v.size || 0) }, 0)) + '</span><span class="fb-go">' + ic('next') + '</span></button>'
       }
-      ;(c.playlists || []).forEach(function (pl) { tiles += '<button class="tile glass" data-pl="' + pl.id + '"><span class="fi" style="background:linear-gradient(160deg,#c4b5fd,#6d28d9);color:#fff">' + ic('list') + '</span><span class="nm"><b>' + esc(pl.title) + '</b><span>Playlist · ' + (pl.items || []).length + ' file' + ((pl.items || []).length === 1 ? '' : 's') + '</span></span></button>' })
-      ;(c.folders || []).forEach(function (fd) { var n = c.tracks.filter(function (t) { return t.folder_id === fd.id }).length; tiles += '<button class="tile glass" data-fd="' + fd.id + '"><span class="fi" style="background:linear-gradient(160deg,#8fb8ff,#5b6cff);color:#0b1640">' + ic('folder') + '</span><span class="nm"><b>' + esc(fd.name) + '</b><span>' + n + ' file' + (n === 1 ? '' : 's') + '</span></span></button>' })
       extra = extraTop + (tiles ? '<div class="tiles">' + tiles + '</div>' : '')
     }
     function row(t) {
@@ -783,9 +1417,40 @@
         return '<div class="trk glass k-' + k + '" data-t="' + t.id + '">' + lead + '<div class="nm"><b>' + esc(t.title) + '</b><span>' + esc(vname(v)) + ' · ' + n + ' version' + (n === 1 ? '' : 's') + (notes ? ' · ' + notes + ' open note' + (notes === 1 ? '' : 's') : '') + '</span></div>' + mid + heart + '<span class="cnt">' + (hasFinal ? '<span class="chip fin">Final</span>' : v.approved_at ? '<span class="chip ok">Approved</span>' : notes ? '<span class="chip warn">In review</span>' : '<span class="chip">New</span>') + '</span><span class="t">' + (k === 'image' || k === 'file' ? size(v.size) : mmss(v.duration)) + '</span></div>'
     }
     fixCover(pr, function (u) { var el = $('#pcover'); if (el) el.style.background = "#000 url('" + u + "') center/cover" })
-    view.innerHTML = brandBanner() + '<div class="head">' + head + '<div class="tools">' + tools + '</div></div>' + extra +
-      (kinds.length > 1 ? '<div class="lens-group ktabs" id="ktabs"><span class="lens"></span><button data-k="all"' + (kindTab === 'all' ? ' class="on"' : '') + '>All <small>' + here.length + '</small></button>' + kinds.map(function (k) { return '<button data-k="' + k + '"' + (kindTab === k ? ' class="on"' : '') + '><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + ' <small>' + counts[k] + '</small></button>' }).join('') + '</div>' : '') +
-      pickBar + '<div class="tracks" id="tracks">' + (function () {
+    // List or icons, with a size slider as a Finder window (Alex, 2 Dec: "as icons and as a list, and bigger or smaller as in macOS")
+    var fvMode = store.get('rs-fview') === 'icons' || ((sel || lib) && !store.get('rs-fview')) ? 'icons' : 'list', fvSize = function (m) { var n = parseInt(store.get('rs-fsize-' + m), 10); return n >= 0 && n <= 100 ? n : (m === 'icons' ? 30 : 17) }
+    var fvVar = function (m, n) { return m === 'icons' ? '--fv-tile:' + Math.round(110 + n * 2.4) + 'px' : '--fv-th:' + Math.round(44 + n * 1.2) + 'px' }
+    // folders, Selection folders and playlists stand in the same grid as the files, first, as cards of the same size
+    // (Alex, 3 Dec: "one grid, not one for folders and another for files; smarter, more 2026")
+    var holders = share || folder ? [] : (c.folders || []).map(function (fd) {
+      var ts = c.tracks.filter(function (t) { return t.folder_id === fd.id }), n = ts.length
+      return { id: fd.id, kind: fd.photos ? 'sel' : 'fold', name: fd.name, ts: ts, line: fd.photos ? 'Selection folder · ' + n + ' photo' + (n === 1 ? '' : 's') : 'Folder · ' + n + ' file' + (n === 1 ? '' : 's') }
+    }).concat((c.playlists || []).map(function (pl) {
+      var ts = (pl.items || []).map(function (id) { return c.tracks.filter(function (t) { return t.id === id })[0] }).filter(Boolean), n = (pl.items || []).length
+      return { id: pl.id, kind: 'pl', name: pl.title, ts: ts, line: 'Playlist · ' + n + ' file' + (n === 1 ? '' : 's') }
+    }))
+    var holderCard = function (h) {
+      var pics = h.ts.map(function (t) { var v = latest(t.id); return v && v.thumb }).filter(Boolean).slice(0, 3)
+      var sign = h.kind === 'sel' ? 'heart' : h.kind === 'pl' ? 'list' : 'folder'
+      var art = pics.length ? '<span class="hc-art n' + pics.length + '">' + pics.map(function (u) { return '<span class="hc-p" style="background-image:url(' + cssu(u) + ')"></span>' }).join('') + '</span>' : '<span class="hc-art n0"><span class="hc-p"></span></span>'
+      return '<div class="trk glass hold hc-' + h.kind + '" role="button" tabindex="0" ' + (h.kind === 'pl' ? 'data-pl' : 'data-fd') + '="' + h.id + '"><span class="th hc-th">' + art + '<span class="hc-sign">' + ic(sign) + '</span></span><div class="nm"><b>' + esc(h.name) + '</b><span>' + esc(h.line) + '</span></div><span class="hc-go">' + ic('next') + '</span></div>'
+    }
+    var holdersHtml = kindTab === 'all' && holders.length ? holders.map(holderCard).join('') : ''
+    var fvCtl = here.length || holders.length ? '<div class="fview"><div class="lens-group vmode" id="fvm"><span class="lens"></span>' +
+      '<button data-m="list" aria-label="List" title="List"' + (fvMode === 'list' ? ' class="on"' : '') + '><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7 5.5h9M7 10h9M7 14.5h9"/><circle cx="3.6" cy="5.5" r=".9" fill="currentColor" stroke="none"/><circle cx="3.6" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="3.6" cy="14.5" r=".9" fill="currentColor" stroke="none"/></svg></button>' +
+      '<button data-m="icons" aria-label="Icons" title="Icons"' + (fvMode === 'icons' ? ' class="on"' : '') + '><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="3" width="5.6" height="5.6" rx="1.4"/><rect x="11.4" y="3" width="5.6" height="5.6" rx="1.4"/><rect x="3" y="11.4" width="5.6" height="5.6" rx="1.4"/><rect x="11.4" y="11.4" width="5.6" height="5.6" rx="1.4"/></svg></button></div>' +
+      '<label class="fv-size" title="Size"><svg viewBox="0 0 20 20" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="3"/></svg><input type="range" id="fvs" min="0" max="100" step="1" value="' + fvSize(fvMode) + '" aria-label="Size"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3.5"/></svg></label></div>' : ''
+    var mine = sel ? here.filter(function (t) { return myPick(t.id) }).length : 0
+    var hello = sel && !session && !store.get('rs-sel-hi') ? '<div class="selhi glass"><button class="ico sm x" id="selhi-x" aria-label="Close">' + ic('x') + '</button><b>Choose your photos</b><p>Tap the heart on the photos you want and open any photo to leave a note on it. When you are done, press <b>Send my selection</b>.</p><p class="muted">You do not need an account. With a free RoarTransfer account you keep all your selections in one place.</p><div class="row"><a class="btn main sm" href="../" target="_blank" rel="noopener">Create a free account</a><button class="btn sm" id="selhi-go">Continue without</button></div></div>' : ''
+    var sendBar = sel ? '<div class="selbar glass" id="selbar"><span><b>' + mine + '</b> photo' + (mine === 1 ? '' : 's') + ' chosen</span><button class="btn main" id="sel-send"' + (mine ? '' : ' disabled') + '>' + ic('check') + ' Send my selection</button></div>' : ''
+    // the projects' own search bar, in the project too, between the title and New (Alex, 20 Dec: "the same bar, not the
+    // button that opens a search"); it filters what is on this page, and / or Cmd+K still searches everything
+    var fqKey = pr.id + ':' + (folder ? folder.id : ''), fqWas = $('#fq'), fqFocus = fqWas && document.activeElement === fqWas
+    if (drawProject.qk !== fqKey) { drawProject.qk = fqKey; drawProject.q = '' }
+    var fqBar = share ? '' : '<label class="pq fq"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></svg><input id="fq" type="search" autocomplete="off" placeholder="Search in this ' + (folder ? 'folder' : 'project') + '" aria-label="Search in this ' + (folder ? 'folder' : 'project') + '"></label>'
+    view.innerHTML = brandBanner() + '<div class="head' + (share ? '' : ' fqhead') + '">' + head + fqBar + '<div class="tools">' + tools + '</div></div>' + extra + hello + (lib && edit ? '<div id="lib-sels"></div>' : '') +
+      '<div class="fv-row">' + (kinds.length > 1 ? '<div class="lens-group ktabs" id="ktabs"><span class="lens"></span><button data-k="all"' + (kindTab === 'all' ? ' class="on"' : '') + '>All <small>' + here.length + '</small></button>' + kinds.map(function (k) { return '<button data-k="' + k + '"' + (kindTab === k ? ' class="on"' : '') + '><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + ' <small>' + counts[k] + '</small></button>' }).join('') + '</div>' : '<span></span>') + fvCtl + '</div>' +
+      pickBar + '<div class="tracks fv-' + fvMode + '" id="tracks" style="' + fvVar(fvMode, fvSize(fvMode)) + '">' + holdersHtml + (function () {
         // in All, the files go in groups by kind, each under its own line
         var order = kindTab === 'all' && kinds.length > 1 ? kinds : [null]
         return order.map(function (k) {
@@ -793,10 +1458,33 @@
           return (k ? '<div class="kgroup"><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + '<span>' + list.length + '</span></div>' : '') + list.map(row).join('')
         }).join('')
       })() + '</div>' +
-      (edit && !share ? '<label class="drop" id="drop"><input type="file" id="files" multiple hidden><span class="ico" style="width:50px;height:50px">' + ic('up') + '</span><b>' + (here.length ? 'Drop more files here' : folder ? 'Drop files into this folder' : 'Drop your first files here') + '</b><span>Audio, video, pictures, MIDI or any other file, up to 20 GB each. Each file gets its own page, with versions and notes.</span></label><div class="ups" id="ups"></div>'
-        : (!here.length ? '<div class="empty glass"><h2>Nothing here yet</h2><p>When someone uploads a file it shows up here.</p></div>' : ''))
+      (edit && !share ? '<label class="drop' + (here.length || holders.length ? ' slim' : '') + '" id="drop"><input type="file" id="files" multiple hidden><span class="ico" style="width:50px;height:50px">' + ic('up') + '</span><b>' + (here.length ? 'Drop more files here' : folder ? 'Drop files into this folder' : 'Drop your first files here') + '</b><span>Audio, video, pictures, MIDI or any other file, up to 20 GB each. Each file gets its own page, with versions and notes.</span></label><div class="ups" id="ups"></div>'
+        : (!here.length ? '<div class="empty glass"><h2>Nothing here yet</h2><p>When someone uploads a file it shows up here.</p></div>' : '')) + sendBar
+    document.body.classList.toggle('has-selbar', sel)
+    if (sel) {
+      var hiClose = function () { store.set('rs-sel-hi', '1'); var h = $('.selhi'); if (h) h.remove() }
+      if ($('#selhi-x')) $('#selhi-x').onclick = hiClose
+      if ($('#selhi-go')) $('#selhi-go').onclick = hiClose
+      $('#sel-send').onclick = function () { sendSelection(here.filter(function (t) { return myPick(t.id) })) }
+    }
+    if (lib && edit) libSelections(folder, here)
+    var fvm = $('#fvm'), fvs = $('#fvs'), trk0 = $('#tracks')
+    if (fvm && fvs && trk0) {
+      setTimeout(function () { lens(fvm) }, 30)
+      var fvFill = function () { fvs.style.setProperty('--p', fvs.value + '%') }; fvFill()
+      fvm.onclick = function (e) {
+        var bt = e.target.closest('button'); if (!bt || bt.dataset.m === fvMode) return
+        fvMode = bt.dataset.m; store.set('rs-fview', fvMode)
+        $$('button', fvm).forEach(function (x) { x.classList.toggle('on', x === bt) }); lens(fvm)
+        trk0.className = 'tracks fv-' + fvMode + ' fv-swap'; trk0.setAttribute('style', fvVar(fvMode, fvSize(fvMode))); fvs.value = fvSize(fvMode); fvFill()
+        setTimeout(function () { trk0.classList.remove('fv-swap') }, 320)
+        if (fvMode === 'list') $$('canvas[data-wave]').forEach(function (cv) { var v = c.versions.filter(function (x) { return x.id === cv.dataset.wave })[0]; drawMini(cv, v && v.peaks) })
+      }
+      fvs.oninput = function () { trk0.setAttribute('style', fvVar(fvMode, +fvs.value)); fvFill() }
+      fvs.onchange = function () { store.set('rs-fsize-' + fvMode, String(fvs.value)) }
+    }
     $$('canvas[data-wave]').forEach(function (cv) { var v = c.versions.filter(function (x) { return x.id === cv.dataset.wave })[0]; drawMini(cv, v && v.peaks) })
-    $$('.trk').forEach(function (r) { r.onclick = function (e) { if (e.target.closest('[data-play]') || r.dataset.lp) return; go('#t/' + r.dataset.t) } })
+    $$('.trk[data-t]').forEach(function (r) { r.onclick = function (e) { if (e.target.closest('[data-play]') || r.dataset.lp) return; go('#t/' + r.dataset.t) } })
     if (!share && edit) $$('.trk[data-t]').forEach(function (r) {
       var open = function (x, y) { fileCtx(c, r.dataset.t, x, y) }
       r.oncontextmenu = function (e) { e.preventDefault(); open(e.clientX, e.clientY) }
@@ -817,6 +1505,21 @@
       copyText(names.join(' '), names.length + ' name' + (names.length === 1 ? '' : 's') + ' copied: paste them in Lightroom, Library Filter > Text > Filename > Contains')
     }
     if ($('#fin-btn')) $('#fin-btn').onclick = function () { go('#f/' + pr.id) }
+    var fq = $('#fq')
+    if (fq) {
+      var fold = function (t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') }
+      var fqRun = function () {
+        var q = fold(fq.value.trim()), box = $('#tracks'), seen = 0; drawProject.q = fq.value
+        if (!box) return
+        $$('.trk', box).forEach(function (el) { var nm = $('.nm', el), off = !!q && fold(nm ? nm.textContent : '').indexOf(q) < 0; el.hidden = off; if (!off) seen++ })
+        // a kind's line with nothing under it goes too
+        $$('.kgroup', box).forEach(function (g) { var n = g.nextElementSibling, any = 0; while (n && !n.classList.contains('kgroup')) { if (n.classList.contains('trk') && !n.hidden) any++; n = n.nextElementSibling } g.hidden = !any; var gs = $('span', g); if (gs) gs.textContent = any })
+        var no = $('#fq-no'); if (q && !seen) { if (!no) { box.insertAdjacentHTML('afterend', '<p class="muted fq-no" id="fq-no"></p>'); no = $('#fq-no') } no.textContent = 'Nothing here is called \u201c' + fq.value.trim() + '\u201d.' } else if (no) no.remove()
+      }
+      fq.value = drawProject.q || ''; fq.oninput = fqRun
+      if (fq.value) fqRun()
+      if (fqFocus) { fq.focus(); try { fq.setSelectionRange(fq.value.length, fq.value.length) } catch (e) {} }
+    }
     if ($('#ktabs')) { var kt = $('#ktabs'); setTimeout(function () { lens(kt) }, 30); kt.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; kindTab = b.dataset.k; store.set('rs-kind', kindTab); drawProject(c) } }
     $$('[data-pl]').forEach(function (b) { b.onclick = function () { go('#l/' + b.dataset.pl) } })
     $$('[data-fd]').forEach(function (b) { b.onclick = function () { go('#d/' + b.dataset.fd) } })
@@ -825,12 +1528,306 @@
       if ($('#pp-btn')) $('#pp-btn').onclick = function () { peopleBox(c) }
       if ($('#st-btn')) $('#st-btn').onclick = function () { statsBox(c) }
       if ($('#sh-btn')) $('#sh-btn').onclick = function () { shareBox(c, null) }
+      if ($('#lib-send')) $('#lib-send').onclick = function () { shareBox(c, null, false, null, folder) }
+      if ($('#lib-wm')) $('#lib-wm').onclick = function () { wmBox(folder) }
       if ($('#new-btn')) $('#new-btn').onclick = function () { newBox(c, folder) }
       if ($('#pm-btn')) $('#pm-btn').onclick = function () { folder ? folderMenu(c, folder) : projectMenu(c) }
       if ($('#pcover') && edit) $('#pcover').onclick = function () { coverBox(c) }
       if (edit) wireDrop($('#drop'), $('#files'), function (files) { startUploads(files, { project: pr.id, folder: folder ? folder.id : null }) })
       listen(pr.id)
     }
+  }
+  // =====================================================================================================
+  // Selection folder (Alex, 3 Dec, after Pixieset): photos only, a plain grid, a viewer with a swipe and a heart.
+  // The photographer sets a watermark (on/off, text, opacity), downloads (on/off, a PIN), how many may be chosen,
+  // asking the client's email first and the cover; the client opens a cover, picks with hearts and sends the selection.
+  // =====================================================================================================
+  var selTab = 'all', sgDropTo = null
+  function selOf(folder) { return share ? ((share.data.library && share.data.library.sel) || {}) : ((folder && folder.sel) || {}) }
+  function wmOn(S) { return !!(S.wm && String(S.text || '').trim()) }
+  function wmOver(S, big) {
+    if (!wmOn(S)) return ''
+    var op = Math.max(0.05, Math.min(1, (Number(S.op) || 40) / 100)), t = esc(String(S.text).trim())
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="170"><text x="150" y="90" fill="#fff" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" text-anchor="middle" transform="rotate(-24 150 85)">' + t + '</text></svg>'
+    return '<i class="sg-wm" aria-hidden="true" style="opacity:' + (op * 0.55).toFixed(3) + ';background-image:url(&quot;data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg).replace(/'/g, '%27') + '&quot;)"></i>' +
+      (big ? '<b class="sg-wmc" aria-hidden="true" style="opacity:' + op.toFixed(3) + '">' + t + '</b>' : '')
+  }
+  function drawSelection(c, folder) {
+    var view = $('#view'), pr = c.project, edit = !share && canDo('editor'), S = selOf(folder)
+    var name = share ? ((share.data.library && share.data.library.name) || 'Selection') : folder.name
+    var photos = c.tracks.filter(function (t) { return (share || t.folder_id === folder.id) && latest(t.id) })
+    var thumbOf = function (t) { var v = latest(t.id); return v && v.thumb }
+    setTop(share ? [name] : [pr.title, name])
+    document.body.classList.remove('has-selbar')
+    if (share) {
+      selGuard(S)
+      // 1. the client's name and email first, when the photographer asks for it
+      if (S.email && !store.get('rs-guest-email')) {
+        view.innerHTML = '<form class="card glass sg-gate" id="sg-gate"><span class="fi lib-fi">' + ic('heart') + '</span><h2>' + esc(name) + '</h2><p class="muted">' + esc(share.data.project.owner_name || 'The photographer') + ' asks for your name and email before you see the photos.</p>' +
+          '<div class="field"><label for="sg-n">Your name</label><input class="in" id="sg-n" maxlength="60" required value="' + esc(store.get('rs-guest') || '') + '"></div>' +
+          '<div class="field"><label for="sg-e">Email</label><input class="in" id="sg-e" type="email" maxlength="200" required autocomplete="email"></div><button class="btn main">See the photos</button></form>'
+        $('#sg-gate').onsubmit = function (e) { e.preventDefault(); var n = $('#sg-n').value.trim(), em = $('#sg-e').value.trim(); if (!n || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return; store.set('rs-guest', n.slice(0, 60)); store.set('rs-guest-email', em.slice(0, 200)); drawSelection(c, folder) }
+        return
+      }
+      // 2. the cover, once a visit
+      var coverKey = 'rs-cover-' + share.token, seen = false
+      try { seen = sessionStorage.getItem(coverKey) === '1' } catch (e) {}
+      if (!seen && photos.length) {
+        var ct = photos.filter(function (t) { return t.id === S.cover })[0] || photos[0]
+        view.innerHTML = '<div class="sg-cover" style="background-image:url(' + cssu(thumbOf(ct) || '') + ')" id="sg-cover-bg">' + wmOver(S, true) + '<div class="sg-cover-in"><small>' + esc(share.data.project.owner_name || '') + '</small><h1>' + esc(name) + '</h1><span>' + photos.length + ' photo' + (photos.length === 1 ? '' : 's') + (S.limit ? ' · choose up to ' + (Number(S.limit) || 0) : '') + '</span><button class="btn main" id="sg-enter">View the photos</button></div></div>'
+        api('share-url', { version: latest(ct.id).id }).then(function (d) { var bg = $('#sg-cover-bg'); if (bg && d.url) { var im = new Image(); im.onload = function () { bg.style.backgroundImage = 'url("' + d.url.replace(/["\\]/g, encodeURIComponent) + '")' }; im.src = d.url } }).catch(function () {})
+        $('#sg-enter').onclick = function () { try { sessionStorage.setItem(coverKey, '1') } catch (e) {} drawSelection(c, folder) }
+        return
+      }
+    }
+    var mine = share ? photos.filter(function (t) { return myPick(t.id) }) : []
+    var picked = photos.filter(function (t) { return pickCount(t.id) })
+    if (selTab === 'fav' && !(share ? mine : picked).length) selTab = 'all'
+    var list = selTab === 'fav' ? (share ? mine : picked) : photos
+    var head = share
+      ? '<span class="fi lib-fi">' + ic('heart') + '</span><div style="min-width:0"><h1>' + esc(name) + '</h1><div class="sub">' + photos.length + ' photo' + (photos.length === 1 ? '' : 's') + (share.data.project.owner_name ? ' · from ' + esc(share.data.project.owner_name) : '') + '</div></div>'
+      : '<button class="ico" id="fback" aria-label="Back to ' + esc(pr.title) + '">' + ic('back') + '</button><span class="fi lib-fi">' + ic('heart') + '</span><div style="min-width:0"><h1>' + esc(name) + '</h1><div class="sub">Selection folder · ' + esc(pr.title) + ' · ' + photos.length + ' photo' + (photos.length === 1 ? '' : 's') + '</div></div>'
+    var tools = edit ? '<button class="btn main" id="sg-add">' + ic('plus') + ' Add photos</button><button class="btn" id="lib-send" title="Send for selection" aria-label="Send for selection">' + ic('share') + ' Send for selection</button><button class="btn" id="sg-set" title="Settings" aria-label="Settings">' + ic('gear') + ' Settings</button><button class="ico" id="pm-btn" aria-label="More">' + ic('dots') + '</button>' : ''
+    var flags = !share ? '<div class="sg-flags">' + [wmOn(S) ? 'Watermark on' : 'No watermark', S.dl ? 'Downloads on' + (S.pin ? ' · PIN' : '') : 'No downloads', S.limit ? 'Up to ' + S.limit + ' picks' : '', S.email ? 'Asks for email' : ''].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>' }).join('') + '</div>' : ''
+    var tabs = '<div class="lens-group sg-tabs" id="sg-tabs"><span class="lens"></span><button data-s="all"' + (selTab === 'all' ? ' class="on"' : '') + '>All <small>' + photos.length + '</small></button><button data-s="fav"' + (selTab === 'fav' ? ' class="on"' : '') + '>' + ic('heart') + (share ? ' My picks' : ' Picked') + ' <small>' + (share ? mine : picked).length + '</small></button></div>'
+    var hello = share && !session && !store.get('rs-sel-hi') ? '<div class="selhi glass"><button class="ico sm x" id="selhi-x" aria-label="Close">' + ic('x') + '</button><b>Choose your photos</b><p>Open a photo, swipe through them and tap the heart on the ones you want. When you are done, press <b>Send my selection</b>.</p><p class="muted">You do not need an account. With a free RoarTransfer account you keep all your selections in one place.</p><div class="row"><a class="btn main sm" href="../" target="_blank" rel="noopener">Create a free account</a><button class="btn sm" id="selhi-go">Continue without</button></div></div>' : ''
+    var grid = list.length ? '<div class="sg-grid">' + list.map(function (t) {
+      var on = share && myPick(t.id), n = pickCount(t.id), th = thumbOf(t)
+      return '<div class="sg-t" role="button" tabindex="0" data-t="' + t.id + '"' + (th ? ' style="background-image:url(' + cssu(th) + ')"' : '') + '>' + wmOver(S, false) +
+        (share ? '<button class="sg-h' + (on ? ' on' : '') + '" data-h="' + t.id + '" aria-label="Pick">' + ic('heart') + '</button>' : (n ? '<span class="sg-n" title="Picked by ' + esc(pickBy(t.id).join(', ')) + '">' + ic('heart') + n + '</span>' : '')) + '</div>'
+    }).join('') + '</div>' : '<div class="empty glass sg-empty"><h2>' + (selTab === 'fav' ? 'No picks yet' : 'No photos yet') + '</h2><p>' + (edit ? 'Press Add photos. They go up small, ready for your client.' : 'They will show up here.') + '</p></div>'
+    var cnt = mine.length, lim = Number(S.limit) || 0
+    var bar = share ? '<div class="selbar glass" id="selbar"><span><b>' + cnt + '</b>' + (lim ? ' of ' + lim : '') + ' chosen</span><button class="btn main" id="sel-send"' + (cnt ? '' : ' disabled') + '>' + ic('check') + ' Send my selection</button></div>' : ''
+    view.innerHTML = brandBanner() + '<div class="head">' + head + '<div class="tools">' + tools + '</div></div>' + flags + hello + (edit ? '<div id="lib-sels"></div>' : '') + (photos.length ? tabs : '') + grid + bar +
+      (edit ? '<input type="file" id="files" multiple accept="image/*" hidden><div class="ups" id="ups"></div>' : '')
+    if (share) document.body.classList.add('has-selbar')
+    var tb = $('#sg-tabs'); if (tb) { setTimeout(function () { lens(tb) }, 30); tb.onclick = function (e) { var b = e.target.closest('button'); if (!b || b.dataset.s === selTab) return; selTab = b.dataset.s; drawSelection(c, folder) } }
+    $$('.sg-t').forEach(function (el) {
+      el.onclick = function (e) { if (e.target.closest('[data-h]')) return; selViewer(c, folder, list, list.map(function (t) { return t.id }).indexOf(el.dataset.t)) }
+      el.onkeydown = function (e) { if (e.key === 'Enter') el.click() }
+      if (edit) { el.oncontextmenu = function (e) { e.preventDefault(); fileCtx(c, el.dataset.t, e.clientX, e.clientY) }; longPress(el, function (x, y) { fileCtx(c, el.dataset.t, x, y) }) }
+    })
+    $$('[data-h]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); selHeart(b.dataset.h, S, photos, function () { drawSelection(c, folder) }) } })
+    if (share) {
+      var hiClose = function () { store.set('rs-sel-hi', '1'); var h = $('.selhi'); if (h) h.remove() }
+      if ($('#selhi-x')) $('#selhi-x').onclick = hiClose
+      if ($('#selhi-go')) $('#selhi-go').onclick = hiClose
+      $('#sel-send').onclick = function () { sendSelection(photos.filter(function (t) { return myPick(t.id) })) }
+      return
+    }
+    $('#fback').onclick = function () { go('#p/' + pr.id) }
+    if (edit) {
+      libSelections(folder, photos)
+      $('#sg-add').onclick = function () { $('#files').click() }
+      $('#files').onchange = function () { var fs = [].slice.call(this.files || []); this.value = ''; startUploads(fs, { project: pr.id, folder: folder.id }) }
+      $('#lib-send').onclick = function () { shareBox(c, null, false, null, folder) }
+      $('#sg-set').onclick = function () { selSettingsBox(c, folder, photos) }
+      $('#pm-btn').onclick = function () { folderMenu(c, folder) }
+      sgDropTo = { project: pr.id, folder: folder.id }
+      if (!view.dataset.sgDrop) { view.dataset.sgDrop = '1'; wireDropOn(view, function (fs) { if (sgDropTo && $('.sg-grid, .sg-empty')) startUploads(fs, sgDropTo) }) }
+      listen(pr.id)
+    }
+  }
+  function selHeart(tid, S, photos, then) {
+    var lim = Number(S.limit) || 0
+    if (lim && !myPick(tid) && photos.filter(function (t) { return myPick(t.id) }).length >= lim) { toast('You can choose up to ' + lim + ' photos. Take one out first.'); return }
+    togglePick(tid, then)
+  }
+  // full screen: one photo, a swipe or the arrows to the next, the heart (and Download when the photographer allows it)
+  function selViewer(c, folder, list, i) {
+    if (i < 0 || !list.length) return
+    var S = selOf(folder), photos = c.tracks.filter(function (t) { return (share || (folder && t.folder_id === folder.id)) && latest(t.id) })
+    var box = document.createElement('div'); box.className = 'sgv'; document.body.appendChild(box); document.body.classList.add('sgv-open')
+    var urls = {}, gone = false
+    var close1 = function () { gone = true; box.remove(); document.body.classList.remove('sgv-open'); document.removeEventListener('keydown', key); drawSelection(c, folder) }
+    var paint = function () {
+      var t = list[i], v = latest(t.id), on = share && myPick(t.id), n = pickCount(t.id)
+      box.innerHTML = '<div class="sgv-top"><span class="sgv-c">' + (i + 1) + ' / ' + list.length + '</span><span class="sgv-name">' + esc(t.title) + '</span><button class="ico" id="sgv-x" aria-label="Close">' + ic('x') + '</button></div>' +
+        '<div class="sgv-stage" id="sgv-stage"><div class="sgv-pic"><img id="sgv-img" alt="" draggable="false"' + (v.thumb ? ' src="' + esc(v.thumb) + '"' : '') + '>' + wmOver(S, true) + '</div></div>' +
+        (list.length > 1 ? '<button class="ico sgv-prev" id="sgv-p" aria-label="Previous">' + ic('back') + '</button><button class="ico sgv-next" id="sgv-n" aria-label="Next">' + ic('next') + '</button>' : '') +
+        '<div class="sgv-foot">' + (share ? '<button class="sgv-heart' + (on ? ' on' : '') + '" id="sgv-h" aria-label="Pick">' + ic('heart') + '</button>' + selMeter(S, photos) : (n ? '<span class="sgv-by">' + ic('heart') + ' ' + esc(pickBy(t.id).join(', ')) + '</span>' : '<span class="sgv-by muted">Not picked yet</span>')) +
+        (share && S.dl ? '<button class="ico sgv-dl" id="sgv-d" aria-label="Download">' + ic('down') + '</button>' : '') + '</div>'
+      var mb = $('.sgv-bar i', box)
+      if (mb) { var to = mb.style.width; if (box.dataset.pc && box.dataset.pc !== to) { mb.style.width = box.dataset.pc; mb.offsetWidth; mb.style.width = to } box.dataset.pc = to }
+      var img = $('#sgv-img', box), want = t.id
+      // the picture takes its full size at once, the small copy stretched until the big one is here (Alex, 3 Dec: "small, then it grows")
+      var fit = function (r) {
+        if (!r) return
+        var st = $('#sgv-stage', box); if (!st) return
+        var W = Math.min(st.clientWidth - 24, 1600), H = Math.min(st.clientHeight, window.innerHeight - 170)
+        var w = Math.max(40, Math.min(W, H * r)), pic = img.parentNode
+        img.style.width = Math.round(w) + 'px'; img.style.height = Math.round(w / r) + 'px'; img.style.maxWidth = 'none'; img.style.maxHeight = 'none'
+        pic.style.width = img.style.width; pic.style.height = img.style.height
+      }
+      fit(v.width && v.height ? v.width / v.height : 0)
+      if (!(v.width && v.height)) img.onload = function () { if (!img.style.width && img.naturalHeight) fit(img.naturalWidth / img.naturalHeight) }
+      var put = function (u) { var im = new Image(); im.onload = function () { if (!gone && list[i].id === want) { if (!img.style.width) fit(im.naturalWidth / im.naturalHeight); img.src = u } }; im.src = u }
+      var full = function (vv) { return urls[vv.id] ? Promise.resolve(urls[vv.id]) : (share ? api('share-url', { version: vv.id }) : api('url', { version: vv.id })).then(function (d) { if (d.url) urls[vv.id] = d.url; return d.url }) }
+      full(v).then(function (u) { if (u) put(u) }).catch(function () {})
+      // the next and the previous are fetched ahead, so a swipe lands on the big one
+      ;[1, -1].forEach(function (d) { var nt = list[(i + d + list.length) % list.length], nv = nt && latest(nt.id); if (nv && nt.id !== t.id) full(nv).then(function (u) { if (u) { var im = new Image(); im.src = u } }).catch(function () {}) })
+      $('#sgv-x', box).onclick = close1
+      if ($('#sgv-p', box)) $('#sgv-p', box).onclick = function () { step(-1) }
+      if ($('#sgv-n', box)) $('#sgv-n', box).onclick = function () { step(1) }
+      if ($('#sgv-h', box)) $('#sgv-h', box).onclick = function () { selHeart(t.id, S, photos, function () { if (!gone) paint() }) }
+      if ($('#sgv-d', box)) $('#sgv-d', box).onclick = function () { selDownload(t, v, S) }
+    }
+    var step = function (d) { i = (i + d + list.length) % list.length; paint() }
+    var key = function (e) { if (e.key === 'Escape') close1(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1) }
+    document.addEventListener('keydown', key)
+    var x0 = null, y0 = 0
+    box.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) { x0 = null; return } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY }, { passive: true })
+    box.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) step(dx < 0 ? 1 : -1); else if (dy > 110 && Math.abs(dy) > Math.abs(dx) * 1.5) close1() }, { passive: true })
+    paint()
+  }
+  // beside the heart, how many are chosen and a bar that fills: of the limit, or of all the photos (Alex, 3 Dec)
+  function selMeter(S, photos) {
+    var cnt = photos.filter(function (t) { return myPick(t.id) }).length, lim = Number(S.limit) || 0, of = lim || photos.length || 1
+    var pc = Math.min(100, Math.round(cnt / of * 100))
+    return '<div class="sgv-meter' + (lim && cnt >= lim ? ' full' : '') + '"><div class="sgv-mt"><b>' + cnt + '</b> of ' + of + '<span>' + pc + '%</span></div><div class="sgv-bar"><i style="width:' + pc + '%"></i></div></div>'
+  }
+  // a download, when allowed: the PIN first if there is one; the watermark written into the file when it is on
+  function selDownload(t, v, S) {
+    var go1 = function () {
+      api('share-url', { version: v.id, download: true, pin: store.get('rs-pin-ok-' + share.token) || '' }).then(function (d) {
+        if (d.error === 'pin') { store.set('rs-pin-ok-' + share.token, ''); S.pin = true; return selDownload(t, v, S) }
+        if (!d.url) throw new Error(d.error || 'Could not download')
+        return fetch(d.url, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('Could not download (' + r.status + ')'); return r.blob() })
+      }).then(function (b) {
+        if (!b) return
+        var save = function (blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = String(t.title || 'photo').replace(/[\\/:*?"<>|]+/g, '_') + '.jpg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href) }, 4000) }
+        if (!wmOn(S)) return save(b)
+        return createImageBitmap(b).then(function (bm) {
+          var cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height; var g = cv.getContext('2d'); g.drawImage(bm, 0, 0)
+          stampWm(g, cv.width, cv.height, String(S.text).trim(), Math.max(0.05, Math.min(1, (Number(S.op) || 40) / 100)))
+          return new Promise(function (ok) { cv.toBlob(function (bl) { save(bl); ok() }, 'image/jpeg', 0.9) })
+        })
+      }).catch(function (e) { toast(e.message || 'Could not download') })
+    }
+    if (!S.pin || store.get('rs-pin-ok-' + share.token)) return go1()
+    prompt1('Download PIN', 'The photographer gave you a PIN for downloads', '', 'Download', function (p) {
+      return api('share-pin', { pin: p }).then(function (d) { if (!d.ok) { toast(d.error || 'That PIN is not right.'); return } store.set('rs-pin-ok-' + share.token, p); go1() })
+    })
+  }
+  // on a selection link with no downloads: no long press, right click or drag on the photos, and the photos go dark
+  // while the page is not in front or the keys of a screenshot are pressed on a computer (a site cannot stop a screenshot)
+  var guardOn = false
+  function selGuard(S) {
+    document.documentElement.classList.add('no-save')
+    if (guardOn) return; guardOn = true
+    var stop = function (e) { if (e.target.closest && e.target.closest('img, video, canvas, .sg-t, .sgv-pic, .sg-cover')) e.preventDefault() }
+    document.addEventListener('contextmenu', stop, true); document.addEventListener('dragstart', stop, true)
+    var dl = function () { var s1 = selOf(null); return !!s1.dl }
+    var dim = function (on) { if (!dl()) document.documentElement.classList.toggle('sg-shield', on) }
+    document.addEventListener('visibilitychange', function () { dim(document.hidden) })
+    window.addEventListener('blur', function () { dim(true) }); window.addEventListener('focus', function () { dim(false) })
+    document.addEventListener('keydown', function (e) { if (e.key === 'PrintScreen' || ((e.metaKey || e.ctrlKey) && e.shiftKey && /^[345s]$/i.test(e.key))) { dim(true); setTimeout(function () { dim(false) }, 2500) } }, true)
+    document.addEventListener('keyup', function (e) { if (e.key === 'PrintScreen') { dim(true); setTimeout(function () { dim(false) }, 2500) } }, true)
+  }
+  // the folder's settings, all in one window
+  function selSettingsBox(c, folder, photos) {
+    var S = Object.assign({ op: 40 }, folder.sel || {}), th = function (t) { var v = latest(t.id); return v && v.thumb }
+    var pv = photos.filter(function (t) { return t.id === S.cover })[0] || photos[0]
+    modal('<div class="spread"><h2>Selection settings</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="sgs" style="display:grid;gap:14px">' +
+      '<div class="opts"><div class="opt"><span>Watermark<small>Over every photo your client sees</small></span><button type="button" class="sw" id="sg-wm" aria-pressed="' + !!S.wm + '" aria-label="Watermark"></button></div></div>' +
+      '<div id="sg-wmset" style="display:grid;gap:12px"' + (S.wm ? '' : ' hidden') + '><div class="field"><label for="sg-wt">Text</label><input class="in" id="sg-wt" maxlength="80" placeholder="For example: © Nina Films · PROOF" value="' + esc(S.text || '') + '"></div>' +
+      '<div class="field"><label for="sg-op">Opacity <b id="sg-opn">' + (Number(S.op) || 40) + '%</b></label><input type="range" id="sg-op" min="5" max="100" step="1" value="' + (Number(S.op) || 40) + '" class="sg-range"></div>' +
+      '<div class="sg-pv" id="sg-pv"' + (pv && th(pv) ? ' style="background-image:url(' + cssu(th(pv)) + ')"' : '') + '></div></div>' +
+      '<div class="opts"><div class="opt"><span>Downloads<small>Your client can save the photos (with the watermark on them when it is on)</small></span><button type="button" class="sw" id="sg-dl" aria-pressed="' + !!S.dl + '" aria-label="Downloads"></button></div></div>' +
+      '<div class="field" id="sg-pinf"' + (S.dl ? '' : ' hidden') + '><label for="sg-pin">Download PIN (optional, 4 digits)</label><input class="in" id="sg-pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" value="' + esc(S.pin || '') + '" autocomplete="off"></div>' +
+      '<div class="field"><label for="sg-lim">How many photos may be chosen <small class="muted">(empty: no limit)</small></label><input class="in" id="sg-lim" type="number" min="0" max="9999" value="' + (Number(S.limit) || '') + '"></div>' +
+      '<div class="opts"><div class="opt"><span>Ask for name and email<small>Before your client sees the photos</small></span><button type="button" class="sw" id="sg-em" aria-pressed="' + !!S.email + '" aria-label="Ask for email"></button></div></div>' +
+      (photos.length ? '<div class="field"><label>Cover photo</label><div class="sg-covers" id="sg-covers">' + photos.slice(0, 60).map(function (t) { return '<button type="button" class="sg-cv' + (pv && pv.id === t.id ? ' on' : '') + '" data-cv="' + t.id + '"' + (th(t) ? ' style="background-image:url(' + cssu(th(t)) + ')"' : '') + ' aria-label="' + esc(t.title) + '"></button>' }).join('') + '</div></div>' : '') +
+      '<div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Save</button></div></form>', function (m) {
+      var on = function (id) { return $(id, m).getAttribute('aria-pressed') === 'true' }
+      var cover = pv ? pv.id : null
+      var paint = function () {
+        var t = $('#sg-wt', m).value.trim(), op = +$('#sg-op', m).value; $('#sg-opn', m).textContent = op + '%'
+        $('#sg-pv', m).innerHTML = on('#sg-wm') && t ? wmOver({ wm: true, text: t, op: op }, true) : ''
+      }
+      $$('.sw', m).forEach(function (b) { b.onclick = function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); $('#sg-wmset', m).hidden = !on('#sg-wm'); $('#sg-pinf', m).hidden = !on('#sg-dl'); if (b.id === 'sg-wm' && on('#sg-wm') && !$('#sg-wt', m).value.trim()) $('#sg-wt', m).focus(); paint() } })
+      $('#sg-wt', m).oninput = paint; $('#sg-op', m).oninput = paint; paint()
+      $$('[data-cv]', m).forEach(function (b) { b.onclick = function () { cover = b.dataset.cv; $$('[data-cv]', m).forEach(function (x) { x.classList.toggle('on', x === b) }); var t = photos.filter(function (p) { return p.id === cover })[0]; if (t && th(t)) $('#sg-pv', m).style.backgroundImage = 'url(' + cssu(th(t)) + ')' } })
+      $('#sgs', m).onsubmit = function (e) {
+        e.preventDefault()
+        var pin = $('#sg-pin', m).value.trim()
+        if (on('#sg-dl') && pin && !/^\d{4}$/.test(pin)) { toast('The PIN is 4 digits'); return }
+        if (on('#sg-wm') && !$('#sg-wt', m).value.trim()) { toast('Write the watermark’s text'); $('#sg-wt', m).focus(); return }
+        var nx = { wm: on('#sg-wm'), text: $('#sg-wt', m).value.trim().slice(0, 80), op: +$('#sg-op', m).value, dl: on('#sg-dl'), pin: on('#sg-dl') ? pin : '', limit: Math.max(0, Math.min(9999, parseInt($('#sg-lim', m).value, 10) || 0)), email: on('#sg-em'), cover: cover }
+        sb.from('roarstudio_folders').update({ sel: nx }).eq('id', folder.id).then(function (r) {
+          if (r.error) { toast(r.error.message); return }
+          folder.sel = nx; close(); toast('Saved'); drawSelection(c, folder)
+        })
+      }
+    })
+  }
+  // Photo library (Alex, 2 Dec): the client sends the photos they ticked, with a note; the photographer gets it in the bell and by email
+  function sendSelection(list) {
+    if (!list.length) return
+    var named = store.get('rs-guest') || ''
+    modal('<div class="spread"><h2>Send your selection</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="ssf" style="display:grid;gap:14px">' +
+      '<p class="muted" style="margin:0">' + list.length + ' photo' + (list.length === 1 ? '' : 's') + ' chosen: ' + esc(list.slice(0, 6).map(function (t) { return t.title }).join(', ')) + (list.length > 6 ? ' and ' + (list.length - 6) + ' more' : '') + '</p>' +
+      (named ? '' : '<div class="field"><label for="ss-n">Your name</label><input class="in" id="ss-n" maxlength="60" required></div>') +
+      '<div class="field"><label for="ss-t">A note (optional)</label><textarea class="in" id="ss-t" rows="3" maxlength="4000" placeholder="Anything the photographer should know"></textarea></div>' +
+      '<p class="err" id="ss-e" hidden></p><div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main" id="ss-go">' + ic('check') + ' Send</button></div></form>', function (m) {
+      $('#ssf', m).onsubmit = function (e) {
+        e.preventDefault()
+        var nm = named || $('#ss-n', m).value.trim(); if (!nm) return
+        var go1 = $('#ss-go', m); go1.disabled = true
+        api('share-submit', { name: nm, note: $('#ss-t', m).value, email: store.get('rs-guest-email') || '' }).then(function (d) {
+          go1.disabled = false
+          if (!d.ok) { var er = $('#ss-e', m); er.textContent = d.error === 'name' ? 'Write your name.' : d.error || 'Could not send. Try again.'; er.hidden = false; return }
+          close()
+          $('#view').innerHTML = '<div class="empty glass selsent"><span class="fi lib-fi">' + ic('check') + '</span><h2>Your selection is sent</h2><p>' + d.count + ' photo' + (d.count === 1 ? '' : 's') + ' went to ' + esc(share.data.project.owner_name || 'the photographer') + '. You can change your picks and send again any time.</p><button class="btn" id="ss-back">Back to the photos</button></div>'
+          document.body.classList.remove('has-selbar')
+          $('#ss-back').onclick = function () { drawSelection(ctx, null) }
+        }).catch(function () { go1.disabled = false; toast('No connection. Try again.') })
+      }
+      if (!named) { $('#ss-n', m).addEventListener('change', function () { var v = this.value.trim(); if (v) store.set('rs-guest', v.slice(0, 60)) }) }
+    })
+  }
+  function wmBox(folder) {
+    modal('<div class="spread"><h2>Watermark</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="wmf" style="display:grid;gap:14px">' +
+      '<p class="muted" style="margin:0">Written into every photo you add to this library, large in the middle and small across the whole photo. Photos go up small (' + PROOF_PX + ' px), so the original never leaves your computer.</p>' +
+      '<div class="field"><label for="wm-t">Text</label><input class="in" id="wm-t" maxlength="80" placeholder="For example: © Nina Films · PROOF" value="' + esc(folder.watermark || '') + '"></div>' +
+      '<canvas id="wm-pv" class="wm-pv" width="640" height="420"></canvas>' +
+      '<p class="muted" style="margin:0;font-size:12.5px">It goes on the photos you add from now on. Photos already here keep what they had.</p>' +
+      '<div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Save</button></div></form>', function (m) {
+      var cv = $('#wm-pv', m), g = cv.getContext('2d')
+      var paint = function () {
+        var gr = g.createLinearGradient(0, 0, 640, 420); gr.addColorStop(0, '#5b4a3a'); gr.addColorStop(.5, '#a07c5a'); gr.addColorStop(1, '#2d3a4a')
+        g.fillStyle = gr; g.fillRect(0, 0, 640, 420)
+        var t = $('#wm-t', m).value.trim(); if (t) stampWm(g, 640, 420, t)
+      }
+      paint(); $('#wm-t', m).oninput = paint
+      $('#wmf', m).onsubmit = function (e) {
+        e.preventDefault()
+        var t = $('#wm-t', m).value.trim().slice(0, 80) || null
+        sb.from('roarstudio_folders').update({ watermark: t }).eq('id', folder.id).then(function (r) {
+          if (r.error) { toast(r.error.message); return }
+          folder.watermark = t; close(); toast(t ? 'Watermark saved' : 'Watermark removed')
+        })
+      }
+    })
+  }
+  function libSelections(folder, here) {
+    sb.from('roarstudio_selections').select('*').eq('folder_id', folder.id).order('created_at', { ascending: false }).limit(50).then(function (r) {
+      var box = $('#lib-sels'); if (!box) return
+      var rows = r.data || []
+      if (!rows.length) { box.innerHTML = '<div class="selnone">' + ic('share') + '<span>Press <b>Send for selection</b> to send these photos to your client. What they choose comes back here and by email.</span></div>'; return }
+      var byId = {}; here.forEach(function (t) { byId[t.id] = t })
+      box.innerHTML = '<div class="kgroup">Selections<span>' + rows.length + '</span></div><div class="sels">' + rows.map(function (x, i) {
+        var ts = (x.picked || []).map(function (id) { return byId[id] }).filter(Boolean)
+        return '<div class="selrow glass"><div class="nm"><b>' + esc(x.guest_name || 'Client') + ' chose ' + (x.picked || []).length + ' photo' + ((x.picked || []).length === 1 ? '' : 's') + '</b><span>' + ago(x.created_at) + '</span>' + (x.note ? '<q>' + esc(x.note) + '</q>' : '') +
+          '<div class="selthumbs">' + ts.slice(0, 12).map(function (t) { var v = latest(t.id); return '<button class="selth" data-go="' + t.id + '" title="' + esc(t.title) + '"' + (v && v.thumb ? ' style="background-image:url(' + cssu(v.thumb) + ')"' : '') + '></button>' }).join('') + (ts.length > 12 ? '<span class="selmore">+' + (ts.length - 12) + '</span>' : '') + '</div></div>' +
+          '<button class="btn sm" data-lr="' + i + '" title="The file names, ready for Lightroom\'s Library Filter (Text > Filename > Contains)">' + ic('copy') + ' Copy names for Lightroom</button></div>'
+      }).join('') + '</div>'
+      $$('[data-go]', box).forEach(function (b) { b.onclick = function () { go('#t/' + b.dataset.go) } })
+      $$('[data-lr]', box).forEach(function (b) { b.onclick = function () {
+        var x = rows[+b.dataset.lr], names = (x.picked || []).map(function (id) { var t = byId[id]; if (!t) return ''; var v = latest(t.id); return String((v && v.file_name) || t.title).replace(/\.[a-z0-9]{2,5}$/i, '') }).filter(Boolean)
+        copyText(names.join(' '), names.length + ' name' + (names.length === 1 ? '' : 's') + ' copied: paste them in Lightroom, Library Filter > Text > Filename > Contains')
+      } })
+    }).catch(function () {})
   }
   // plays and views (Alex, 9 Nov): views are the times a file was opened through a link (one an hour per person), plays
   // the times anyone played it (roarstudio_watch, the people of the project included, not you); last 30 days for views
@@ -854,7 +1851,7 @@
   function countsText(c) { return (c.plays ? c.plays + ' play' + (c.plays === 1 ? '' : 's') : '') + (c.plays && c.views ? ' · ' : '') + (c.views ? c.views + ' view' + (c.views === 1 ? '' : 's') : '') }
   function statsBox(c) {
     if (!(me && me.pro)) {
-      modal('<div class="spread"><h2>Stats</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><p class="muted" style="margin:0">Who opened your links, what they played and for how long, what they downloaded, day by day. Stats are part of <b>Studio Pro</b>.</p><div class="row end"><a class="btn main" href="pricing/" target="_blank" rel="noopener">' + ic('star') + ' See Studio Pro</a></div>')
+      modal('<div class="spread"><h2>Stats</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><p class="muted" style="margin:0">Who opened your links, what they played and for how long, what they downloaded, day by day. Stats are part of <b>RoarTransfer Pro</b>.</p><div class="row end"><a class="btn main" href="../pricing/" target="_blank" rel="noopener">' + ic('star') + ' See Pro</a></div>')
       return
     }
     var m = modal('<div class="spread"><h2>Stats · ' + esc(c.project.title) + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div id="stx"><div class="spin"></div></div>')
@@ -873,7 +1870,7 @@
       var recent = st.ev.slice(0, 12)
       var kpi = function (n, l) { return '<div class="kpi glass"><b>' + n + '</b><span>' + l + '</span></div>' }
       box.innerHTML = '<div class="kpis sk">' + kpi(opens.length, 'Link opens') + kpi(plays, 'Plays') + kpi(people, 'People') + kpi(dls.length, 'Downloads') + '</div>' +
-        '<h3 class="sth3">Last 14 days</h3><div class="chart sch" role="img" aria-label="Opens and plays per day">' + days.map(function (x) { return '<div class="col" title="' + x.label + ': ' + x.o + ' opens, ' + x.p + ' plays"><i class="u" style="height:' + (x.o / top * 100) + '%"></i><i class="n" style="height:' + (x.p / top * 100) + '%"></i></div>' }).join('') + '</div><div class="klegend"><span><i style="background:#a78bfa"></i>Opens</span><span><i style="background:#22d3ee"></i>Plays</span></div>' +
+        '<h3 class="sth3">Last 14 days</h3><div class="chart sch" role="img" aria-label="Opens and plays per day">' + days.map(function (x) { return '<div class="col" title="' + x.label + ': ' + x.o + ' opens, ' + x.p + ' plays"><i class="u" style="height:' + (x.o / top * 100) + '%"></i><i class="n" style="height:' + (x.p / top * 100) + '%"></i></div>' }).join('') + '</div><div class="klegend"><span><i style="background:#ff8a80"></i>Opens</span><span><i style="background:#e9e2d8"></i>Plays</span></div>' +
         '<h3 class="sth3">Files</h3>' + (files.length ? files.map(function (k) { return '<div class="srow"><div><b>' + esc(k.t.title) + '</b><small>' + [k.plays + ' play' + (k.plays === 1 ? '' : 's'), k.views + ' view' + (k.views === 1 ? '' : 's'), k.people ? k.people + ' ' + (k.people === 1 ? 'person' : 'people') : '', k.avg != null ? k.avg + '% watched on average' : '', k.dl ? k.dl + ' download' + (k.dl === 1 ? '' : 's') : ''].filter(Boolean).join(' · ') + '</small></div></div>' }).join('') : '<p class="muted">Nothing yet. Share a link and it shows here.</p>') +
         '<h3 class="sth3">Latest visits</h3>' + (recent.length ? recent.map(function (e) { var who = e.actor_name || (c.people[e.actor] && c.people[e.actor].name) || 'Someone'; var what = e.kind === 'view' ? 'opened the project' : e.kind === 'stream' ? 'opened ' + (tt[e.track_id] || 'a file') : 'downloaded ' + (tt[e.track_id] || 'a file'); return '<div class="srow"><div><b>' + esc(who) + '</b><small>' + esc(what) + '</small></div><small class="muted">' + ago(e.created_at) + '</small></div>' }).join('') : '<p class="muted">No visits in the last 30 days.</p>')
     })
@@ -882,21 +1879,27 @@
   function newBox(c, folder) {
     modal('<div class="spread"><h2>Create a new item</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="newgrid">' +
       '<button class="newcard glass" id="nb-f"><span>' + ic('file') + '</span><b>New file</b><small>Audio, video, a picture, MIDI or any file</small></button>' +
-      '<button class="newcard glass" id="nb-s"><span>' + ic('music') + '</span><b>From Suno or Spotify</b><small>Paste a link: it plays here</small></button>' +
-      (folder ? '' : '<button class="newcard glass" id="nb-p"><span>' + ic('list') + '</span><b>New playlist</b><small>Audio or video, in order</small></button>' +
-      '<button class="newcard glass" id="nb-d"><span>' + ic('fplus') + '</span><b>New folder</b><small>Keep files together</small></button>') + '</div>', function (m) {
+      // a Photo library takes photos only from the computer, so each one is made small with the watermark (Alex, 3 Dec)
+      // the order (Alex, 3 Dec): New file, New folder, Selection folder, New playlist, then From RoarTransfer
+      (folder ? '' : '<button class="newcard glass" id="nb-d"><span>' + ic('fplus') + '</span><b>New folder</b><small>Keep files together</small></button>' +
+      '<button class="newcard glass nb-lib" id="nb-lib"><span>' + ic('heart') + '</span><b>Selection folder</b><small>Photos your client chooses from</small></button>' +
+      '<button class="newcard glass" id="nb-p"><span>' + ic('list') + '</span><b>New playlist</b><small>Audio or video, in order</small></button>') +
+      (folder && folder.photos ? '' : '<button class="newcard glass" id="nb-rt"><span>' + ic('file') + '</span><b>From RoarTransfer</b><small>Files you have on RoarTransfer, copied here</small></button>') +
+      '</div>', function (m) {
       $('#nb-f', m).onclick = function () { close(); $('#files').click() }
-      $('#nb-s', m).onclick = function () { close(); addSuno(c.project.id, null, folder ? folder.id : null, function (d) { go('#t/' + d.track) }) }
+      if ($('#nb-rt', m)) $('#nb-rt', m).onclick = function () { fromTransfer(c.project.id, folder ? folder.id : null) }
       if ($('#nb-p', m)) $('#nb-p', m).onclick = function () { prompt1('New playlist', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_playlists').insert({ project_id: c.project.id, title: v, created_by: session.user.id }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#l/' + r.data.id) }) }) }
+      // Photo library (Alex, 2 Dec): a folder for photos that goes to a client for selection
+      if ($('#nb-lib', m)) $('#nb-lib', m).onclick = function () { prompt1('New selection folder', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_folders').insert({ project_id: c.project.id, name: v, position: (c.folders || []).length, created_by: session.user.id, photos: true }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#d/' + r.data.id) }) }) }
       if ($('#nb-d', m)) $('#nb-d', m).onclick = function () { prompt1('New folder', 'Name', '', 'Create', function (v) { return sb.from('roarstudio_folders').insert({ project_id: c.project.id, name: v, position: (c.folders || []).length, created_by: session.user.id }).select('id').single().then(function (r) { if (r.error) { toast(r.error.message); return } go('#d/' + r.data.id) }) }) }
     })
   }
   function renderFolder(fid) {
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
+    var view = $('#view'), on = still(); view.innerHTML = '<div class="spin"></div>'
     sb.from('roarstudio_folders').select('project_id').eq('id', fid).maybeSingle().then(function (r) {
       if (!r.data) throw new Error('This folder is no longer here.')
-      curFolder = fid; return loadProject(r.data.project_id)
-    }).then(drawProject).catch(function (e) { setTop([]); view.innerHTML = errorBox(e.message) })
+      if (on()) curFolder = fid; return loadProject(r.data.project_id)
+    }).then(function (c) { if (on()) drawProject(c) }).catch(function (e) { if (!on()) return; setTop([]); view.innerHTML = errorBox(e.message) })
   }
   function folderMenu(c, folder) {
     modal('<div class="spread"><h2>' + esc(folder.name) + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="opts"><button class="btn" id="fm-r">' + ic('pen') + ' Rename folder</button><button class="btn danger" id="fm-d">' + ic('trash') + ' Delete folder</button></div>', function (m) {
@@ -915,7 +1918,7 @@
     modal('<div class="spread"><h2>' + esc(c.project.title) + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="opts"><button class="btn" id="pm-r">' + ic('pen') + ' Rename</button><button class="btn" id="pm-c">' + ic('image') + ' Change cover</button>' + (owner ? '<button class="btn danger" id="pm-d">' + ic('trash') + ' Delete project</button>' : '') + '</div>', function (m) {
       $('#pm-c', m).onclick = function () { close(); coverBox(c) }
       $('#pm-r', m).onclick = function () {
-        modal('<div class="spread"><h2>Rename</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="rf" style="display:grid;gap:14px"><div class="field"><label for="rf-t">Title</label><input class="in" id="rf-t" value="' + esc(c.project.title) + '"></div><div class="field"><label for="rf-a">Artist</label><input class="in" id="rf-a" value="' + esc(c.project.artist) + '"></div><div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Save</button></div></form>', function (k) {
+        modal('<div class="spread"><h2>Rename</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="rf" style="display:grid;gap:14px"><div class="field"><label for="rf-t">Title</label><input class="in" id="rf-t" value="' + esc(c.project.title) + '"></div><div class="field"><label for="rf-a">Client</label><input class="in" id="rf-a" value="' + esc(c.project.artist) + '"></div><div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Save</button></div></form>', function (k) {
           $('#rf', k).onsubmit = function (e) { e.preventDefault(); sb.from('roarstudio_projects').update({ title: $('#rf-t', k).value.trim() || 'Untitled', artist: $('#rf-a', k).value.trim() }).eq('id', c.project.id).then(function () { close(); render() }) }
         })
       }
@@ -935,29 +1938,92 @@
   }
 
   // ---- uploads: read the sound, then 16 MB pieces straight to R2, four at a time ----
+  // what was dropped, without folders: a browser gives a folder as a file that can never be read (28 Dec 2026)
+  function dropped(dt) {
+    var fs = [].slice.call((dt && dt.files) || []), its = [].slice.call((dt && dt.items) || []).filter(function (x) { return x.kind === 'file' })
+    var out = its.length === fs.length ? fs.filter(function (f, i) { var e = its[i].webkitGetAsEntry && its[i].webkitGetAsEntry(); return !(e && e.isDirectory) }) : fs
+    if (out.length < fs.length) toast('Folders cannot go up as they are. Drop the files inside, or a zip.')
+    return out
+  }
   function wireDrop(drop, input, fn) {
     input.onchange = function () { fn(Array.prototype.slice.call(input.files)); input.value = '' }
     ;['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over') }) })
     ;['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over') }) })
-    drop.addEventListener('drop', function (e) { fn(Array.prototype.slice.call(e.dataTransfer.files || [])) })
+    drop.addEventListener('drop', function (e) { fn(dropped(e.dataTransfer)) })
   }
   var uploading = 0
   // Upload naming (Settings): a title for each new file, or a name for a new version, before it goes up
   function startUploads(files, opt) {
     files = files.filter(Boolean)
     if (!files.length) return
+    var libF = opt.folder && !opt.proofed && ctx && (ctx.folders || []).filter(function (f) { return f.id === opt.folder && f.photos })[0]
+    if (libF) {
+      toast('Making ' + files.length + ' proof' + (files.length === 1 ? '' : 's') + '…')
+      Promise.all(files.map(function (f) { return proofOf(f, '').catch(function () { return null }) })).then(function (out) {
+        var bad = files.filter(function (f, i) { return !out[i] }).map(function (f) { return f.name })
+        if (bad.length) toast('Not added (only photos, as JPEG, PNG, WebP or HEIC on a Mac): ' + bad.slice(0, 3).join(', ') + (bad.length > 3 ? '…' : ''))
+        startUploads(out.filter(Boolean), Object.assign({}, opt, { proofed: true }))
+      })
+      return
+    }
     if (!(me && me.prefs && me.prefs.upload_naming)) { files.forEach(function (f) { uploadFile(f, opt) }); return }
-    var ver = !!opt.track
+    var ver = !!opt.track, unUrls = [], unFree = function () { setTimeout(function () { unUrls.forEach(function (u) { try { URL.revokeObjectURL(u) } catch (x) {} }); unUrls = [] }, 500) }
     modal('<div class="spread"><h2>' + (ver ? 'Name this version' : 'Name ' + (files.length === 1 ? 'the file' : 'the files')) + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><form id="un" style="display:grid;gap:12px">' +
-      files.map(function (f, i) { return '<div class="field"><label for="un-' + i + '">' + esc(f.name) + ' · ' + size(f.size) + '</label><input class="in" id="un-' + i + '" maxlength="' + (ver ? 80 : 200) + '" value="' + esc(ver ? '' : f.name.replace(/\.[a-z0-9]{2,5}$/i, '')) + '" placeholder="' + (ver ? 'For example: mix 2, master, radio edit' : 'Title') + '"></div>' }).join('') +
+      files.map(function (f, i) {
+        // what the file is, beside its name (Alex, 2 Dec: "a picture preview, to know what I am naming"): the picture itself,
+        // a frame of the video, or the kind's sign; read from the file on the device, nothing is uploaded for it
+        var k = kindOf({ mime: f.type, file_name: f.name }), u = ''
+        if (k === 'image' || k === 'video') { try { u = URL.createObjectURL(f); unUrls.push(u) } catch (x) {} }
+        var pv = u && k === 'image' ? '<img src="' + u + '" alt="" decoding="async">' : u ? '<video src="' + u + '#t=0.5" muted playsinline preload="metadata"></video><i>' + ic('play') + '</i>' : '<i>' + ic(k === 'audio' ? 'music' : k === 'video' ? 'film' : k === 'image' ? 'image' : 'file') + '</i>'
+        return '<div class="un-row"><span class="un-pv k-' + k + '">' + pv + '</span><div class="field"><label for="un-' + i + '">' + esc(f.name) + ' · ' + size(f.size) + '</label><input class="in" id="un-' + i + '" maxlength="' + (ver ? 80 : 200) + '" value="' + esc(ver ? '' : f.name.replace(/\.[a-z0-9]{2,5}$/i, '')) + '" placeholder="' + (ver ? 'For example: cut 2, final, master' : 'Title') + '"></div></div>'
+      }).join('') +
       '<div class="row end"><button type="button" class="btn" data-x>Cancel</button><button class="btn main">Upload</button></div></form>', function (m) {
+      $$('[data-x]', m).forEach(function (x) { x.addEventListener('click', unFree) })
+      // a picture that cannot be shown (a RAW, a HEIC on some browsers) gives way to the kind's sign
+      $$('.un-pv img, .un-pv video', m).forEach(function (el) { el.onerror = function () { var p = el.parentNode; p.innerHTML = '<i>' + ic(el.tagName === 'IMG' ? 'image' : 'film') + '</i>' } })
       $('#un', m).onsubmit = function (e) {
         e.preventDefault()
         var vals = files.map(function (f, i) { return $('#un-' + i, m).value.trim() })
-        close()
+        close(); unFree()
         files.forEach(function (f, i) { uploadFile(f, Object.assign({}, opt, ver ? { label: vals[i] } : { title: vals[i] || null })) })
       }
     })
+  }
+  // Photo library (Alex, 3 Dec: "low resolution, a watermark on all, no way to take them"): each photo is drawn small
+  // (1600 px on its long side, JPEG) with the library's watermark written into the picture itself, here in the browser;
+  // only that copy goes up, so the original never reaches the link, and a screenshot carries the watermark too
+  var PROOF_PX = 1600
+  function proofOf(file, wm) {
+    return new Promise(function (ok, no) {
+      if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|heic|heif|gif|bmp|avif)$/i.test(file.name)) return no(new Error('not a photo'))
+      var u = URL.createObjectURL(file), img = new Image()
+      img.onerror = function () { URL.revokeObjectURL(u); no(new Error('cannot read')) }
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight, s1 = Math.min(1, PROOF_PX / Math.max(w, h))
+        var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * s1)); c.height = Math.max(1, Math.round(h * s1))
+        var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u)
+        if (wm) stampWm(g, c.width, c.height, wm)
+        c.toBlob(function (b) {
+          if (!b) return no(new Error('cannot write'))
+          ok(new File([b], file.name.replace(/\.[a-z0-9]{2,5}$/i, '') + '.jpg', { type: 'image/jpeg', lastModified: Date.now() }))
+        }, 'image/jpeg', 0.82)
+      }
+      img.src = u
+    })
+  }
+  // the watermark: the text large in the middle and smaller across the whole photo, on a slant, white with a soft shadow
+  function stampWm(g, W, H, text, op) {
+    op = op == null ? 0.5 : op
+    var big = Math.max(18, Math.round(Math.min(W, H) * 0.075)), small = Math.max(12, Math.round(big * 0.42))
+    g.save(); g.translate(W / 2, H / 2); g.rotate(-Math.PI / 7.5)
+    g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = Math.round(small / 3)
+    g.font = '600 ' + small + 'px Helvetica, Arial, sans-serif'; g.fillStyle = 'rgba(255,255,255,' + (op * 0.55).toFixed(3) + ')'
+    var tw = g.measureText(text).width + small * 4, step = small * 4.2, R = Math.hypot(W, H)
+    for (var y = -R / 2, row = 0; y < R / 2; y += step, row++) for (var x = -R / 2 + (row % 2 ? tw / 2 : 0); x < R / 2; x += tw) g.fillText(text, x, y)
+    g.font = '700 ' + big + 'px Helvetica, Arial, sans-serif'; g.fillStyle = 'rgba(255,255,255,' + Math.min(1, op).toFixed(3) + ')'
+    g.fillText(text, 0, 0)
+    g.restore()
   }
   // what the page reads from a file before it goes up: sound (waveform, loudness), a picture's or a video's size and a small JPEG
   function analyseAny(file) {
@@ -997,14 +2063,18 @@
     })
   }
   window.addEventListener('beforeunload', function (e) { if (uploading) { e.preventDefault(); e.returnValue = '' } })
+  // two files at a time (28 Dec 2026): each is read whole for its sound, and many big ones together filled the memory
+  var upBusy = 0, upWait = [], upDone = 0
+  function upTurn() { return new Promise(function (ok) { upWait.push(ok); upNext() }) }
+  function upNext() { while (upBusy < 2 && upWait.length) { upBusy++; upWait.shift()() } }
   function uploadFile(file, opt) {
     var box = document.createElement('div'); box.className = 'up glass'
-    box.innerHTML = '<div class="spread"><span><b>' + esc(file.name) + '</b> <span class="muted">' + size(file.size) + '</span></span><span class="muted st">Reading the sound…</span></div><div class="bar"><i></i></div>'
+    box.innerHTML = '<div class="spread"><span><b>' + esc(file.name) + '</b> <span class="muted">' + size(file.size) + '</span></span><span class="muted st">Waiting its turn…</span></div><div class="bar"><i></i></div>'
     var list = $('#ups'); if (list) list.appendChild(box)
     var st = function (t) { $('.st', box).textContent = t }, bar = function (p) { $('.bar i', box).style.width = Math.round(p * 100) + '%' }
     uploading++
     var meta = null
-    return (opt.stemOf ? Promise.resolve(null) : analyseAny(file)).then(function (m) {
+    return upTurn().then(function () { st('Reading the file…'); return opt.stemOf ? null : analyseAny(file) }).then(function (m) {
       meta = m; st('Starting…')
       return api('upload-create', { project: opt.project, name: file.name, size: file.size, type: file.type || 'application/octet-stream' })
     }).then(function (made) {
@@ -1015,40 +2085,63 @@
         var want = []; for (var k = from; k <= Math.min(n, from + 19); k++) if (!urls[k]) want.push(k)
         return want.length ? api('upload-sign', { project: opt.project, key: made.key, uploadId: made.uploadId, parts: want }).then(function (d) { if (!d.urls) throw new Error(d.error || 'Could not sign'); for (var k in d.urls) urls[k] = d.urls[k] }) : Promise.resolve()
       }
+      // the connection dropped: the upload waits for it and goes on from the same piece, for up to half an hour (28 Dec 2026)
+      var lost = 0, off = function (e) { return /^(network|No connection)/.test(e.message || '') }
+      var back = function () {
+        if (!lost) lost = Date.now()
+        st('Waiting for the connection…')
+        return new Promise(function (r) { var go = function () { clearTimeout(t); window.removeEventListener('online', go); r() }, t = setTimeout(go, 5000); window.addEventListener('online', go) })
+      }
       var putPart = function (i, tries) {
         return sign(i).then(function () {
           return new Promise(function (ok, no) {
             var piece = file.slice((i - 1) * PART, Math.min(file.size, i * PART)), x = new XMLHttpRequest()
             x.open('PUT', urls[i]); x.upload.onprogress = function (e) { loaded[i] = e.loaded; bar(sum() / file.size) }
-            x.onload = function () { if (x.status >= 200 && x.status < 300) { etags[i] = x.getResponseHeader('ETag') || ''; loaded[i] = piece.size; ok() } else no(new Error('R2 ' + x.status)) }
+            x.onload = function () { if (x.status >= 200 && x.status < 300) { etags[i] = x.getResponseHeader('ETag') || ''; loaded[i] = piece.size; if (lost) { lost = 0; st('Uploading…') } ok() } else no(new Error('R2 ' + x.status)) }
             x.onerror = function () { no(new Error('network')) }
             x.send(piece)
           })
-        }).catch(function (e) { delete urls[i]; if (tries < 4) return new Promise(function (r) { setTimeout(r, 1500 * (tries + 1)) }).then(function () { return putPart(i, tries + 1) }); throw e })
+        }).catch(function (e) { delete urls[i]; if (off(e) && (!lost || Date.now() - lost < 18e5)) return back().then(function () { return putPart(i, tries) }); if (tries < 4) return new Promise(function (r) { setTimeout(r, 1500 * (tries + 1)) }).then(function () { return putPart(i, tries + 1) }); throw e })
       }
       var worker = function () { if (next > n) return Promise.resolve(); var i = next++; return putPart(i, 0).then(worker) }
       st('Uploading…')
       return Promise.all([worker(), worker(), worker(), worker()]).then(function () {
         st('Finishing…')
         var parts = Object.keys(etags).map(function (k) { return { n: +k, etag: etags[k] } })
-        return api('upload-complete', { project: opt.project, key: made.key, uploadId: made.uploadId, parts: parts, name: file.name, size: file.size, type: file.type, track: opt.track || null, title: opt.title || null, stem_of: opt.stemOf || null, folder: opt.folder || null, label: opt.label || '', meta: meta || {} })
+        // asked again if the answer was lost on the way; the server gives back the same version, never a second one
+        var finish = function () {
+          return api('upload-complete', { project: opt.project, key: made.key, uploadId: made.uploadId, parts: parts, name: file.name, size: file.size, type: file.type, track: opt.track || null, title: opt.title || null, stem_of: opt.stemOf || null, folder: opt.folder || null, label: opt.label || '', meta: meta || {} })
+            .then(function (d) { return d._status === 0 && (!lost || Date.now() - lost < 18e5) ? back().then(finish) : d })
+        }
+        return finish()
       }).catch(function (e) { api('upload-abort', { project: opt.project, key: made.key, uploadId: made.uploadId }); throw e })
     }).then(function (d) {
       if (!d.version && !d.stem) throw new Error(d.error || 'Could not finish the upload')
-      bar(1); st(meta && meta.lufs != null ? 'Done · ' + lufsText(meta.lufs) : 'Done'); uploading--
+      bar(1); st(meta && meta.lufs != null ? 'Done · ' + lufsText(meta.lufs) : 'Done'); uploading--; upBusy--; upDone++; upNext()
       setTimeout(function () { box.remove() }, 2500)
-      if (opt.onDone) opt.onDone(d.version); else if (!uploading) render()
+      if (d.version) makeLight(d.version, file)
+      if (opt.onDone) opt.onDone(d.version); else if (!uploading) { upDone = 0; render() }
       return d.version
-    }).catch(function (e) { uploading--; st(''); box.querySelector('.st').innerHTML = '<span class="err">' + esc(e.message === 'network' ? 'The connection dropped. Try again.' : e.message) + '</span>' })
+    }).catch(function (e) { uploading--; upBusy--; upNext()
+      // the last one failed: the ones that went up before it are shown, and the reason stays on the screen
+      if (!uploading && upDone && !opt.onDone) { upDone = 0; render(); toast(file.name + ': ' + (e.message === 'network' ? 'The connection dropped. Try again.' : e.message)); return }
+      st(''); box.querySelector('.st').innerHTML = '<span class="err">' + esc(e.message === 'network' ? 'The connection dropped. Try again.' : e.message) + '</span>' })
   }
 
   // realtime: a note or a version from someone else shows without a reload
   var reloadSoon = null
+  // someone else's change is drawn at once, but never over a window or words you are in the middle of
+  function soonRender() {
+    if (uploading) return
+    var a = document.activeElement, typing = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.value
+    if ($('#layer').firstChild || typing || $('.sgv, .plb')) { clearTimeout(reloadSoon); reloadSoon = setTimeout(soonRender, 2000); return }
+    render()
+  }
   function listen(projectId, onChange) {
     unlisten()
     live = sb.channel('rs-' + projectId)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'roarstudio_comments', filter: 'project_id=eq.' + projectId }, function () { clearTimeout(reloadSoon); reloadSoon = setTimeout(onChange || function () { if (!uploading) render() }, 400) })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'roarstudio_versions', filter: 'project_id=eq.' + projectId }, function () { clearTimeout(reloadSoon); reloadSoon = setTimeout(onChange || function () { if (!uploading) render() }, 400) })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'roarstudio_comments', filter: 'project_id=eq.' + projectId }, function () { clearTimeout(reloadSoon); reloadSoon = setTimeout(onChange || function () { soonRender() }, 400) })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'roarstudio_versions', filter: 'project_id=eq.' + projectId }, function (p) { if (lightOnly(p)) return; clearTimeout(reloadSoon); reloadSoon = setTimeout(onChange || function () { soonRender() }, 400) })
       .subscribe()
   }
 
@@ -1057,7 +2150,7 @@
   // =====================================================================================================
   var pendingPlay = false, pendingNote = null, tview = null
   function renderTrack(id) {
-    var view = $('#view')
+    var view = $('#view'), on = still()
     var p
     if (share) p = Promise.resolve(ctx)
     else {
@@ -1065,7 +2158,7 @@
       p = keep ? loadProject(keep) : sb.from('roarstudio_tracks').select('project_id').eq('id', id).maybeSingle().then(function (r) { if (!r.data) throw new Error('This track does not exist, or you are not in its project.'); return loadProject(r.data.project_id) })
     }
     if (!tview || tview.track !== id) view.innerHTML = '<div class="spin"></div>'
-    p.then(function () { return loadNotes(id) }).then(function (notes) { drawTrack(id, notes) }).catch(function (e) { setTop([]); view.innerHTML = errorBox(e.message) })
+    p.then(function () { return on() ? loadNotes(id) : null }).then(function (notes) { if (on()) drawTrack(id, notes) }).catch(function (e) { if (!on()) return; setTop([]); view.innerHTML = errorBox(e.message) })
   }
   function loadNotes(trackId) {
     var ids = ctx.versions.filter(function (v) { return v.track_id === trackId }).map(function (v) { return v.id })
@@ -1080,6 +2173,7 @@
   }
 
   function drawTrack(id, notes) {
+    setTimeout(lightRows, 0)
     var view = $('#view'), track = ctx.tracks.filter(function (t) { return t.id === id })[0]
     if (!track) { view.innerHTML = errorBox('This track is no longer here.'); return }
     var versions = ctx.versions.filter(function (v) { return v.track_id === id })
@@ -1105,8 +2199,9 @@
       '<div class="ctl" id="ctl"><button class="ico sm" id="rew" aria-label="Back to the start" title="Back to the start">' + ic('prev') + '</button><button class="ico sm fstep" id="fprev" hidden aria-label="One frame back" title="One frame back (←)">' + ic('fprev') + '</button><button class="play" id="pb" aria-label="Play">' + ic('play') + '</button><button class="ico sm fstep" id="fnext" hidden aria-label="One frame on" title="One frame on (→)">' + ic('fnext') + '</button><span class="time" id="tm-t">0:00 <span>/ 0:00</span></span>' +
       '<span class="pt"><label class="zoom zs" title="Zoom the waveform (double-click for all of it)">' + ic('zin') + '<input type="range" id="zr" min="0" max="100" step="1" value="0" aria-label="Zoom"><b class="mono" id="zl">1×</b></label><i class="pt-sep"></i><button class="ico sm" id="vmask" hidden aria-label="Frame masks" title="Frame masks: 2.39, 1.85, 9:16, 4:5, safe areas">' + ic('mask') + '</button><button class="ico sm" id="vdraw" hidden aria-label="Draw on the frame" title="Draw on the frame, then write the note">' + ic('pen') + '</button><button class="ico sm" id="vcmp" hidden aria-label="Compare two versions" title="Compare two versions: wipe, fade or difference">' + ic('split') + '</button><button class="ico sm" id="spd" aria-label="Speed" title="Speed"><b class="mono" style="font-size:11px">1×</b></button><button class="ico sm" id="lp" aria-label="Loop" title="Loop">' + ic('loop') + '</button><button class="ico sm" id="pip" aria-label="Picture in picture" title="Picture in picture" hidden>' + ic('pip') + '</button><button class="ico sm" id="fs" aria-label="Full screen" title="Full screen" hidden>' + ic('full') + '</button></span><button class="btn sm grab" id="grab" hidden title="Save this frame as a picture, with its time on it">' + ic('cam') + '<span>Grab still</span></button>' +
       '<span class="lm">Level match <button class="sw" id="lm" aria-pressed="' + matched + '" aria-label="Level match"></button><span class="lufs" id="lufs"></span></span></div>' +
-      '<div class="facts" id="facts"></div><section class="stemp" id="stemp" hidden></section>' +
-      '<div class="appr" id="appr"></div>' +
+      // the picture's tools, its facts and the approval in one frame of their own under the picture (Alex, 3 Dec)
+      '<div class="dock" id="dock"><div class="facts" id="facts"></div><section class="stemp" id="stemp" hidden></section>' +
+      '<div class="appr" id="appr"></div></div>' +
       (edit && !share ? '<input type="file" id="nvf" hidden><div class="ups" id="ups"></div>' : '') +
       '</section><section class="extras glass" id="extras"><div class="ex-h"><b>' + ic('scope') + ' <span id="ex-title">Analyzer</span></b><span class="muted" id="ex-sub"></span><span class="grow"></span><div class="lens-group" id="ex-tabs" hidden><span class="lens"></span><button data-sc="wave" class="on">Waveform</button><button data-sc="parade">RGB parade</button></div><button class="ico sm" id="ex-tg" aria-label="Show or hide the analyzer">' + ic('chev') + '</button></div><div class="ex-b" id="ex-b"></div></section>' + (function () {
         var k = kindOf(versions[versions.length - 1]), out = ''
@@ -1158,6 +2253,7 @@
       if (stb) { stb.hidden = k !== 'video'; if (k !== 'video' && stb.classList.contains('on')) $('#ntab [data-tab="n"]').click(); else if (stb.classList.contains('on')) loadStills(); setTimeout(function () { if ($('#ntab')) lens($('#ntab')) }, 30) }
       // a video gets a lower waveform, a strip to scrub (Alex, 7 Nov)
       var stg = $('.stage'); if (stg) stg.classList.toggle('is-video', k === 'video')
+      if (k !== 'image') dropOldTools()
       if (k === 'video') {
         if (vidEl.parentNode !== box) { box.innerHTML = ''; box.appendChild(vidEl); var vi = document.createElement('span'); vi.className = 'vinfo'; box.appendChild(vi) }
         if (wmText() && !$('.wmark', box)) box.insertAdjacentHTML('beforeend', wmLayer())
@@ -1170,7 +2266,8 @@
         box.hidden = false
         box.innerHTML = '<div class="still"' + (x.thumb ? ' style="background-image:url(' + cssu(x.thumb) + ')"' : '') + '><span class="pwrap" id="pwrap"><img id="still" alt="' + esc(x.file_name) + '">' + wmLayer() + '<span class="ppins" id="ppins"></span><span class="loupe" id="loupe" hidden></span></span></div>' +
           '<div class="ptools">' + (!(share && share.data.kind === 'finals') ? heartBtn(x.track_id) : '') + '<span class="grow"></span>' + (imgVersions().length > 1 ? '<button class="btn sm" id="pcmp">' + ic('split') + ' Before / after</button>' : '') + '<button class="btn sm" id="ploupe" title="See the picture at 100% under the pointer">' + ic('loupe') + ' 100%</button>' + '<button class="btn sm" id="pview" title="Open the picture big (or click it)">' + ic('full') + ' View</button>' + (canDo('commenter') ? '<button class="btn sm" id="ppinb" title="Then click the spot the note is about">' + ic('pin') + ' Pin a note</button>' : '') + '</div>'
-        urlFor(x).then(function (u) { var im = $('#still'); if (im && curV() === x) { im.crossOrigin = 'anonymous'; im.onload = function () { im.classList.add('on'); paintPPins(); ex.lastT = -3 }; im.onerror = fileLost; im.src = u } }).catch(function () {})
+        urlFor(x).then(function (u) { var im = $('#still'); if (im && curV() === x) { im.crossOrigin = 'anonymous'; im.onload = function () { im.classList.add('on'); paintPPins(); ex.lastT = -3 }; im.onerror = function () { lostOrNot(u) }; im.src = u } }).catch(function () {})
+        var dk = $('#dock'), npt = $('.ptools', box); if (dk) { dropOldTools(); if (npt) dk.insertBefore(npt, dk.firstChild) }
         setupPicture(x)
       } else if (k === 'suno') {
         box.hidden = false
@@ -1181,10 +2278,12 @@
         var canDl = !share || (share.data.can && share.data.can.download) || share.data.kind === 'finals'
         box.innerHTML = '<div class="fcardx"><span class="fbig">' + ic(fileType(x) === 'MIDI file' ? 'music' : 'file') + '</span><b>' + esc(x.file_name) + '</b><small>' + esc(fileType(x)) + ' · ' + size(x.size) + '</small>' + (canDl ? '<button class="btn main" id="fdl" type="button">' + ic('down') + ' Download</button>' : '<small>Downloads are off on this link.</small>') + '</div>'
         if ($('#fdl')) $('#fdl').onclick = function () { download(x) }
+        docRead(box, x, canDl)
       } else { box.innerHTML = ''; box.hidden = true }
     }
     function setVersion(vid, keep) {
       tview.version = vid; var x = curV()
+      if (replyTo) { replyTo = null; if ($('#cmp-t')) $('#cmp-t').placeholder = '' }
       paintVersions(); paintMedia(); paintFacts(); paintNotes(); paintAppr(); drawWave()
       load(x, keep, false).catch(function (e) { toast(e.message) })
     }
@@ -1201,8 +2300,8 @@
       box.hidden = false
       if (!k.plays && !k.views && !k.people && !k.dl && !last) {
         box.classList.add('empty')
-        box.innerHTML = '<b class="mh">' + ic('chart') + ' Stats</b><span class="muted">No visits yet</span><span class="grow"></span><button class="btn sm" id="ms-all" type="button">All stats' + (me && me.pro ? '' : ' <span class="probadge">PRO</span>') + '</button>'
-        $('#ms-all', box).onclick = function () { statsBox(ctx) }
+        // minimal (Alex, 6 Dec: "no All stats, only the stats, under it with an arrow, small")
+        box.innerHTML = '<b class="mh">' + ic('chart') + ' Stats</b><span class="muted">No visits yet</span>'
         return
       }
       box.classList.remove('empty')
@@ -1216,9 +2315,7 @@
         '<div class="ms-b"><small class="muted">last 30 days</small>' +
         '<div class="mgrid">' + cell(k.plays, 'Plays') + cell(k.views, 'Views') + cell(k.people, 'People') + cell(k.dl, 'Downloads') + '</div>' +
         (avg != null ? '<div class="mbar"><span>Watched on average</span><b>' + avg + '%</b><i><em style="width:' + avg + '%"></em></i></div>' : '') +
-        (last ? '<p class="mlast">' + (me && me.pro ? '<b>' + esc(who) + '</b> ' + (last.kind === 'download' ? 'downloaded it' : 'opened it') + ' · ' + ago(last.created_at) : 'Last visit ' + ago(last.created_at)) + '</p>' : '<p class="mlast muted">No visits yet. Share a link and they show here.</p>') +
-        '<button class="btn sm" id="ms-all" type="button">' + ic('chart') + ' All stats' + (me && me.pro ? '' : ' <span class="probadge">PRO</span>') + '</button></div>'
-      $('#ms-all', box).onclick = function () { statsBox(ctx) }
+        (last ? '<p class="mlast">' + (me && me.pro ? '<b>' + esc(who) + '</b> ' + (last.kind === 'download' ? 'downloaded it' : 'opened it') + ' · ' + ago(last.created_at) : 'Last visit ' + ago(last.created_at)) + '</p>' : '') + '</div>'
       $('#ms-tg', box).onclick = function () { store.set('rs-mstats', box.classList.contains('closed') ? '1' : '0'); paintMini() }
     }
     function paintFacts() {
@@ -1257,7 +2354,7 @@
     }
     function versionMenu(x) {
       modal('<div class="spread"><h2>v' + x.n + (x.label ? ' · ' + esc(x.label) : '') + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="opts"><button class="btn" id="vm-l">' + ic('pen') + ' Name this version</button><button class="btn danger" id="vm-d">' + ic('trash') + ' Delete this version</button></div>', function (m) {
-        $('#vm-l', m).onclick = function () { prompt1('Name v' + x.n, 'For example: rough mix, master, radio edit', x.label, 'Save', function (val) { return sb.from('roarstudio_versions').update({ label: val.slice(0, 80) }).eq('id', x.id).then(function () { x.label = val; paintVersions() }) }) }
+        $('#vm-l', m).onclick = function () { prompt1('Name v' + x.n, 'For example: rough cut, final, master', x.label, 'Save', function (val) { return sb.from('roarstudio_versions').update({ label: val.slice(0, 80) }).eq('id', x.id).then(function () { x.label = val; paintVersions() }) }) }
         $('#vm-d', m).onclick = function () { confirmBox('Delete v' + x.n + '?', 'The file and its notes are deleted. This cannot be undone.', 'Delete', function () { return api('delete-version', { version: x.id }).then(function (d) { if (d.error) { toast(d.error); return } toast('Version deleted'); tview = null; audio.pause(); if (d.trackGone) go('#p/' + ctx.project.id); else render() }) }) }
       })
     }
@@ -1266,7 +2363,7 @@
     // follows at once; the time under the pointer; zoom in to work on a few seconds, the view follows the playhead
     var wv = $('#wv'), wave = $('#wave'), hoverX = -1, zw = { z: 1, start: 0 }, scrub = null
     function span(dur) { return dur / zw.z }
-    function tAt(clientX) { var r = wave.getBoundingClientRect(), x = curV(), dur = x.duration || audio.duration || 0; return Math.max(0, Math.min(dur, zw.start + Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * span(dur))) }
+    function tAt(clientX) { var r = wv.getBoundingClientRect(), x = curV(), dur = x.duration || audio.duration || 0; return Math.max(0, Math.min(dur, zw.start + Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * span(dur))) }
     function nowT() { return cur.version === curV() ? (scrub ? scrub.t : audio.currentTime) : 0 }
     function drawWave() {
       var x = curV(), r = wv.getBoundingClientRect(), d = devicePixelRatio || 1
@@ -1287,12 +2384,12 @@
           for (var j = a; j < b && j < pk.length; j++) m = Math.max(m, pk[j] || 0)
         } else m = .04
         var bh = Math.max(2 * d, Math.min(1, m * amp) * h * .86), bx = i * 3 * d
-        g.fillStyle = bx < pos ? '#a78bfa' : hoverX >= 0 && bx < hoverX ? 'rgba(255,255,255,.55)' : 'rgba(214,220,228,.36)'
+        g.fillStyle = bx < pos ? accCol() : hoverX >= 0 && bx < hoverX ? 'rgba(255,255,255,.55)' : 'rgba(233,226,216,.36)'
         g.fillRect(bx, (h - bh) / 2, 2 * d, bh)
       }
       var band = function (a, b, col, edge) { var x1 = (a - zw.start) / sp * w, x2 = (b - zw.start) / sp * w; if (x2 < 0 || x1 > w) return; g.fillStyle = col; g.fillRect(Math.max(0, x1), 0, Math.min(w, x2) - Math.max(0, x1), h); if (edge) { g.fillStyle = edge; g.fillRect(x1, 0, d, h); g.fillRect(x2 - d, 0, d, h) } }
-      if (typeof topNotes === 'function') topNotes().forEach(function (c) { if (c.at_sec != null && c.end_sec != null) band(c.at_sec, c.end_sec, 'rgba(250,204,21,.09)') })
-      if (tview.range) { var ra = tview.range.a, rb = tview.range.b != null ? tview.range.b : t; band(Math.min(ra, rb), Math.max(ra, rb), 'rgba(250,204,21,.2)', 'rgba(250,204,21,.85)') }
+      if (typeof topNotes === 'function') topNotes().forEach(function (c) { if (c.at_sec != null && c.end_sec != null) band(c.at_sec, c.end_sec, accCol(.1)) })
+      if (tview.range) { var ra = tview.range.a, rb = tview.range.b != null ? tview.range.b : t; band(Math.min(ra, rb), Math.max(ra, rb), accCol(.2), accCol(.85)) }
       g.fillStyle = '#fff'; g.fillRect(pos - d, 0, 2 * d, h)
       // pins follow the zoom
       $$('#pins .pin').forEach(function (p) { var at = +p.dataset.at, l = (at - zw.start) / sp * 100; p.style.left = l + '%'; p.hidden = l < -1 || l > 101 })
@@ -1312,9 +2409,9 @@
       seekNow(scrub.t); drawWave()
     })
     wave.addEventListener('pointermove', function (e) {
-      var r = wave.getBoundingClientRect(), d = devicePixelRatio || 1
+      var r = wv.getBoundingClientRect(), d = devicePixelRatio || 1
       hoverX = (e.clientX - r.left) * d
-      var ht = $('#hover-t'); ht.hidden = false; ht.style.left = (e.clientX - r.left) + 'px'; ht.textContent = mmss(tAt(e.clientX))
+      var ht = $('#hover-t'); ht.hidden = false; ht.style.left = (e.clientX - wave.getBoundingClientRect().left) + 'px'; ht.textContent = mmss(tAt(e.clientX))
       if (rsel) { tview.range.b = tAt(e.clientX) }
       if (scrub) { scrub.t = tAt(e.clientX); if (!scrubFrame) scrubFrame = requestAnimationFrame(function () { scrubFrame = 0; if (scrub) seekNow(scrub.t) }) }
       drawWave()
@@ -1355,14 +2452,14 @@
       try { fetch(FN, { method: 'POST', headers: h, body: JSON.stringify(body), keepalive: true }).catch(function () {}) } catch (e) {}
     }
     tview.wflush = wflush
-    tview.wtimer = setInterval(function () {
+    var wt = tview.wtimer = setInterval(function () {
+      if (!tview || tview.wtimer !== wt) { clearInterval(wt); return }
       if (!document.body.contains(vidEl) && !$('#wave')) { clearInterval(tview.wtimer); wflush(); return }
       var x = curV(); if (!x || kindOf(x) === 'image' || cur.version !== x) return
       if (!W || W.v !== x.id) { wflush(); W = { v: x.id, set: {}, n: 0, max: 0, dur: x.duration || audio.duration || null, start: true, dirty: false, sent: Date.now() } }
       if (!audio.paused) { var t = Math.floor(audio.currentTime); if (!W.set[t]) { W.set[t] = 1; W.n++; W.dirty = true } W.max = Math.max(W.max, audio.currentTime); if (!W.dur && audio.duration) W.dur = audio.duration }
       if (W.dirty && (audio.paused || Date.now() - W.sent > 10000)) wflush()
     }, 1000)
-    window.addEventListener('pagehide', function () { if (tview && tview.wflush) tview.wflush() })
     function loadViews() {
       var x = curV(), box = $('#views'); if (!box || share) return
       box.innerHTML = '<div class="spin"></div>'
@@ -1459,9 +2556,10 @@
     function containRect(w, h, ar) { var cw = w, ch = w / ar; if (ch > h) { ch = h; cw = h * ar } return { x: (w - cw) / 2, y: (h - ch) / 2, w: cw, h: ch } }
     function vAr() { var x = curV(); return vidEl.videoWidth ? vidEl.videoWidth / vidEl.videoHeight : x && x.width && x.height ? x.width / x.height : 16 / 9 }
     function drawSketch(g, sk, r, k) {
-      if (!sk || !sk.length) return
-      g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#facc15'; g.lineWidth = Math.max(2, r.w / 200) * (k || 1); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 4 * (k || 1)
+      if (!Array.isArray(sk) || !sk.length) return
+      g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#ff8a80'; g.lineWidth = Math.max(2, r.w / 200) * (k || 1); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 4 * (k || 1)
       sk.forEach(function (st) {
+        if (!st || !Array.isArray(st.p) || !st.p.length) return // a drawing that is not one (written past the page) never stops the notes from showing
         var P = st.p.map(function (q) { return [r.x + q[0] * r.w, r.y + q[1] * r.h] }), a = P[0], z = P[P.length - 1]
         g.beginPath()
         if (st.t === 'pen') { g.moveTo(a[0], a[1]); P.forEach(function (q) { g.lineTo(q[0], q[1]) }) }
@@ -1611,7 +2709,7 @@
       g.font = '600 ' + fs + 'px "JetBrains Mono", ui-monospace, Menlo, monospace'
       var tw = g.measureText(t).width, bw = tw + pad * 2, bh = fs + pad * 1.2, bx = pad, by = h - bh - pad
       g.fillStyle = 'rgba(10,8,16,.72)'; if (g.roundRect) { g.beginPath(); g.roundRect(bx, by, bw, bh, bh / 2.6); g.fill() } else g.fillRect(bx, by, bw, bh)
-      g.fillStyle = '#fcd34d'; g.textBaseline = 'middle'; g.fillText(t, bx + pad, by + bh / 2 + 1)
+      g.fillStyle = '#ffb1a8'; g.textBaseline = 'middle'; g.fillText(t, bx + pad, by + bh / 2 + 1)
       var atSec = Math.round(atNow * 1000) / 1000, gb = $('#grab'); if (gb) gb.disabled = true
       var fail = function (m) { toast(m || 'Could not save the still'); if (gb) gb.disabled = false }
       try {
@@ -1657,12 +2755,12 @@
         var mx = r.x + (r.w - mw) / 2, my = r.y + (r.h - mh) / 2
         g.fillStyle = 'rgba(0,0,0,.72)'
         g.fillRect(r.x, r.y, r.w, my - r.y); g.fillRect(r.x, my + mh, r.w, r.y + r.h - my - mh); g.fillRect(r.x, my, mx - r.x, mh); g.fillRect(mx + mw, my, r.x + r.w - mx - mw, mh)
-        g.strokeStyle = 'rgba(250,204,21,.7)'; g.lineWidth = 1; g.strokeRect(mx + .5, my + .5, mw - 1, mh - 1)
-        g.font = '600 11px ui-monospace, Menlo, monospace'; g.fillStyle = '#fcd34d'; g.fillText((MASKS.filter(function (m) { return m[0] === vs.mask })[0] || ['', ''])[1], mx + 8, my + 16)
+        g.strokeStyle = 'rgba(255,138,128,.7)'; g.lineWidth = 1; g.strokeRect(mx + .5, my + .5, mw - 1, mh - 1)
+        g.font = '600 11px ui-monospace, Menlo, monospace'; g.fillStyle = '#ffb1a8'; g.fillText((MASKS.filter(function (m) { return m[0] === vs.mask })[0] || ['', ''])[1], mx + 8, my + 16)
       }
       if (vs.safe) {
         g.setLineDash([5, 4]); g.lineWidth = 1
-        ;[[0.93, 'rgba(255,255,255,.55)'], [0.9, 'rgba(250,204,21,.65)']].forEach(function (q) { var w = r.w * q[0], h = r.h * q[0]; g.strokeStyle = q[1]; g.strokeRect(r.x + (r.w - w) / 2, r.y + (r.h - h) / 2, w, h) })
+        ;[[0.93, 'rgba(255,255,255,.55)'], [0.9, 'rgba(255,138,128,.65)']].forEach(function (q) { var w = r.w * q[0], h = r.h * q[0]; g.strokeStyle = q[1]; g.strokeRect(r.x + (r.w - w) / 2, r.y + (r.h - h) / 2, w, h) })
         g.setLineDash([]); g.strokeStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.moveTo(r.x + r.w / 2 - 10, r.y + r.h / 2); g.lineTo(r.x + r.w / 2 + 10, r.y + r.h / 2); g.moveTo(r.x + r.w / 2, r.y + r.h / 2 - 10); g.lineTo(r.x + r.w / 2, r.y + r.h / 2 + 10); g.stroke()
       }
       // social guides (Alex, 8 Nov): the 9:16 frame and, in red, where the app's buttons and captions cover the picture
@@ -1889,14 +2987,17 @@
       if (rec) return
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast('This browser cannot record sound'); return }
       rec = { pending: true, t0: Date.now(), at: atv }
+      // leaving the page lets go of the microphone; what was half said is not posted
+      stopRec = function () { if (!rec) return; var r = rec; r.drop = true; clearInterval(r.timer); clearTimeout(r.max); if (r.stream) r.stream.getTracks().forEach(function (t) { t.stop() }); try { if (r.mr && r.mr.state !== 'inactive') r.mr.stop() } catch (e) {} rec = null }
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
         if (!rec) { stream.getTracks().forEach(function (t) { t.stop() }); return }
         var mt = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'].filter(function (q) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(q) })[0] || ''
-        var mr = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined), chunks = []
+        var mr = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined), chunks = [], mine = rec
         rec.mr = mr; rec.stream = stream; rec.pending = false; rec.t0 = Date.now()
         mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data) }
         mr.onstop = function () {
           stream.getTracks().forEach(function (t) { t.stop() })
+          if (mine.drop) return
           var sec = (Date.now() - rec.t0) / 1000, at0 = rec.at, type = mr.mimeType || mt || 'audio/webm'; clearInterval(rec.timer); rec = null; micPaint()
           if (sec < 0.7) { toast('Too short: hold the microphone while you speak'); return }
           sendVoice(new Blob(chunks, { type: type }), sec, at0)
@@ -1949,11 +3050,6 @@
     // download; any of them can be downloaded alone, a chosen few, or all as one .zip
     function stemExt(st) { try { return (decodeURIComponent(new URL(st.url).pathname).match(/\.[a-z0-9]{2,5}$/i) || [''])[0].toLowerCase() } catch (e) { return '' } }
     function stemPlays(st) { var e = stemExt(st), m = String(st.mime || ''); return !/mid/.test(m) && !/^\.(mid|midi|kar)$/.test(e) && (/^audio\//.test(m) || /^\.(wav|wave|aif|aiff|flac|mp3|m4a|aac|ogg|opus)$/.test(e)) }
-    function saveUrl(url, name) {
-      return fetch(url, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('Could not download (' + r.status + ')'); return r.blob() }).then(function (b) {
-        var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u) }, 4000)
-      }).catch(function (e) { toast(e.message) })
-    }
     function paintStems() {
       var pn = $('#stemp'), x = curV(), all = stemSt.list || [], ed = edit && !share
       var list = stemSt.play = all.filter(stemPlays), other = all.filter(function (st) { return !stemPlays(st) })
@@ -2073,6 +3169,7 @@
       }
       st.onclick = function (e) { if (e.target === st && !zoom) close() }
     }
+    function dropOldTools() { var d = $('#dock'); if (!d) return; Array.prototype.slice.call(d.children).forEach(function (o) { if (o.classList.contains('ptools')) d.removeChild(o) }) }
     function setupPicture(x) {
       var wrap = $('#pwrap'), im = $('#still'); if (!wrap) return
       if ($('#pview')) $('#pview').onclick = function () { picView(x) }
@@ -2170,7 +3267,7 @@
       var n = anNode.frequencyBinCount, data = new Float32Array(n); anNode.getFloatFrequencyData(data)
       var ny = actx.sampleRate / 2, cols = Math.floor(W / dp / 2)
       if (!ex.hold || ex.hold.length !== cols) ex.hold = new Float32Array(cols).fill(-100)
-      var grad = g.createLinearGradient(0, H, 0, 0); grad.addColorStop(0, 'rgba(124,58,237,.35)'); grad.addColorStop(.6, 'rgba(167,139,250,.75)'); grad.addColorStop(1, 'rgba(250,204,21,.9)')
+      var grad = g.createLinearGradient(0, H, 0, 0); grad.addColorStop(0, 'rgba(233,226,216,.06)'); grad.addColorStop(.6, 'rgba(233,226,216,.38)'); grad.addColorStop(1, accCol(.85))
       g.fillStyle = grad; g.beginPath(); g.moveTo(0, H)
       var vals = new Float32Array(cols)
       for (var c = 0; c < cols; c++) {
@@ -2182,7 +3279,7 @@
         g.lineTo(c / cols * W, yy); g.lineTo((c + 1) / cols * W, yy)
       }
       g.lineTo(W, H); g.closePath(); g.fill()
-      g.strokeStyle = 'rgba(250,204,21,.85)'; g.lineWidth = dp; g.beginPath()
+      g.strokeStyle = accCol(.95); g.lineWidth = dp; g.beginPath()
       for (var c2 = 0; c2 < cols; c2++) { var yh = Math.max(0, Math.min(H, (-10 - ex.hold[c2]) / 90 * H)); if (c2) g.lineTo((c2 + .5) / cols * W, yh); else g.moveTo(0, yh) }
       g.stroke()
       // the spectrogram: one new column a frame, low notes at the bottom
@@ -2191,7 +3288,7 @@
         gg.drawImage(sg, -2, 0)
         for (var yv = 0; yv < h2; yv += 2) {
           var fq = 20 * Math.pow(1000, 1 - yv / h2), bi = Math.min(n - 1, Math.floor(fq / ny * n)), v = Math.max(0, Math.min(1, (data[bi] + 100) / 85))
-          gg.fillStyle = v < .5 ? 'rgba(' + Math.round(40 + 160 * v) + ',' + Math.round(20 + 60 * v) + ',' + Math.round(80 + 300 * v) + ',1)' : 'rgba(' + Math.round(167 + 166 * (v - .5)) + ',' + Math.round(80 + 248 * (v - .5)) + ',' + Math.round(230 - 400 * (v - .5)) + ',1)'
+                    gg.fillStyle = heatCol(v)
           gg.fillRect(w2 - 2, yv, 2, 2)
         }
       }
@@ -2236,7 +3333,7 @@
       vg.putImageData(vi, 0, 0)
       vg.strokeStyle = 'rgba(255,255,255,.18)'; vg.lineWidth = 1; vg.beginPath(); vg.arc(cx, cy, R, 0, Math.PI * 2); vg.stroke(); vg.beginPath(); vg.moveTo(cx - R, cy); vg.lineTo(cx + R, cy); vg.moveTo(cx, cy - R); vg.lineTo(cx, cy + R); vg.stroke()
       // the skin line, and where pure red, yellow, green, cyan, blue and magenta land (75%)
-      vg.strokeStyle = 'rgba(250,204,21,.55)'; vg.beginPath(); vg.moveTo(cx, cy); var sa = 123 * Math.PI / 180; vg.lineTo(cx + Math.cos(sa) * R, cy - Math.sin(sa) * R); vg.stroke()
+      vg.strokeStyle = 'rgba(255,138,128,.55)'; vg.beginPath(); vg.moveTo(cx, cy); var sa = 123 * Math.PI / 180; vg.lineTo(cx + Math.cos(sa) * R, cy - Math.sin(sa) * R); vg.stroke()
       vg.font = (9 * V.dp) + 'px ui-monospace, Menlo, monospace'
       ;[['R', 191, 0, 0], ['Y', 191, 191, 0], ['G', 0, 191, 0], ['C', 0, 191, 191], ['B', 0, 0, 191], ['M', 191, 0, 191]].forEach(function (t) {
         var cb2 = -0.1687 * t[1] - 0.3313 * t[2] + 0.5 * t[3], cr2 = 0.5 * t[1] - 0.4187 * t[2] - 0.0813 * t[3], tx = cx + cb2 / 128 * R, ty = cy - cr2 / 128 * R
@@ -2247,7 +3344,7 @@
       for (var u = 0; u < px.length; u += 4) { hist[0][px[u]]++; hist[1][px[u + 1]]++; hist[2][px[u + 2]]++; hist[3][Math.round(0.2126 * px[u] + 0.7152 * px[u + 1] + 0.0722 * px[u + 2])]++ }
       var top = 1; hist.forEach(function (hh) { for (var k3 = 1; k3 < 255; k3++) if (hh[k3] > top) top = hh[k3] })
       hg.clearRect(0, 0, Hs.w, Hs.h); hg.globalCompositeOperation = 'lighter'
-      ;[[0, 'rgba(239,68,68,.55)'], [1, 'rgba(34,197,94,.55)'], [2, 'rgba(59,130,246,.6)']].forEach(function (cfg) {
+      ;[[0, 'rgba(239,68,68,.55)'], [1, 'rgba(34,197,94,.55)'], [2, 'rgba(233,226,216,.6)']].forEach(function (cfg) {
         hg.fillStyle = cfg[1]; hg.beginPath(); hg.moveTo(0, Hs.h)
         for (var k4 = 0; k4 < 256; k4++) hg.lineTo(k4 / 255 * Hs.w, Hs.h - Math.min(1, hist[cfg[0]][k4] / top) * Hs.h * .95)
         hg.lineTo(Hs.w, Hs.h); hg.closePath(); hg.fill()
@@ -2281,6 +3378,7 @@
 
     // posting a note: at the playhead, or about the whole version
     var replyTo = null
+    if ($('#cmp-t')) $('#cmp-t').addEventListener('keydown', function (e) { if (e.key === 'Escape' && replyTo) { e.stopPropagation(); replyTo = null; this.placeholder = '' } }) // Escape: an ordinary note again
     if ($('#cmp')) {
       // Enter posts the note, Shift+Enter is a new line (Alex, 7 Nov); never while a Greek accent is being composed
       $('#cmp-t').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if ($('#cmp-t').value.trim() && !$('#cmp-go').disabled) $('#cmp').requestSubmit() } })
@@ -2351,7 +3449,7 @@
       }
     }
     function askName(then) {
-      prompt1('Your name', 'So the artist knows who approved it', '', 'Continue', function (v) { store.set('rs-guest', v.slice(0, 60)); then() })
+      prompt1('Your name', 'So the client knows who approved it', '', 'Continue', function (v) { store.set('rs-guest', v.slice(0, 60)); then() })
     }
 
     // play / pause, the clock, level match
@@ -2382,10 +3480,11 @@
     if (!share && edit) {
       $('#nv').onclick = function () { $('#nvf').click() }
       $('#nvf').onchange = function () { var f = this.files[0]; this.value = ''; if (f) startUploads([f], { project: ctx.project.id, track: id, onDone: function (nv) { ctx.versions.push(nv); tview.version = nv.id; render() } }) }
-      wireDropOn(view, function (files) { if (files[0]) startUploads([files[0]], { project: ctx.project.id, track: id, onDone: function (nv) { ctx.versions.push(nv); tview.version = nv.id; render() } }) })
+      trackDrop = function (f) { startUploads([f], { project: ctx.project.id, track: id, onDone: function (nv) { ctx.versions.push(nv); tview.version = nv.id; render() } }) }
+      if (!view.dataset.trDrop) { view.dataset.trDrop = '1'; wireDropOn(view, function (fs) { if (trackDrop && fs[0]) trackDrop(fs[0]) }) }
       $('#tsh').onclick = function () { shareBox(ctx, track) }
       $('#tm').onclick = function () {
-        modal('<div class="spread"><h2>' + esc(track.title) + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="opts"><button class="btn" id="tm-r">' + ic('pen') + ' Rename</button><button class="btn" id="tm-f">' + ic('folder') + ' Move to a folder</button><button class="btn" id="tm-s">' + ic('music') + ' New version from Suno or Spotify</button><button class="btn danger" id="tm-d">' + ic('trash') + ' Delete track</button></div>', function (m) {
+        modal('<div class="spread"><h2>' + esc(track.title) + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="opts"><button class="btn" id="tm-r">' + ic('pen') + ' Rename</button><button class="btn" id="tm-f">' + ic('folder') + ' Move to a folder</button><button class="btn danger" id="tm-d">' + ic('trash') + ' Delete track</button></div>', function (m) {
           $('#tm-f', m).onclick = function () {
             var fs = ctx.folders || []
             modal('<div class="spread"><h2>Move “' + esc(track.title) + '”</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="opts">' +
@@ -2395,7 +3494,6 @@
               $('#mv-new', k).onclick = function () { prompt1('New folder', 'Name', '', 'Create and move', function (v) { return sb.from('roarstudio_folders').insert({ project_id: ctx.project.id, name: v, position: fs.length, created_by: session.user.id }).select('id').single().then(function (r) { if (r.error) return; return sb.from('roarstudio_tracks').update({ folder_id: r.data.id }).eq('id', id).then(function () { toast('Moved') }) }) }) }
             })
           }
-          $('#tm-s', m).onclick = function () { close(); addSuno(ctx.project.id, id, null, function () { tview = null; render() }) }
           $('#tm-r', m).onclick = function () { prompt1('Rename', 'Title', track.title, 'Save', function (val) { return sb.from('roarstudio_tracks').update({ title: val }).eq('id', id).then(function () { track.title = val; render() }) }) }
           $('#tm-d', m).onclick = function () { confirmBox('Delete “' + track.title + '”?', 'Every version, file and note of this track is deleted. This cannot be undone.', 'Delete', function () { return api('delete-track', { track: id }).then(function () { audio.pause(); tview = null; go('#p/' + ctx.project.id) }) }) }
         })
@@ -2419,10 +3517,11 @@
         if ($('#views')) $('#views').hidden = tab !== 'w'
         if (tab === 's') loadStills()
         if (tab === 'w') loadViews()
-        if (pad && !$('#npad-t').dataset.loaded) sb.from('roarstudio_notepads').select('body').eq('user_id', session.user.id).eq('track_id', id).maybeSingle().then(function (r) { var t = $('#npad-t'); if (!t) return; t.value = (r.data && r.data.body) || ''; t.dataset.loaded = '1'; t.focus() })
+        if (pad && !$('#npad-t').dataset.loaded) sb.from('roarstudio_notepads').select('body').eq('user_id', session.user.id).eq('track_id', id).maybeSingle().then(function (r) { var t = $('#npad-t'); if (!t) return; if (r.error) { toast('Could not open your notes. Try again.'); return } t.value = (r.data && r.data.body) || ''; t.dataset.loaded = '1'; t.focus() })
       }
       var padTimer = null
       if ($('#npad-t')) $('#npad-t').oninput = function () {
+        if (!this.dataset.loaded) return
         var v = this.value; $('#npad-s').textContent = 'Saving…'; clearTimeout(padTimer)
         padTimer = setTimeout(function () { sb.from('roarstudio_notepads').upsert({ user_id: session.user.id, track_id: id, body: v, updated_at: new Date().toISOString() }).then(function (r) { if ($('#npad-s')) $('#npad-s').textContent = r.error ? 'Could not save' : 'Saved' }) }, 700)
       }
@@ -2489,9 +3588,10 @@
     else if (pendingPlay) { pendingPlay = false; load(curV(), false, true).catch(function (e) { toast(e.message) }) }
     else if (audio.paused) load(curV(), false, false).catch(function () {})
   }
+  window.addEventListener('pagehide', function () { if (tview && tview.wflush) tview.wflush() })
   function wireDropOn(el, fn) {
     var over = function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault() }
-    el.addEventListener('dragover', over); el.addEventListener('drop', function (e) { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); fn(Array.prototype.slice.call(e.dataTransfer.files)) })
+    el.addEventListener('dragover', over); el.addEventListener('drop', function (e) { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); fn(dropped(e.dataTransfer)) })
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#layer').firstChild) close() })
   var vstep = null, vspace = null
@@ -2507,8 +3607,8 @@
   // Finals (Alex, 7 Nov): the project's final files in one folder, to look at, download and send as one link
   // =====================================================================================================
   function renderFinals(id) {
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
-    ;(share ? Promise.resolve(ctx) : loadProject(id)).then(drawFinals).catch(function (e) { setTop([]); view.innerHTML = errorBox(e.message) })
+    var view = $('#view'), on = still(); view.innerHTML = '<div class="spin"></div>'
+    ;(share ? Promise.resolve(ctx) : loadProject(id)).then(function (c) { if (on()) drawFinals(c) }).catch(function (e) { if (!on()) return; setTop([]); view.innerHTML = errorBox(e.message) })
   }
   function drawFinals(c) {
     var view = $('#view'), edit = !share && canDo('editor')
@@ -2604,6 +3704,13 @@
     if (!cr.template && !(cr.rows || []).length) $('#cr-tpl [data-k="music"]', m).click(); else paint()
   }
 
+  // one file from its own address, saved under its name (stems; it lived inside a file's page until 2 Dec, out of zipAll's reach:
+  // Download all with one stem, or where the zip cannot be made, stopped on "saveUrl is not defined")
+  function saveUrl(url, name) {
+    return fetch(url, { mode: 'cors', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('Could not download (' + r.status + ')'); return r.blob() }).then(function (b) {
+      var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u) }, 4000)
+    }).catch(function (e) { toast(e.message) })
+  }
   // Download all as one .zip (Alex, 7 Nov), with RoarTransfer's own zip maker (../zip.js, ../zip-sw.js): where the browser
   // can, the service worker streams it straight to the disk, any size; otherwise made in memory up to 2 GB; past that,
   // one file after the other
@@ -2663,14 +3770,14 @@
   function preview(v) {
     if (!v) return
     var k = kindOf(v)
-    audio.pause()
+    if (k === 'audio' || k === 'video') audio.pause()
     var m = modal('<div class="pv2" id="pv"><div class="spin"></div></div><div class="pv2-bar"><button class="btn sm main" id="pv-dl">' + ic('down') + ' Download</button><button class="ico sm" data-x aria-label="Close">' + ic('x') + '</button></div>')
     var card = $('.sheet-card', m); card.classList.add('lightbox', 'lb-' + k)
     $('#pv-dl', m).onclick = function () { download(v) }
     urlFor(v).then(function (u) {
       var box = $('#pv', m); if (!box) return
       if (k === 'image') { box.innerHTML = '<img src="' + esc(u) + '" alt="">'; return }
-      if (k === 'video') { box.innerHTML = '<video src="' + esc(u) + '" controls autoplay playsinline' + (v.thumb ? ' poster="' + v.thumb + '"' : '') + '></video>'; return }
+      if (k === 'video') { box.innerHTML = '<video src="' + esc(u) + '" controls autoplay playsinline' + (v.thumb ? ' poster="' + esc(v.thumb) + '"' : '') + '></video>'; return }
       // sound: our own waveform, a play button, the time
       box.innerHTML = '<div class="pva"><button class="play" id="pva-p" aria-label="Play">' + ic('pause') + '</button><div class="pva-w" id="pva-w"><canvas id="pva-c"></canvas></div><span class="time" id="pva-t">0:00</span></div>'
       if (pvAudio) pvAudio.pause()
@@ -2686,7 +3793,7 @@
         for (var i = 0; i < bars; i++) {
           var mx = .05; if (pk.length) { mx = 0; for (var j = Math.floor(i * per); j < Math.floor((i + 1) * per); j++) mx = Math.max(mx, pk[j] || 0) }
           var bh = Math.max(2 * dpr, mx * h * .9), bx = i * 3 * dpr
-          g.fillStyle = bx < pos ? '#a78bfa' : 'rgba(214,220,228,.32)'; g.fillRect(bx, (h - bh) / 2, 2 * dpr, bh)
+          g.fillStyle = bx < pos ? accCol() : 'rgba(233,226,216,.32)'; g.fillRect(bx, (h - bh) / 2, 2 * dpr, bh)
         }
         g.fillStyle = '#fff'; g.fillRect(pos - dpr, 0, 2 * dpr, h)
         $('#pva-t', m).textContent = mmss(a.currentTime) + ' / ' + mmss(dur)
@@ -2708,21 +3815,22 @@
   // Playlists (Alex, 7 Nov, as mixup): files in an order, played one after the other, with their own link
   // =====================================================================================================
   function renderPlaylist(id) {
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
+    var view = $('#view'), on = still(); view.innerHTML = '<div class="spin"></div>'
     sb.from('roarstudio_playlists').select('*').eq('id', id).maybeSingle().then(function (r) {
       if (!r.data) throw new Error('This playlist is no longer here.')
       var pl = r.data
-      return loadProject(pl.project_id).then(function (c) { drawPlaylist(c, pl) })
-    }).catch(function (e) { setTop([]); view.innerHTML = errorBox(e.message) })
+      return loadProject(pl.project_id).then(function (c) { if (on()) drawPlaylist(c, pl) })
+    }).catch(function (e) { if (!on()) return; setTop([]); view.innerHTML = errorBox(e.message) })
   }
   function drawPlaylist(c, pl) {
     var view = $('#view'), edit = !share && canDo('editor')
     var items = (pl.items || []).map(function (tid) { return c.tracks.filter(function (t) { return t.id === tid })[0] }).filter(Boolean)
-    var playable = function (t) { var v = latest(t.id); return v && kindOf(v) !== 'image' }
+    pl.items = items.map(function (t) { return t.id }) // a file deleted from the project leaves the list too, so the buttons act on the row they are in
+    var playable = function (t) { var v = latest(t.id); return v && /^(audio|video)$/.test(kindOf(v)) }
     var total = items.reduce(function (a, t) { var v = latest(t.id); return a + ((v && v.duration) || 0) }, 0)
     var at = -1
     setTop([c.project.title, pl.title])
-    view.innerHTML = brandBanner() + '<div class="head">' + (share ? '<span class="fi big" style="background:linear-gradient(160deg,#c4b5fd,#6d28d9);color:#fff">' + ic('list') + '</span>' : '<button class="ico" id="back" aria-label="Back to the project">' + ic('back') + '</button>') +
+    view.innerHTML = brandBanner() + '<div class="head">' + (share ? '<span class="fi big" style="background:linear-gradient(160deg,#f0e6da,#b9aa98);color:#2a211a">' + ic('list') + '</span>' : '<button class="ico" id="back" aria-label="Back to the project">' + ic('back') + '</button>') +
       '<div style="min-width:0"><h1>' + esc(pl.title) + '</h1><div class="sub">' + (share ? 'Playlist' + (share.data.project.owner_name ? ' from ' + esc(share.data.project.owner_name) : '') : esc(c.project.title)) + ' · ' + items.length + ' file' + (items.length === 1 ? '' : 's') + (total ? ' · ' + mmss(total) : '') + '</div></div>' +
       '<div class="tools">' + (items.length ? '<button class="btn main" id="pl-play">' + ic('play') + ' Play all</button>' : '') + (edit ? '<button class="btn" id="pl-add">' + ic('plus') + ' Add files</button><button class="btn" id="pl-sh">' + ic('share') + ' Share</button><button class="ico" id="pl-m" aria-label="More">' + ic('dots') + '</button>' : '') + '</div></div>' +
       '<div class="media" id="pl-media" hidden></div>' +
@@ -2734,7 +3842,7 @@
           '<span class="racts">' + (share && share.data.can.download ? '<button class="ico sm" data-dl="' + t.id + '" aria-label="Download">' + ic('down') + '</button>' : '') + (edit ? '<button class="ico sm" data-up="' + i + '" aria-label="Move up">' + ic('up2') + '</button><button class="ico sm" data-dn="' + i + '" aria-label="Move down">' + ic('dn2') + '</button><button class="ico sm danger" data-rm="' + i + '" aria-label="Take out">' + ic('x') + '</button>' : '') + '</span></div>'
       }).join('') : '<div class="empty glass"><span class="ico" style="width:64px;height:64px">' + ic('list') + '</span><h2>An empty playlist</h2><p>' + (edit ? 'Press Add files and pick songs or videos from this project, in the order you want them played.' : 'Nothing here yet.') + '</p></div>') + '</div>'
     var save = function () { return sb.from('roarstudio_playlists').update({ items: pl.items }).eq('id', pl.id).then(function (r) { if (r.error) toast(r.error.message); drawPlaylist(c, pl) }) }
-    if ($('#back')) $('#back').onclick = function () { audio.pause(); go('#p/' + c.project.id) }
+    if ($('#back')) $('#back').onclick = function () { go('#p/' + c.project.id) }
     function playAt(i) {
       if (i < 0 || i >= items.length) { at = -1; paint(); return }
       if (!playable(items[i])) return playAt(i + 1)
@@ -2750,8 +3858,8 @@
       $('#nb-pp').innerHTML = ic(audio.paused ? 'play' : 'pause')
     }
     ;[audEl, vidEl].forEach(function (el) {
-      el.onended = function () { if (document.body.contains($('#plist'))) playAt(at + 1) }
-      el.onplay = el.onpause = function () { if (document.body.contains($('#plist'))) paint() }
+      el.onended = function () { if (document.body.contains($('#nowbar'))) playAt(at + 1) }
+      el.onplay = el.onpause = function () { if (document.body.contains($('#nowbar'))) paint() }
     })
     $$('#plist .trk').forEach(function (r) { r.onclick = function (e) { if (e.target.closest('.racts')) return; playAt(+r.dataset.i) } })
     if ($('#pl-play')) $('#pl-play').onclick = function () { playAt(0) }
@@ -2759,7 +3867,7 @@
     $('#nb-prev').onclick = function () { playAt(Math.max(0, at - 1)) }
     $('#nb-next').onclick = function () { playAt(at + 1) }
     $('#nb-bar').onclick = function (e) { var r = this.getBoundingClientRect(); if (audio.duration) audio.currentTime = (e.clientX - r.left) / r.width * audio.duration }
-    ;(function tick() { if (!document.body.contains($('#plist'))) return; var d = audio.duration || 0; $('#nb-bar i').style.width = (d ? audio.currentTime / d * 100 : 0) + '%'; $('#nb-time').textContent = mmss(audio.currentTime) + ' / ' + mmss(d); frameLater(tick) })()
+    ;(function tick() { if (!document.body.contains($('#nowbar')) || !$('#nb-bar')) return; var d = audio.duration || 0; $('#nb-bar i').style.width = (d ? audio.currentTime / d * 100 : 0) + '%'; $('#nb-time').textContent = mmss(audio.currentTime) + ' / ' + mmss(d); frameLater(tick) })()
     $$('[data-dl]').forEach(function (b) { b.onclick = function () { download(latest(b.dataset.dl)) } })
     if (edit) {
       $$('[data-up]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.up; if (i < 1) return; var a = pl.items; a.splice(i - 1, 0, a.splice(i, 1)[0]); save() } })
@@ -2787,171 +3895,478 @@
   // =====================================================================================================
   // Settings (Alex, 7 Nov, from mixup's organisation, profile and notification pages)
   // =====================================================================================================
+  // ---- Settings (Alex, 2 Dec: "one page for the whole site, grouped"): the account, the transfers, Studio, the look,
+  // storage, Pro and Admin, each a group of cards. RoarTransfer's gear opens this page too (its own small window is gone). ----
+  function fnCall(name, body) {
+    return sb.auth.getSession().then(function (r) {
+      var t = r.data.session && r.data.session.access_token
+      return fetch(URL_ + '/functions/v1/' + name, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    }).then(function (x) { return x.json().catch(function () { return {} }).then(function (d) { if (!x.ok) throw new Error(d.error || ('Error ' + x.status)); return d }) })
+  }
+  var setWas = ''
+  // Settings' last answer, kept for the visit: a tab or a return to Settings draws at once, then the answer puts it right
+
+  // ---- My Brand, a tab of Settings in this same page (Alex, 5 Dec: "why is My Brand another page, it kicks"):
+  // the same editor RoarTransfer's page had (name, logo, banner, colour, glass, titles, backgrounds, the look of the site),
+  // saved the same way (roartransfer-pro 'brand' and roarstudio_studios), so nothing reloads between the tabs ----
+  var BR_COLS = ['#d40000', '#ff5a1f', '#f5a300', '#2fbf71', '#0fb5a5', '#1e8bff', '#4f5bff', '#9b4dff', '#ff3d8b', '#e8e8e8']
+  var BR = null, BR_SUB = 'brand'
+  var BRW = {
+    en: { title: 'Your <b>brand</b>.', sub: 'How your company looks on every page people open from your links, and on your own RoarTransfer if you like.',
+      who: 'Company', name: 'Company name', logo: 'Logo', addLogo: 'Add logo', col: 'Colour', own: 'Your own colour', card: 'Glass', clear: 'Clear', solid: 'Solid',
+      font: 'Titles', bgs: 'Backgrounds', bgsN: 'Up to 8 pictures, one shown at a time.', add: 'Add', mineT: 'My RoarTransfer in my brand', mineN: 'Your own pages wear your colour, logo and backgrounds too.',
+      save: 'Save', saved: 'Saved. Your links show it now.', reset: 'Reset the look', pv: 'What people see', pvFrom: function (n) { return n + ' sent you' }, pvFiles: '3 files · 2.4 GB',
+      pvDl: 'Download all', pvExp: 'Expires in 7 days', big: 'Up to 10 MB a picture.', proOnly: 'Brand is part of Pro.',
+      back: 'Settings', stu: 'Studio', stuN: 'The same name and logo head your Studio links, playlists and Finals.', banner: 'Wide banner', addBanner: 'Add banner',
+      bd: 'Background of your Studio pages', addBd: 'Add background', look: 'Look of the site', lookN: 'The picture behind your Studio pages, on this device.',
+      sBrand: 'Logo & colours', sBgs: 'Backgrounds', sSite: 'Site look', bannerN: 'A wide picture on top of your shared Studio pages.', bgsN2: 'Shown behind your links and your Studio pages, one at a time.', set: 'Settings', tAcc: 'Account', tBrand: 'My Brand', tTr: 'Transfers', tMail: 'Emails', tSto: 'Storage', tAbt: 'About', resetS: 'Reset',
+      resetAll: 'Reset my brand', resetQ: 'Put your whole brand back as it started? Colour, glass, titles, logo, backgrounds, banner and the look of the site go back to RoarTransfer\'s own. Your company name stays.', resetDone: 'Your brand is back to RoarTransfer\'s own.' },
+    el: { title: 'Το <b>brand</b> σου.', sub: 'Πώς φαίνεται η εταιρεία σου σε κάθε σελίδα που ανοίγουν από τα link σου, και στο δικό σου RoarTransfer αν θες.',
+      who: 'Εταιρεία', name: 'Όνομα εταιρείας', logo: 'Λογότυπο', addLogo: 'Βάλε λογότυπο', col: 'Χρώμα', own: 'Δικό σου χρώμα', card: 'Γυαλί', clear: 'Διάφανο', solid: 'Συμπαγές',
+      font: 'Τίτλοι', bgs: 'Φόντα', bgsN: 'Μέχρι 8 εικόνες, μία κάθε φορά.', add: 'Προσθήκη', mineT: 'Το RoarTransfer μου στο brand μου', mineN: 'Και οι δικές σου σελίδες παίρνουν το χρώμα, το λογότυπο και τα φόντα σου.',
+      save: 'Αποθήκευση', saved: 'Αποθηκεύτηκε. Τα link σου το δείχνουν ήδη.', reset: 'Επαναφορά εμφάνισης', pv: 'Τι βλέπουν οι άλλοι', pvFrom: function (n) { return n + ' σου έστειλε' }, pvFiles: '3 αρχεία · 2.4 GB',
+      pvDl: 'Λήψη όλων', pvExp: 'Λήγει σε 7 μέρες', big: 'Μέχρι 10 MB η εικόνα.', proOnly: 'Το brand είναι μέρος του Pro.',
+      back: 'Ρυθμίσεις', stu: 'Studio', stuN: 'Το ίδιο όνομα και λογότυπο μπαίνουν πάνω στα link, τα playlist και τα Finals του Studio.', banner: 'Φαρδύ banner', addBanner: 'Βάλε banner',
+      bd: 'Φόντο των σελίδων του Studio', addBd: 'Βάλε φόντο', look: 'Εμφάνιση του site', lookN: 'Η εικόνα πίσω από τις σελίδες του Studio σου, σε αυτή τη συσκευή.',
+      sBrand: 'Λογότυπο & χρώματα', sBgs: 'Φόντα', sSite: 'Εμφάνιση', bannerN: 'Μια φαρδιά εικόνα πάνω στις σελίδες του Studio που μοιράζεσαι.', bgsN2: 'Πίσω από τα link σου και τις σελίδες του Studio, μία κάθε φορά.', set: 'Ρυθμίσεις', tAcc: 'Λογαριασμός', tBrand: 'My Brand', tTr: 'Μεταφορές', tMail: 'Emails', tSto: 'Χώρος', tAbt: 'Σχετικά', resetS: 'Επαναφορά',
+      resetAll: 'Επαναφορά brand', resetQ: 'Να γυρίσει όλο το brand σου όπως ήταν στην αρχή; Χρώμα, γυαλί, τίτλοι, λογότυπο, φόντα, banner και η εμφάνιση του site γυρνούν στα αρχικά του RoarTransfer. Το όνομα της εταιρείας μένει.', resetDone: 'Το brand σου γύρισε στα αρχικά του RoarTransfer.' }
+  }
+  function bw(k) { var l = window.RSLang && RSLang.lang === 'el' ? 'el' : 'en'; return (BRW[l] || BRW.en)[k] }
+  // titles' faces for a brand, only ones with Greek (Alex, 6 Dec: "keep them all"; Jost's Greek is Commissioner's)
+  var BR_FONTS = [
+    ['jost', 'Jost', "'Jost RoarMe', Jost, Futura, var(--sans)", ''],
+    ['inter', 'Inter', "'Inter', var(--sans)", 'Inter:wght@400;500;600;700'],
+    ['manrope', 'Manrope', "'Manrope', var(--sans)", 'Manrope:wght@400;500;600;700'],
+    ['commissioner', 'Commissioner', "'Commissioner', var(--sans)", 'Commissioner:wght@400;500;600;700'],
+    ['geologica', 'Geologica', "'Geologica', var(--sans)", 'Geologica:wght@400;500;600;700'],
+    ['didact', 'Didact Gothic', "'Didact Gothic', var(--sans)", 'Didact+Gothic'],
+    ['ubuntu', 'Ubuntu', "'Ubuntu', var(--sans)", 'Ubuntu:wght@400;500;700'],
+    ['fira', 'Fira Sans', "'Fira Sans', var(--sans)", 'Fira+Sans:wght@400;500;600;700'],
+    ['plex', 'IBM Plex Sans', "'IBM Plex Sans', var(--sans)", 'IBM+Plex+Sans:wght@400;500;600;700'],
+    ['advent', 'Advent Pro', "'Advent Pro', var(--sans)", 'Advent+Pro:wght@400;500;600;700'],
+    ['jura', 'Jura', "'Jura', var(--sans)", 'Jura:wght@400;500;600;700'],
+    ['comfortaa', 'Comfortaa', "'Comfortaa', var(--sans)", 'Comfortaa:wght@400;500;600;700'],
+    ['ysabeau', 'Ysabeau Infant', "'Ysabeau Infant', var(--sans)", 'Ysabeau+Infant:wght@400;500;600;700'],
+    ['literata', 'Literata', "'Literata', Georgia, serif", 'Literata:wght@400;500;600;700'],
+    ['garamond', 'EB Garamond', "'EB Garamond', Georgia, serif", 'EB+Garamond:wght@400;500;600;700'],
+    ['didot', 'GFS Didot', "'GFS Didot', Georgia, serif", 'GFS+Didot'],
+    ['neohellenic', 'GFS Neohellenic', "'GFS Neohellenic', Georgia, serif", 'GFS+Neohellenic:wght@400;700'],
+    ['piazzolla', 'Piazzolla', "'Piazzolla', Georgia, serif", 'Piazzolla:wght@400;500;600;700'],
+    ['slab', 'Roboto Slab', "'Roboto Slab', Georgia, serif", 'Roboto+Slab:wght@400;500;600;700'],
+    ['sans', 'Sans', 'var(--sans)', ''],
+    ['serif', 'Serif', "Georgia, 'Times New Roman', serif", '']
+  ]
+  var FONT_OF = {}, FONT_GF = {}
+  BR_FONTS.forEach(function (f) { FONT_OF[f[0]] = f[2]; if (f[3]) FONT_GF[f[0]] = f[3] })
+  // a brand's face is fetched only when it is worn or offered (one stylesheet per set of faces)
+  var fontsIn = {}
+  function loadFonts(keys) {
+    var need = keys.filter(function (k) { return FONT_GF[k] && !fontsIn[k] }); if (!need.length) return
+    need.forEach(function (k) { fontsIn[k] = 1 })
+    var lk = document.createElement('link'); lk.rel = 'stylesheet'
+    lk.href = 'https://fonts.googleapis.com/css2?' + need.map(function (k) { return 'family=' + FONT_GF[k] }).join('&') + '&display=swap'
+    document.head.appendChild(lk)
+  }
+  function hexRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return null; var n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] }
+  function lumOf(rgb) { var f = function (c) { c /= 255; return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4) }; return .2126 * f(rgb[0]) + .7152 * f(rgb[1]) + .0722 * f(rgb[2]) }
+  // a look on an element: the colour (and a lighter one for words and rings), the words on it, the glass, the titles' face
+  function lookVars(st) {
+    var v = {}, rgb = hexRgb(st && st.accent)
+    if (rgb) {
+      var hi = rgb.map(function (c) { return Math.round(c + (255 - c) * .22) })
+      v['--red'] = st.accent; v['--red-hi'] = 'rgb(' + hi.join(',') + ')'; v['--acc-rgb'] = rgb.join(','); v['--on-acc'] = lumOf(rgb) > .55 ? '#15171b' : '#fff'
+    }
+    if (st && st.glass != null) { var g = Math.max(0, Math.min(100, Number(st.glass))) / 100; v['--card-a1'] = (.12 + g * .78).toFixed(2); v['--card-a2'] = (.2 + g * .76).toFixed(2) }
+    if (st && FONT_OF[st.font]) { v['--disp'] = FONT_OF[st.font]; loadFonts([st.font]) }
+    return v
+  }
+  function brShrink(file, logo) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return Promise.resolve(file)
+    return new Promise(function (ok) {
+      var u = URL.createObjectURL(file), im = new Image()
+      im.onload = function () {
+        var max = logo ? 1000 : 1920, w0 = im.naturalWidth, h0 = im.naturalHeight, k = Math.min(1, max / Math.max(w0, h0))
+        var c = document.createElement('canvas'); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k)
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height)
+        URL.revokeObjectURL(u)
+        c.toBlob(function (b) {
+          var done = function (x) { ok(x && x.size < file.size ? x : k < 1 && x ? x : file) }
+          if (b && b.type === 'image/webp') return done(b)
+          // no WebP writer (older Safari): JPEG for a background, PNG for a logo so it keeps its transparency
+          c.toBlob(done, logo ? 'image/png' : 'image/jpeg', 0.86)
+        }, 'image/webp', 0.8)
+      }
+      im.onerror = function () { URL.revokeObjectURL(u); ok(file) }
+      im.src = u
+    })
+  }
+  async function brUp(file, logo) {
+    var el = window.RSLang && RSLang.lang === 'el'
+    if (file.size > 10 * 1024 * 1024) throw new Error(bw('big'))
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type || '')) throw new Error(el ? 'Βάλε εικόνα JPG, PNG, WebP ή GIF.' : 'Use a JPG, PNG, WebP or GIF picture.')
+    file = await brShrink(file, logo)
+    var ext = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif' }[file.type] || 'jpg'
+    var path = session.user.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext
+    var r = await sb.storage.from('roartransfer-brand').upload(path, file, { contentType: file.type || 'image/jpeg', upsert: false })
+    if (r.error) throw new Error(r.error.message)
+    return sb.storage.from('roartransfer-brand').getPublicUrl(path).data.publicUrl
+  }
+  var BR_SITE = [['rt', 'RoarTransfer', '../stills/salon.webp'], ['waves', 'Waves', 'bg-waves-s.webp'], ['city', 'Spectrum', 'bg-city-s.webp'], ['fibre', 'Fibre', 'bg-fibre-s.webp'], ['studio', 'Studio', 'bg-studio-s.webp'], ['desk', 'Desk', 'bg.webp'], ['none', 'None', '']]
+  function brInit(pm, stRow) {
+    var uid = session.user.id
+    if (BR && BR.u === uid && (BR.touched || BR.busy)) return
+    var b = pm && pm.brand
+    if (b) { try { localStorage.setItem('rt-brandc', JSON.stringify(b)) } catch (e) {} }
+    else { try { b = JSON.parse(localStorage.getItem('rt-brandc') || 'null') } catch (e) {} }
+    b = b || {}
+    var st = b.style || {}, stu = stRow || { owner: uid }
+    BR = { u: uid, name: b.name || stu.name || '', logo: b.logo || stu.logo || '', bgs: (b.bgs || []).slice(), style: { accent: st.accent || '', glass: st.glass != null ? st.glass : null, font: st.font || '', self: !!st.self }, stu: stu, busy: false, msg: '', err: '', slot: '' }
+    if (stu.backdrop && BR.bgs.indexOf(stu.backdrop) < 0 && BR.bgs.length < 8) BR.bgs.push(stu.backdrop)
+  }
+  function brSubHtml(t) {
+    var i = t.indexOf('\n'), first = i < 0 ? t : t.slice(0, i)
+    return /^themadlions$/i.test(first.trim()) ? '<span class="gs-tml">THE<b>MAD</b>LIONS</span>' + esc(i < 0 ? '' : t.slice(i)) : esc(t)
+  }
+  function brPreview() {
+    var st = BR.style, v = lookVars(st), css = Object.keys(v).map(function (k) { return k + ':' + v[k] }).join(';')
+    var site = null; try { site = JSON.parse(localStorage.getItem('rt-bgs') || 'null') } catch (e) {}
+    var bg = BR.bgs[0] || (site && site[0] && site[0].url) || '/stills/salon.webp'
+    // the site's own pictures are kept as 'stills/…' (from the site's root): here, in /studio/, they need the root in front,
+    // or the preview showed black with a broken picture in the middle (Alex, 6 Dec)
+    if (!/^(https?:|data:|blob:|\/)/.test(bg)) bg = '/' + bg.replace(/^(\.\.\/)+/, '')
+    var el = window.RSLang && RSLang.lang === 'el'
+    var nm = BR.name || (session.user.email ? session.user.email.split('@')[0] : 'Studio')
+    return '<div class="brp" style="' + esc(css) + '">'
+      + '<img class="brp-bg" src="' + esc(bg) + '" alt="" data-gone="/stills/salon.webp"><i class="brp-veil"></i>'
+      + '<div class="brp-card">'
+      + '<div class="brp-top">' + (BR.logo ? '<img src="' + esc(BR.logo) + '" alt="">' : '<b>' + esc(nm) + '</b>') + '</div>'
+      + '<small class="brp-from' + (BR.logo ? ' near' : '') + '">' + brSubHtml(nm + (el ? '\nσου έστειλε' : '\nsent you')) + '</small>'
+      + '<b class="brp-h">Night Ferry</b>'
+      + '<span class="brp-row"><i></i><span><b>Final grade v2.mov</b><small>' + esc(bw('pvFiles')) + '</small></span></span>'
+      + '<span class="brp-exp">' + esc(bw('pvExp')) + '</span>'
+      + '<span class="brp-go">' + esc(bw('pvDl')) + '</span>'
+      + '</div></div>'
+  }
+  function brPane() {
+    var st = BR.style, cur = (st.accent || '#d40000').toLowerCase()
+    var x = function () { return ic('x') }, up = function () { return ic('up') }
+    var sw = BR_COLS.map(function (c) { return '<button type="button" class="br-sw' + (c === cur ? ' on' : '') + '" data-col="' + c + '" style="--c:' + c + '" aria-label="' + c + '"></button>' }).join('')
+      + '<label class="br-sw any' + (BR_COLS.indexOf(cur) < 0 ? ' on' : '') + '" title="' + esc(bw('own')) + '" style="--c:' + cur + '"><input type="color" id="br-any" value="' + esc(cur) + '"></label>'
+    var g = st.glass != null ? st.glass : 30
+    loadFonts(Object.keys(FONT_GF)); var fonts = BR_FONTS.map(function (f) { return '<button type="button" class="br-font' + ((st.font || 'jost') === f[0] ? ' on' : '') + '" data-font="' + f[0] + '" title="' + esc(f[1]) + '"><b style="font-family:' + esc(f[2]) + '">Aa Αα</b><small>' + esc(f[1]) + '</small></button>' }).join('')
+    var tiles = BR.bgs.map(function (u, n) { return '<div class="br-tile"><img src="' + esc(u) + '" alt="" loading="lazy"><button type="button" class="br-x" data-brx="' + n + '" aria-label="Remove">' + x() + '</button></div>' }).join('')
+      + (BR.bgs.length < 8 ? '<button type="button" class="br-add" data-bradd="bg"' + (BR.busy ? ' disabled' : '') + '>' + up() + '<span>' + esc(bw('add')) + '</span></button>' : '')
+    var su = BR.stu || {}, sbg = store.get('rs-bg') || 'rt'
+    var pic = function (u, slot, addWord) { return u ? '<div class="br-tile wide"><img src="' + esc(u) + '" alt=""><button type="button" class="br-x" data-brx="' + slot + '" aria-label="Remove">' + x() + '</button></div>' : '<button type="button" class="br-add wide" data-bradd="' + slot + '"' + (BR.busy ? ' disabled' : '') + '>' + up() + '<span>' + esc(addWord) + '</span></button>' }
+    var parts = {
+      brand: '<section class="br-box"><h3>' + esc(bw('who')) + '</h3>'
+        + '<input class="in" id="br-name" maxlength="80" autocomplete="off" placeholder="' + esc(bw('name')) + '" value="' + esc(BR.name) + '">'
+        + '<div class="br-logo">' + (BR.logo ? '<div class="br-tile logo"><img src="' + esc(BR.logo) + '" alt=""><button type="button" class="br-x" data-brx="logo" aria-label="Remove">' + x() + '</button></div>'
+          : '<button type="button" class="br-add wide" data-bradd="logo"' + (BR.busy ? ' disabled' : '') + '>' + up() + '<span>' + esc(bw('addLogo')) + '</span></button>') + '<small>' + esc(bw('logo')) + ' · PNG, JPG, WebP · ' + esc(bw('big')) + '</small></div>'
+        + '<div class="br-logo">' + pic(su.banner, 'banner', bw('addBanner')) + '<small>' + esc(bw('banner')) + ' · ' + esc(bw('bannerN')) + '</small></div></section>'
+        + '<section class="br-box"><h3>' + esc(bw('col')) + '</h3><div class="br-sws">' + sw + '</div></section>'
+        + '<section class="br-box"><h3>' + esc(bw('card')) + '</h3><div class="br-range"><small>' + esc(bw('clear')) + '</small><input type="range" id="br-glass" min="0" max="100" step="1" value="' + g + '"><small>' + esc(bw('solid')) + '</small></div></section>'
+        + '<section class="br-box"><h3>' + esc(bw('font')) + '</h3><div class="br-fonts">' + fonts + '</div></section>',
+      bgs: '<section class="br-box"><h3>' + esc(bw('bgs')) + ' <em>' + BR.bgs.length + '/8</em></h3><small class="br-note">' + esc(bw('bgsN2')) + '</small><div class="br-bgs">' + tiles + '</div></section>',
+      site: '<section class="br-box"><h3>' + esc(bw('look')) + '</h3><small class="br-note">' + esc(bw('lookN')) + '</small><div class="br-looks">'
+        + BR_SITE.map(function (b) { return '<button type="button" class="br-look' + (sbg === b[0] ? ' on' : '') + '" data-sbg="' + b[0] + '"' + (b[2] ? ' style="background-image:url(\'' + b[2] + '\')"' : '') + '><span>' + b[1] + '</span></button>' }).join('') + '</div></section>'
+        + '<div class="br-box br-mine"><span><b>' + esc(bw('mineT')) + '</b><small>' + esc(bw('mineN')) + '</small></span><button type="button" class="sw" id="br-self" aria-pressed="' + !!st.self + '" aria-label="' + esc(bw('mineT')) + '"></button></div>'
+    }
+    if (!parts[BR_SUB]) BR_SUB = 'brand'
+    var subs = [['brand', 'sBrand'], ['bgs', 'sBgs'], ['site', 'sSite']].map(function (k) { return '<button type="button" data-brsub="' + k[0] + '"' + (BR_SUB === k[0] ? ' class="on"' : '') + '>' + esc(bw(k[1])) + '</button>' }).join('')
+    return '<div class="s4-brand" data-notr><div class="bset-ed"><div class="bset-tw sub"><div class="bset-subs">' + subs + '</div></div><div class="bset-scroll">' + parts[BR_SUB]
+      + (BR.err ? '<p class="err">' + esc(BR.err) + '</p>' : '') + (BR.msg ? '<p class="note ok">' + esc(BR.msg) + '</p>' : '') + '</div></div>'
+      + '<aside class="br-pv"><span class="br-pvk">' + esc(bw('pv')) + '</span>' + brPreview() + '</aside>'
+      + '<input type="file" id="br-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></div>'
+  }
+  function brSaveBtns() { return '<div class="s4-save" data-notr><button type="button" class="btn sm" id="br-reset">' + esc(bw('resetS')) + '</button><button type="button" class="btn sm main" id="br-save"' + (BR.busy ? ' disabled' : '') + '>' + esc(bw('save')) + '</button></div>' }
+  function brPaint() {
+    var body = $('.s4-body.is-brand'); if (!body || !BR) return
+    var keepName = document.activeElement && document.activeElement.id === 'br-name'
+    var sc = $('.bset-scroll', body), y = sc ? sc.scrollTop : 0
+    body.innerHTML = brPane()
+    var sc2 = $('.bset-scroll', body); if (sc2) sc2.scrollTop = y
+    var sv = $('#br-save'); if (sv) sv.disabled = !!BR.busy
+    if (keepName) { var f = $('#br-name'); f.focus(); f.setSelectionRange(f.value.length, f.value.length) }
+  }
+  function brPv() { var a = $('.s4-brand .br-pv'); if (a) a.innerHTML = '<span class="br-pvk">' + esc(bw('pv')) + '</span>' + brPreview() }
+  function brWire(body, top) {
+    ;['input', 'click', 'change'].forEach(function (k) { body.addEventListener(k, function (e) { if (BR && e.target.closest && e.target.closest('.bset-scroll')) BR.touched = true }, true) })
+    body.addEventListener('input', function (e) {
+      if (!BR) return
+      if (e.target.id === 'br-name') { BR.name = e.target.value; BR.msg = ''; brPv() }
+      if (e.target.id === 'br-glass') { BR.style.glass = Number(e.target.value); BR.msg = ''; brPv() }
+      if (e.target.id === 'br-any') { BR.style.accent = e.target.value.toLowerCase(); BR.msg = ''; brPv(); e.target.parentNode.style.setProperty('--c', e.target.value) }
+    })
+    body.addEventListener('change', async function (e) {
+      if (!BR) return
+      if (e.target.id === 'br-any') brPaint()
+      if (e.target.id === 'br-file') {
+        var file = e.target.files && e.target.files[0]; e.target.value = ''
+        if (!file) return
+        BR.busy = true; BR.err = ''; BR.touched = true; brPaint()
+        try { var u = await brUp(file, BR.slot === 'logo'); if (BR.slot === 'logo') BR.logo = u; else if (BR.slot === 'banner' || BR.slot === 'backdrop') { BR.stu[BR.slot] = u } else BR.bgs.push(u) } catch (x) { BR.err = x.message }
+        BR.busy = false; brPaint()
+      }
+    })
+    body.addEventListener('click', function (e) {
+      if (!BR) return
+      var s = e.target.closest('[data-brsub]'); if (s) { if (s.dataset.brsub === BR_SUB) return; BR_SUB = s.dataset.brsub; brPaint(); var sc = $('.s4-brand .bset-scroll'); if (sc) { sc.scrollTop = 0; if (window.rtSlide) rtSlide(sc) } return }
+      var c = e.target.closest('[data-col]'); if (c) { BR.style.accent = c.dataset.col === '#d40000' ? '' : c.dataset.col; BR.msg = ''; brPaint(); return }
+      var f = e.target.closest('[data-font]'); if (f) { BR.style.font = f.dataset.font === 'jost' ? '' : f.dataset.font; BR.msg = ''; brPaint(); return }
+      var a = e.target.closest('[data-bradd]'); if (a) { BR.slot = a.dataset.bradd; $('#br-file').click(); return }
+      var x = e.target.closest('[data-brx]'); if (x) { var k = x.dataset.brx; if (k === 'logo') BR.logo = ''; else if (k === 'banner' || k === 'backdrop') BR.stu[k] = null; else BR.bgs.splice(+k, 1); BR.msg = ''; brPaint(); return }
+      if (e.target.closest('#br-self')) { BR.style.self = !BR.style.self; BR.msg = ''; brPaint(); return }
+      var lk = e.target.closest('[data-sbg]'); if (lk) { store.set('rs-bg', lk.dataset.sbg); wearBg(); brPaint(); return }
+    })
+    if (top) top.addEventListener('click', function (e) {
+      if (!BR || BR.busy) return
+      if (e.target.closest('#br-reset')) {
+        if (!window.confirm(bw('resetQ'))) return
+        BR.style = { accent: '', glass: null, font: '', self: false }; BR.logo = ''; BR.bgs = []; BR.stu.banner = null; BR.stu.backdrop = null; BR.stu.logo = null
+        store.set('rs-bg', 'rt'); wearBg(); brSave(bw('resetDone')); return
+      }
+      if (e.target.closest('#br-save')) brSave()
+    })
+  }
+  function brSave(doneMsg) {
+    BR.busy = true; BR.err = ''; BR.msg = ''; brPaint()
+    var row = Object.assign({}, BR.stu, { owner: session.user.id, name: BR.name, logo: BR.logo || null, backdrop: BR.bgs[0] || null, updated_at: new Date().toISOString() })
+    sb.from('roarstudio_studios').upsert(row).then(function (q) { if (!q.error && BR) { BR.stu = row; if (me) me.studio = row; if (SET_C && SET_C.r && SET_C.r[0]) SET_C.r[0].data = row } })
+    var st = BR.style, style = {}
+    if (st.accent) style.accent = st.accent
+    if (st.glass != null) style.glass = st.glass
+    if (st.font) style.font = st.font
+    if (st.self) style.self = true
+    fnCall('roartransfer-pro', { action: 'brand', name: BR.name, logo: BR.logo, bgs: BR.bgs, style: style }).then(function (d) {
+      BR.busy = false; BR.touched = false; BR.msg = typeof doneMsg === 'string' ? doneMsg : bw('saved')
+      var b = d && d.brand
+      if (b) {
+        try { localStorage.setItem('rt-brandc', JSON.stringify(b)) } catch (e) {}
+        try { if (b.style && b.style.self) localStorage.setItem('rt-own', JSON.stringify({ style: b.style, logo: b.logo || '', bgs: b.bgs || [] })); else localStorage.removeItem('rt-own') } catch (e) {}
+        if (SET_C && SET_C.r) { SET_C.r[4] = Object.assign({}, SET_C.r[4] || {}, { brand: b }); try { sessionStorage.setItem('rt-setc', JSON.stringify(SET_C)) } catch (e) {} }
+      }
+      brPaint()
+    }, function (x) { BR.busy = false; BR.err = x.message; brPaint() })
+  }
+  var SET_C = null; try { SET_C = JSON.parse(sessionStorage.getItem('rt-setc') || 'null') } catch (e) {}
   function renderSettings() {
     setTop(['Settings'])
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
+    var view = $('#view'); if (!$('.set2', view)) view.innerHTML = '<div class="spin"></div>'
+    var soft = function (p) { return Promise.resolve(p).then(function (x) { return x }, function () { return null }) }
+    var shown = false
+    if (SET_C && SET_C.u === session.user.id) { try { draw(SET_C.r); shown = true } catch (e) { shown = false } }
     Promise.all([
       sb.from('roarstudio_studios').select('*').eq('owner', session.user.id).maybeSingle(),
-      sb.from('roarstudio_prefs').select('*').eq('user_id', session.user.id).maybeSingle()
+      sb.from('roarstudio_prefs').select('*').eq('user_id', session.user.id).maybeSingle(),
+      soft(sb.from('roar_transfer_mail_prefs').select('downloads, received').maybeSingle()),
+      soft(fnCall('roartransfer-r2', { action: 'pro' })),
+      soft(fnCall('roartransfer-pro', { action: 'me' })),
+      soft(sb.rpc('roar_is_admin')),
+      soft(api('usage')),
+      proCheck(),
+      soft(fnCall('roartransfer-pay', { action: 'status' }))
     ]).then(function (r) {
+      // the answer replaces the copy shown at once only when something changed, so nothing is drawn twice
+      var s1 = '', s0 = ''; try { s1 = JSON.stringify(r); s0 = SET_C && SET_C.u === session.user.id ? JSON.stringify(SET_C.r) : '' } catch (e) {}
+      if (shown && s1 && s1 === s0) return
+      SET_C = { u: session.user.id, r: r }; try { sessionStorage.setItem('rt-setc', s1 ? JSON.stringify(SET_C) : '') } catch (e) {}
+      draw(r)
+    })
+    function draw(r) {
+      if (route().kind !== 'settings') return
       var st = r[0].data || { owner: session.user.id, name: '', logo: null, banner: null, invite_role: 'commenter', link_comment: true, link_approve: true, link_download: false, hide_versions: false }
       var pf = r[1].data || { user_id: session.user.id, notify_notes: true, notify_approvals: true, notify_versions: true, notify_shared: true, digest: false, upload_naming: false }
+      var mails = (r[2] && r[2].data) || { downloads: true, received: true }
+      var rx = r[3] && r[3].pro ? r[3] : null, pm = r[4] || {}, admin = !!(r[5] && r[5].data === true), usage = r[6] || {}, pro = r[7] === true
+      var pay = (r[8] && r[8].sub) || null, day = function (d) { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) }
       var sw = function (id, on) { return '<button type="button" class="sw" id="' + id + '" aria-pressed="' + !!on + '"></button>' }
-      var row = function (t, d, ctl) { return '<div class="srow"><div><b>' + t + '</b><small>' + d + '</small></div>' + ctl + '</div>' }
-      view.innerHTML = '<div class="head"><div><h1>Settings</h1><div class="sub">Your studio, your defaults and your emails</div></div><div class="tools"><button class="btn" id="go-sto">' + ic('disk') + ' Storage</button></div></div>' +
-        '<div class="sgrid">' +
-        '<section class="scard glass"><h2>Your studio</h2><p class="muted">Shown at the top of every page you send: links, playlists and Finals.</p>' +
-        '<div class="brandset"><div class="field"><label>Square logo</label><button class="logo-pick" id="st-logo"' + (st.logo ? ' style="background-image:url(' + cssu(st.logo) + ')"' : '') + ' aria-label="Choose the logo">' + (st.logo ? '' : ic('plus')) + '</button></div>' +
-        '<div class="field" style="flex:1;min-width:0"><label>Wide banner</label><button class="banner-pick" id="st-banner"' + (st.banner ? ' style="background-image:url(' + cssu(st.banner) + ')"' : '') + ' aria-label="Choose the banner">' + (st.banner ? '' : ic('plus')) + '</button></div></div>' +
-        '<div class="field"><label>Background of your pages</label><button class="banner-pick bd-pick" id="st-bd"' + (st.backdrop ? ' style="background-image:url(' + cssu(st.backdrop) + ')"' : '') + ' aria-label="Choose the background">' + (st.backdrop ? '' : ic('plus')) + '</button><small class="muted">Shown softly behind your Finals, playlists and links, under the glass.</small></div>' +
-        '<div class="row">' + (st.backdrop ? '<button class="btn sm" id="st-bd-x">Remove background</button>' : '') + (st.logo ? '<button class="btn sm" id="st-logo-x">Remove logo</button>' : '') + (st.banner ? '<button class="btn sm" id="st-banner-x">Remove banner</button>' : '') + '</div>' +
-        '<div class="field"><label for="st-name">Studio name</label><div class="row" style="flex-wrap:nowrap"><input class="in" id="st-name" maxlength="80" value="' + esc(st.name) + '" placeholder="The Mad Lions"><button class="btn main" id="st-save">Save</button></div></div></section>' +
-        '<section class="scard glass"><h2>Defaults</h2><p class="muted">What new invitations and links start with. You can change each one when you make it.</p>' +
-        row('Invitations', 'The role someone gets when you add them', '<select class="in" id="st-role" style="width:auto"><option value="editor">Can upload and edit</option><option value="commenter">Can listen and comment</option><option value="listener">Can listen</option></select>') +
-        row('Links: comments', 'People with a link can leave notes', sw('st-lc', st.link_comment)) +
-        row('Links: approve', 'People with a link can approve a version', sw('st-la', st.link_approve)) +
-        row('Links: download', 'People with a link can download the files', sw('st-ld', st.link_download)) +
-        row('Hide version numbers', 'People on your links see a version’s name or date, never v1, v2…', sw('st-hv', st.hide_versions)) +
-        row('Watermark on links', 'Your studio’s name over pictures seen through review links; Finals stay clean', sw('st-wm', st.watermark)) +
-        row('Viewer’s name on links', 'Whoever opens a review link gives their name, and sees it with the day over the video and pictures, so nothing leaks unnoticed', sw('st-wv', st.watermark_viewer)) + '</section>' +
-        '<section class="scard glass"><h2>Emails</h2><p class="muted">Sent to ' + esc(session.user.email || '') + ', a few minutes after it happens, grouped together.</p>' +
-        row('Notes', 'Someone leaves a note on your files', sw('pf-n', pf.notify_notes)) +
-        row('New versions', 'Someone uploads a file or a new version', sw('pf-v', pf.notify_versions)) +
-        row('Approvals and finals', 'A version is approved or made final', sw('pf-a', pf.notify_approvals)) +
-        row('Shared with me', 'Someone adds you to a project', sw('pf-s', pf.notify_shared)) +
-        row('Once a day', 'One email a day instead of a few minutes after', sw('pf-d', pf.digest)) + '</section>' +
-        '<section class="scard glass"><h2>Look</h2>' + row('Theme', 'Kept on this device', '<div class="lens-group" id="st-theme"><span class="lens"></span><button data-t="dark">Dark</button><button data-t="light">Light</button><button data-t="system">System</button></div>') +
-        '<div class="field"><label>Background</label><div class="bgpick" id="st-bg">' + BGS.map(function (b) { return '<button type="button" data-b="' + b.id + '" style="' + (b.id === 'none' ? '' : "background-image:url('" + (b.id === 'desk' ? 'bg.webp' : 'bg-' + b.id + '-s.webp') + "')") + '"><span>' + b.name + '</span></button>' }).join('') + '</div></div></section>' +
-        '<section class="scard glass"><h2>Uploads</h2>' + row('Upload naming', 'Ask for a title before a new file, and a name before a new version', sw('pf-u', pf.upload_naming)) + '</section>' +
-        '<section class="scard glass"><h2>Account</h2><p class="muted">Your name, picture, password and two-step verification live in your Roar account, the same for every Roar app.</p><div class="row"><a class="btn" href="https://themadlions.com/account/" target="_blank" rel="noopener">' + ic('out') + ' Open my Roar account</a><button class="btn" id="st-out">' + ic('back') + ' Sign out</button></div></section>' +
-        '</div>'
-      // two columns that each stack their cards with the same gap, so no card leaves a hole (Alex, 7 Nov)
-      ;(function () {
-        var g = $('.sgrid'), secs = $$('.scard', g), L = document.createElement('div'), R = document.createElement('div')
-        L.className = R.className = 'scol'
-        secs.forEach(function (sec, i) { sec.style.order = i })
-        ;[0, 4, 5].forEach(function (i) { if (secs[i]) L.appendChild(secs[i]) })
-        ;[1, 2, 3].forEach(function (i) { if (secs[i]) R.appendChild(secs[i]) })
-        g.appendChild(L); g.appendChild(R)
-      })()
-      $('#st-role').value = st.invite_role || 'commenter'
-      var thg = $('#st-theme'), th = store.get('rs-theme') || 'dark'
-      $$('button', thg).forEach(function (b) { b.classList.toggle('on', b.dataset.t === th) }); setTimeout(function () { lens(thg) }, 30)
-      var bgg = $('#st-bg'), bnow = store.get('rs-bg') || 'waves'
-      $$('button', bgg).forEach(function (b) { b.classList.toggle('on', b.dataset.b === bnow) })
-      bgg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-bg', b.dataset.b); $$('button', bgg).forEach(function (x) { x.classList.toggle('on', x === b) }); wearBg() }
-      thg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-theme', b.dataset.t); $$('button', thg).forEach(function (x) { x.classList.toggle('on', x === b) }); lens(thg); wearTheme() }
+      var row = function (t, d, ctl) { return '<div class="srow"><div><b>' + t + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</div>' + (ctl || '') + '</div>' }
+      var card = function (title, sub, body) { return '<section class="scard glass"><h2>' + title + '</h2>' + (sub ? '<p class="muted">' + sub + '</p>' : '') + body + '</section>' }
+      var groups = []
+      var group = function (id, title, cards) { if (!cards) return ''; groups.push([id, title]); return '<section class="sg" id="sg-' + id + '"><h2 class="sg-t">' + title + '</h2><div class="sg-cards">' + cards + '</div></section>' }
+      var name = (me && me.name) || (session.user.email || '').split('@')[0]
+      var plan = !pro ? 'Free' : pm.admin || admin ? 'Pro · admin' : pm.until ? 'Pro until ' + new Date(pm.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Pro'
+      if (pay && !admin) plan = pay.status === 'past_due' ? 'Your card did not go through. Update it to keep Pro.' : pay.stops ? 'Pro until ' + day(pay.stops) : 'Pro, renews ' + day(pay.ends)
+      var paid = pay || (r[8] && r[8].had) // also after it ended: their invoices are there
+      var html = ''
+      // 1 · the account
+      html += group('acc', 'Account',
+        card('Your account', '',
+          row('Email', '<span data-notr>' + esc(session.user.email || '') + '</span>') +
+          row('Plan', plan, '<span class="rt-plan">' + (paid ? '<button type="button" class="btn sm" id="st-pay">Manage</button>' : '') + (pro ? '<b class="rt-pro">PRO</b>' : '<a class="btn sm main" href="../pricing/">See Pro</a>') + '</span>') +
+          row('Picture', 'Shown beside your notes and in projects', '<button class="set-ava" id="st-pic" aria-label="Change picture" style="' + (me && me.avatar ? "background-image:url('" + String(me.avatar).replace(/'/g, '%27') + "')" : 'background:hsl(' + hue(session.user.id) + ',55%,40%)') + '">' + (me && me.avatar ? '' : esc(initials(name))) + '</button>') +
+          (pro || usage.bytes ? row(usage.space && usage.space.limit ? 'Your space' : 'Studio storage', usage.space && usage.space.limit ? gb10(usage.space.used) + ' of ' + gb10(usage.space.limit) + ' used' : 'Files in your Studio projects: ' + (usage.bytes ? size(usage.bytes) : 'nothing yet'), '<button class="btn sm" id="go-sto" aria-expanded="' + !!stoOpen + '">' + ic('disk') + (stoOpen ? ' Hide' : ' See storage') + '</button>') + stoPanel(usage) : '') +
+          // Greek is off for now (Alex, 6 Dec: "we do the Greek later"); the row comes back with it
+          (window.RT_GREEK ? row('Language', 'For RoarTransfer and Studio', '<div class="lens-group" id="st-lang" data-notr><span class="lens"></span><button data-l="en">English</button><button data-l="el">Ελληνικά</button></div>') : '')) +
+        card('Sign-in and security', 'Your name, password and two-step verification live in your Roar account, the same for every Roar app.',
+          '<div class="row"><a class="btn" href="https://themadlions.com/account/" target="_blank" rel="noopener">' + ic('out') + ' Open my Roar account</a><button class="btn danger" id="st-out">' + ic('back') + ' Sign out</button></div>'))
+      // 2 · My Brand (its own page, RoarTransfer's and Studio's brand together)
+      if (pro) html += group('brand', 'My Brand', '<i></i>')
+      // 3 · the transfers and Studio's links
+      var stuCards = ''
+      html += group('tr', 'Transfers and Studio',
+        (rx ? card('Receive files', 'Your own page where people send files to you.',
+          row('Your page', '<span data-notr>' + (rx.slug ? 'roartransfer.com/u/' + esc(rx.slug) : '') + '</span>' + (rx.slug ? '' : 'Not set up yet'), rx.slug ? '<button class="btn sm" id="rx-copy">' + ic('share') + ' Copy</button>' : '') +
+          '<div class="field"><label for="rx-name">Name on the page</label><input class="in" id="rx-name" maxlength="80" autocomplete="off" value="' + esc(rx.name || '') + '"></div>' +
+          '<div class="field"><label for="rx-slug">Address</label><div class="row" style="flex-wrap:nowrap"><label class="set-slug" data-notr><span>roartransfer.com/u/</span><input id="rx-slug" maxlength="30" autocomplete="off" spellcheck="false" value="' + esc(rx.slug || '') + '"></label><button class="btn main" id="rx-save">Save</button></div><p class="err" id="rx-err" hidden></p></div>') : '') +
+        '@@STU@@')
+      if (pro) stuCards = (
+        (false ? card('Your studio', 'Shown at the top of every page you send: links, playlists and Finals.',
+          '<div class="brandset"><div class="field"><label>Square logo</label><button class="logo-pick" id="st-logo"' + (st.logo ? ' style="background-image:url(' + cssu(st.logo) + ')"' : '') + ' aria-label="Choose the logo">' + (st.logo ? '' : ic('plus')) + '</button></div>' +
+          '<div class="field" style="flex:1;min-width:0"><label>Wide banner</label><button class="banner-pick" id="st-banner"' + (st.banner ? ' style="background-image:url(' + cssu(st.banner) + ')"' : '') + ' aria-label="Choose the banner">' + (st.banner ? '' : ic('plus')) + '</button></div></div>' +
+          '<div class="field"><label>Background of your pages</label><button class="banner-pick bd-pick" id="st-bd"' + (st.backdrop ? ' style="background-image:url(' + cssu(st.backdrop) + ')"' : '') + ' aria-label="Choose the background">' + (st.backdrop ? '' : ic('plus')) + '</button><small class="muted">Shown softly behind your Finals, playlists and links, under the glass.</small></div>' +
+          '<div class="row">' + (st.backdrop ? '<button class="btn sm" id="st-bd-x">Remove background</button>' : '') + (st.logo ? '<button class="btn sm" id="st-logo-x">Remove logo</button>' : '') + (st.banner ? '<button class="btn sm" id="st-banner-x">Remove banner</button>' : '') + '</div>' +
+          '<div class="field"><label for="st-name">Studio name</label><div class="row" style="flex-wrap:nowrap"><input class="in" id="st-name" maxlength="80" value="' + esc(st.name) + '" placeholder="The Mad Lions"><button class="btn main" id="st-save">Save</button></div></div>') : '') +
+        (pro ? card('Links and invitations', 'What new invitations and links start with. You can change each one when you make it.',
+          row('Invitations', 'The role someone gets when you add them', '<select class="in" id="st-role" style="width:auto"><option value="editor">Can upload and edit</option><option value="commenter">Can listen and comment</option><option value="listener">Can listen</option></select>') +
+          row('Links: comments', 'People with a link can leave notes', sw('st-lc', st.link_comment)) +
+          row('Links: approve', 'People with a link can approve a version', sw('st-la', st.link_approve)) +
+          row('Links: download', 'People with a link can download the files', sw('st-ld', st.link_download)) +
+          row('Hide version numbers', 'People on your links see a version’s name or date, never v1, v2…', sw('st-hv', st.hide_versions)) +
+          row('Watermark on links', 'Your studio’s name over pictures seen through review links; Finals stay clean', sw('st-wm', st.watermark)) +
+          row('Viewer’s name on links', 'Whoever opens a review link gives their name, and sees it with the day over the video and pictures, so nothing leaks unnoticed', sw('st-wv', st.watermark_viewer))) : '') +
+        (pro ? card('Uploads', '', row('Upload naming', 'Ask for a title before a new file, and a name before a new version', sw('pf-u', pf.upload_naming))) : ''))
+      html = html.replace('@@STU@@', stuCards)
+      if (!stuCards && html.indexOf('<div class="sg-cards"></div>') >= 0) { html = html.replace(/<section class="sg" id="sg-tr">[\s\S]*?<\/section>/, ''); groups = groups.filter(function (g) { return g[0] !== 'tr' }) }
+      // the emails, all in one place
+      html += group('mail', 'Emails',
+        card('Transfers', 'Sign-up and password emails always come.',
+          row('Downloads', 'When someone downloads what I sent', sw('em-dl', mails.downloads)) +
+          (rx ? row('Files for me', 'When someone sends me files on my page', sw('em-got', mails.received)) : '')) +
+        card('Studio', 'Sent to ' + esc(session.user.email || '') + ', a few minutes after it happens, grouped together.',
+          row('Notes', 'Someone leaves a note on your files', sw('pf-n', pf.notify_notes)) +
+          row('New versions', 'Someone uploads a file or a new version', sw('pf-v', pf.notify_versions)) +
+          row('Approvals and finals', 'A version is approved or made final', sw('pf-a', pf.notify_approvals)) +
+          row('Shared with me', 'Someone adds you to a project', sw('pf-s', pf.notify_shared)) +
+          row('Once a day', 'One email a day instead of a few minutes after', sw('pf-d', pf.digest))))
+      // 4 · the look
+      if (!pro) html += group('look', 'Look',
+        card('Background', 'RoarTransfer is where everyone starts; the others are Studio’s own.',
+          '<div class="bgpick" id="st-bg">' + BGS.map(function (b) { return '<button type="button" data-b="' + b.id + '" style="' + (b.id === 'none' ? '' : "background-image:url('" + (b.id === 'rt' ? '../stills/salon.webp' : b.id === 'desk' ? 'bg.webp' : 'bg-' + b.id + '-s.webp') + "')") + '"><span>' + b.name + '</span></button>' }).join('') + '</div>'))
+      // 5 · storage and Pro
+      // no Storage tab (Alex, 5 Dec: "what is all this"): Studio's storage is a row of Account, Pro's perks are on the pricing page
+      // Admin left Settings: it is a tab of the bar beside Settings (Alex, 5 Dec)
+      // no About tab: the same links are in the footer (Alex, 5 Dec)
+      var keepY = window.scrollY, had = !!$('.set2', view), keepB = $('.s4-body', view) ? $('.s4-body', view).scrollTop : 0
+      var page = route().page, cur = groups.filter(function (g) { return g[0] === page })[0]
+      // on a computer Settings is two panes, as MyDrive (Alex, 3 Dec: "two windows, the list and the chosen one open on the right"):
+      // the list of sections at the left with Sign out at its foot, the chosen section open at the right; Account to start
+      // version B of the sample (Alex, 5 Dec): one frame, the sections as tabs on top, the chosen one under them, on every screen
+      if (!cur) { cur = groups[0]; page = cur && cur[0] }
+      var SHORT = { acc: 'Account', brand: 'My Brand', tr: 'Transfers', mail: 'Emails', look: 'Look', sto: 'Storage', abt: 'About' }
+      var stabs = groups.map(function (g) { return '<button type="button" data-sd="' + g[0] + '"' + (cur && cur[0] === g[0] ? ' class="on"' : '') + '>' + (SHORT[g[0]] || g[1]) + '</button>' }).join('')
+      var isBr = !!(cur && cur[0] === 'brand')
+      if (isBr) brInit(r[4], r[0].data)
+      view.innerHTML = '<div class="set4' + (isBr ? ' is-brand' : '') + '"><div class="s4-tw"><div class="lens-group s4-tabs" id="s4-tabs"><span class="lens"></span>' + stabs + '</div>' + (isBr ? brSaveBtns() : '') + '</div>' +
+        (isBr ? '<div class="s4-body is-brand">' + brPane() + '</div></div>' : '<div class="s4-body"><div class="set2 one" data-page="' + (cur ? cur[0] : '') + '">' + html + '</div></div></div>')
+      if (isBr) brWire($('.s4-body', view), $('.s4-tw', view))
+      if (had && setWas && setWas !== (page || '') && window.rtSlide) rtSlide($('.s4-body', view))
+      var s4t = $('#s4-tabs', view); if (s4t) { lens(s4t); requestAnimationFrame(function () { lens(s4t); var on = $('button.on', s4t); if (on && s4t.scrollWidth > s4t.clientWidth) s4t.scrollLeft = on.offsetLeft - (s4t.clientWidth - on.offsetWidth) / 2 }) }
+      var sdo = $('#sd-out', view); if (sdo) sdo.onclick = function () { sb.auth.signOut({ scope: 'local' }).then(outHome) }
+      if (cur) $$('.set2 > .sg', view).forEach(function (g) { if (g.id !== 'sg-' + cur[0]) g.parentNode.removeChild(g) })
+      if (had && setWas === (page || '')) window.scrollTo(0, keepY); else window.scrollTo(0, 0)
+      var s4b = $('.s4-body', view); if (s4b) s4b.scrollTop = had && setWas === (page || '') ? keepB : 0
+      setWas = page || ''
+      var on = function (id, fn) { var el = $(id); if (el) fn(el) }
+      $$('[data-sd]', view).forEach(function (b) { b.onclick = function () { if (b.dataset.sd === 'adm') { toHome('#admin'); return } go('#settings/' + b.dataset.sd) } })
+      if ($('[data-setback]')) $('[data-setback]').onclick = function () { if (cur) { go('#settings'); return } if (EMB) { try { parent.rtStudio.back(); return } catch (e) {} } if (history.length > 1 && document.referrer !== '' || history.length > 2) history.back(); else toHome('') }
+      // account
+      on('#st-pic', function (b) { b.onclick = changePhoto; mePic() })
+      on('#st-lang', function (g) {
+        var l = window.RSLang && RSLang.lang === 'el' ? 'el' : 'en'
+        $$('button', g).forEach(function (b) { b.classList.toggle('on', b.dataset.l === l) }); setTimeout(function () { lens(g) }, 30)
+        g.onclick = function (e) { var b = e.target.closest('button'); if (!b || b.dataset.l === l) return; try { localStorage.setItem('roartransfer.lang', b.dataset.l) } catch (er) {} RSLang.set(b.dataset.l) }
+      })
+      // Paddle's own page: the card, the invoices, the cancel. The whole window goes there, not the frame
+      on('#st-pay', function (b) { b.onclick = function () { b.disabled = true; fnCall('roartransfer-pay', { action: 'portal' }).then(function (d) { (window.top || window).location.href = d.url }).catch(function (e) { b.disabled = false; toast(e.message) }) } })
+      on('#st-out', function (b) { b.onclick = function () { sb.auth.signOut({ scope: 'local' }).then(outHome) } })
+      // transfers
+      var flip = function (id, fn) { on(id, function (el) { el.onclick = function () { var v = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', v); fn(v, this) } }) }
+      var setMail = function (k, v, el) {
+        var rowm = { user_id: session.user.id, downloads: mails.downloads, received: mails.received }; rowm[k] = v
+        sb.from('roar_transfer_mail_prefs').upsert(rowm).then(function (q) { if (q.error) { el.setAttribute('aria-pressed', !v); toast(q.error.message) } else { mails = rowm; toast('Saved') } })
+      }
+      flip('#em-dl', function (v, el) { setMail('downloads', v, el) }); flip('#em-got', function (v, el) { setMail('received', v, el) })
+      on('#rx-copy', function (b) { b.onclick = function () { copyText('https://roartransfer.com/u/' + rx.slug, 'Link copied') } })
+      on('#rx-slug', function (i) { i.oninput = function () { var v = i.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); if (v !== i.value) i.value = v } })
+      on('#rx-save', function (b) { b.onclick = function () {
+        var er = $('#rx-err'); er.hidden = true; b.disabled = true
+        fnCall('roartransfer-r2', { action: 'pro-set', slug: $('#rx-slug').value, name: $('#rx-name').value }).then(function () { toast('Saved'); renderSettings() }, function (e) { b.disabled = false; er.textContent = e.message; er.hidden = false })
+      } })
+      // Studio
+      on('#st-role', function (el) { el.value = st.invite_role || 'commenter' })
       var saveSt = function (patch, msg) { Object.assign(st, patch, { owner: session.user.id, updated_at: new Date().toISOString() }); return sb.from('roarstudio_studios').upsert(st).then(function (q) { if (q.error) toast(q.error.message); else { if (msg) toast(msg); if (me) me.studio = st } }) }
       var savePf = function (patch) { Object.assign(pf, patch, { user_id: session.user.id, updated_at: new Date().toISOString() }); return sb.from('roarstudio_prefs').upsert(pf).then(function (q) { if (q.error) toast(q.error.message); else { if (me) me.prefs = pf; toast('Saved') } }) }
-      var flip = function (id, fn) { $(id).onclick = function () { var on = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', on); fn(on) } }
-      flip('#st-lc', function (on) { saveSt({ link_comment: on }, 'Saved') }); flip('#st-la', function (on) { saveSt({ link_approve: on }, 'Saved') }); flip('#st-ld', function (on) { saveSt({ link_download: on }, 'Saved') }); flip('#st-wm', function (on) { saveSt({ watermark: on }, 'Saved') }); flip('#st-wv', function (on) { saveSt({ watermark_viewer: on }, 'Saved') }); flip('#st-hv', function (on) { saveSt({ hide_versions: on }, 'Saved') })
-      flip('#pf-n', function (on) { savePf({ notify_notes: on }) }); flip('#pf-v', function (on) { savePf({ notify_versions: on }) }); flip('#pf-a', function (on) { savePf({ notify_approvals: on }) }); flip('#pf-s', function (on) { savePf({ notify_shared: on }) }); flip('#pf-d', function (on) { savePf({ digest: on }) }); flip('#pf-u', function (on) { savePf({ upload_naming: on }) })
-      $('#st-role').onchange = function () { saveSt({ invite_role: this.value }, 'Saved') }
-      $('#st-save').onclick = function () { saveSt({ name: $('#st-name').value.trim() }, 'Studio name saved') }
-      $('#st-logo').onclick = function () { cropBox({ title: 'Square logo', w: 400, h: 400, current: st.logo, png: true, onDone: function (u) { return saveSt({ logo: u }, 'Logo saved').then(renderSettings) } }) }
-      $('#st-banner').onclick = function () { cropBox({ title: 'Wide banner', w: 1600, h: 400, current: st.banner, onDone: function (u) { return saveSt({ banner: u }, 'Banner saved').then(renderSettings) } }) }
-      $('#st-bd').onclick = function () { cropBox({ title: 'Background of your pages', w: 1920, h: 1080, current: st.backdrop, onDone: function (u) { return saveSt({ backdrop: u }, 'Background saved').then(renderSettings) } }) }
-      if ($('#st-bd-x')) $('#st-bd-x').onclick = function () { saveSt({ backdrop: null }, 'Background removed').then(renderSettings) }
-      if ($('#st-logo-x')) $('#st-logo-x').onclick = function () { saveSt({ logo: null }, 'Logo removed').then(renderSettings) }
-      if ($('#st-banner-x')) $('#st-banner-x').onclick = function () { saveSt({ banner: null }, 'Banner removed').then(renderSettings) }
-      $('#st-out').onclick = function () { sb.auth.signOut() }
-      $('#go-sto').onclick = function () { go('#storage') }
-    })
+      flip('#st-lc', function (v) { saveSt({ link_comment: v }, 'Saved') }); flip('#st-la', function (v) { saveSt({ link_approve: v }, 'Saved') }); flip('#st-ld', function (v) { saveSt({ link_download: v }, 'Saved') }); flip('#st-wm', function (v) { saveSt({ watermark: v }, 'Saved') }); flip('#st-wv', function (v) { saveSt({ watermark_viewer: v }, 'Saved') }); flip('#st-hv', function (v) { saveSt({ hide_versions: v }, 'Saved') })
+      flip('#pf-n', function (v) { savePf({ notify_notes: v }) }); flip('#pf-v', function (v) { savePf({ notify_versions: v }) }); flip('#pf-a', function (v) { savePf({ notify_approvals: v }) }); flip('#pf-s', function (v) { savePf({ notify_shared: v }) }); flip('#pf-d', function (v) { savePf({ digest: v }) }); flip('#pf-u', function (v) { savePf({ upload_naming: v }) })
+      on('#st-role', function (el) { el.onchange = function () { saveSt({ invite_role: this.value }, 'Saved') } })
+      on('#st-save', function (b) { b.onclick = function () { saveSt({ name: $('#st-name').value.trim() }, 'Studio name saved') } })
+      on('#st-logo', function (b) { b.onclick = function () { cropBox({ title: 'Square logo', w: 400, h: 400, current: st.logo, png: true, onDone: function (u) { return saveSt({ logo: u }, 'Logo saved').then(renderSettings) } }) } })
+      on('#st-banner', function (b) { b.onclick = function () { cropBox({ title: 'Wide banner', w: 1600, h: 400, current: st.banner, onDone: function (u) { return saveSt({ banner: u }, 'Banner saved').then(renderSettings) } }) } })
+      on('#st-bd', function (b) { b.onclick = function () { cropBox({ title: 'Background of your pages', w: 1920, h: 1080, current: st.backdrop, onDone: function (u) { return saveSt({ backdrop: u }, 'Background saved').then(renderSettings) } }) } })
+      on('#st-bd-x', function (b) { b.onclick = function () { saveSt({ backdrop: null }, 'Background removed').then(renderSettings) } })
+      on('#st-logo-x', function (b) { b.onclick = function () { saveSt({ logo: null }, 'Logo removed').then(renderSettings) } })
+      on('#st-banner-x', function (b) { b.onclick = function () { saveSt({ banner: null }, 'Banner removed').then(renderSettings) } })
+      // look
+      var thg = $('#st-theme'), th = store.get('rs-theme') || 'dark'
+      if (thg) {
+      $$('button', thg).forEach(function (b) { b.classList.toggle('on', b.dataset.t === th) }); setTimeout(function () { lens(thg) }, 30)
+      thg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-theme', b.dataset.t); $$('button', thg).forEach(function (x) { x.classList.toggle('on', x === b) }); lens(thg); wearTheme() }
+      }
+      var bgg = $('#st-bg'), bnow = store.get('rs-bg') || 'rt'
+      if (bgg) {
+      $$('button', bgg).forEach(function (b) { b.classList.toggle('on', b.dataset.b === bnow) })
+      bgg.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; store.set('rs-bg', b.dataset.b); $$('button', bgg).forEach(function (x) { x.classList.toggle('on', x === b) }); wearBg() }
+      }
+      // storage, admin
+      on('#go-sto', function (b) { b.onclick = function () { stoOpen = !stoOpen; var pn = $('#st-sto'); if (pn) pn.hidden = !stoOpen; b.setAttribute('aria-expanded', stoOpen); b.innerHTML = ic('disk') + (stoOpen ? ' Hide' : ' See storage') } })
+      $$('#st-sto [data-p]').forEach(function (b) { b.onclick = function () { go('#p/' + b.dataset.p) } })
+      on('#go-adm', function (b) { b.onclick = function () { go('#admin') } })
+    }
   }
 
   // ---- Storage: what each project takes, and what kind of files ----
+  // Storage lives in Settings > Account (Alex, 5 Dec: one site, no page of its own in another look): what each project holds,
+  // opened in place under the Account's storage row
+  var stoOpen = false
+  // the space in GB as a Mac counts them
+  function gb10(n) { n = Number(n) || 0; return n >= 1e12 ? (n / 1e12).toFixed(n % 1e12 ? 2 : 0) + ' TB' : n >= 1e9 ? (n / 1e9).toFixed(n >= 1e11 && n % 1e9 === 0 ? 0 : 1).replace(/\.0$/, '') + ' GB' : n >= 1e6 ? Math.round(n / 1e6) + ' MB' : n ? '1 MB' : '0 GB' }
+  function stoPanel(d) {
+    d = d || {}
+    var sz = d.space && d.space.limit ? gb10 : size
+    var tot = d.bytes || 0, ps = d.projects || [], k = d.kinds || { audio: 0, video: 0, image: 0 }, top = Math.max(1, ps.reduce(function (a, p) { return Math.max(a, p.bytes) }, 0))
+    var seg = function (n, col) { return tot ? '<i style="width:' + (n / tot * 100) + '%;background:' + col + '"></i>' : '' }
+    // one space for the Studio and the transfers (Alex, 26 Dec 2026; roarme supabase/transfer-space.sql): what fills it, what is left
+    var sp = d.space && d.space.limit ? d.space : null, all = ''
+    if (sp) {
+      var pc = function (n, col) { return n ? '<i style="width:' + Math.max(0.6, n / sp.limit * 100) + '%;background:' + col + '"></i>' : '' }
+      var lg = function (n, col, t) { return '<span><i style="background:' + col + '"></i>' + t + ' ' + gb10(n) + '</span>' }
+      var tr = sp.sent + sp.bin
+      all = '<div class="kbar">' + pc(sp.studio, accCol()) + pc(tr, '#e9e2d8') + pc(sp.received, '#8a8f98') + '</div>'
+        + '<div class="klegend">' + lg(sp.studio, accCol(), 'Studio') + lg(tr, '#e9e2d8', 'Transfers') + lg(sp.received, '#8a8f98', 'Received') + '<span><i class="free"></i>Left ' + gb10(sp.left) + '</span></div>'
+        + '<p class="muted" style="margin:0;font-size:12.5px">One transfer can be up to 200 GB. A transfer frees its space when its link ends or when you empty it from the Bin.</p>'
+    }
+    return '<div class="st-sto" id="st-sto"' + (stoOpen ? '' : ' hidden') + '>' + all
+      // the kinds of files, only where there is no space to show (an admin has no limit)
+      + (sp ? '' : '<div class="kbar">' + seg(k.audio, accCol()) + seg(k.video, '#e9e2d8') + seg(k.image, '#8a8f98') + '</div>'
+        + '<div class="klegend"><span><i style="background:' + accCol() + '"></i>Audio ' + size(k.audio) + '</span><span><i style="background:#e9e2d8"></i>Video ' + size(k.video) + '</span><span><i style="background:#8a8f98"></i>Pictures ' + size(k.image) + '</span></div>')
+      + (ps.length ? '<div class="st-sto-l">' + ps.map(function (p) { return '<button type="button" class="st-sto-r" data-p="' + p.id + '"><span class="nm"><b>' + esc(p.title) + '</b><small>' + p.files + ' file' + (p.files === 1 ? '' : 's') + (p.finals ? ' · ' + sz(p.finals) + ' final' : '') + '</small></span><span class="pbar"><i style="width:' + Math.max(1, p.bytes / top * 100) + '%"></i></span><span class="t">' + sz(p.bytes) + '</span></button>' }).join('') + '</div>' : '')
+      + '<p class="muted" style="margin:0;font-size:12.5px">Stored safely in Europe. Files shared with you count for their owner.</p></div>'
+  }
   function renderStorage() {
-    setTop(['Storage'])
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
-    api('usage').then(function (d) {
-      var tot = d.bytes || 0, ps = d.projects || [], k = d.kinds || { audio: 0, video: 0, image: 0 }, top = Math.max(1, ps.reduce(function (a, p) { return Math.max(a, p.bytes) }, 0))
-      var seg = function (n, col) { return tot ? '<i style="width:' + (n / tot * 100) + '%;background:' + col + '"></i>' : '' }
-      view.innerHTML = '<div class="head"><div><h1>Storage</h1><div class="sub">Your projects, stored safely in Europe</div></div><div class="tools"><button class="btn" id="go-set">' + ic('gear') + ' Settings</button></div></div>' +
-        '<section class="scard glass storage"><div class="big"><b>' + size(tot) + '</b><span>in ' + ps.length + ' project' + (ps.length === 1 ? '' : 's') + '</span></div>' +
-        '<div class="kbar">' + seg(k.audio, '#a78bfa') + seg(k.video, '#22d3ee') + seg(k.image, '#ffd166') + '</div>' +
-        '<div class="klegend"><span><i style="background:#a78bfa"></i>Audio ' + size(k.audio) + '</span><span><i style="background:#22d3ee"></i>Video ' + size(k.video) + '</span><span><i style="background:#ffd166"></i>Pictures ' + size(k.image) + '</span></div>' +
-        '<p class="muted" style="margin:0;font-size:13px">Unlimited while RoarTransfer Studio is new. Files shared with you count for their owner.</p></section>' +
-        '<div class="tracks" style="margin-top:14px">' + ps.map(function (p) { return '<button class="srow2 glass" data-p="' + p.id + '"><span class="nm"><b>' + esc(p.title) + '</b><small>' + p.files + ' file' + (p.files === 1 ? '' : 's') + (p.finals ? ' · ' + size(p.finals) + ' final' : '') + '</small></span><span class="pbar"><i style="width:' + Math.max(1, p.bytes / top * 100) + '%"></i></span><span class="t">' + size(p.bytes) + '</span></button>' }).join('') + '</div>'
-      $$('[data-p]').forEach(function (b) { b.onclick = function () { go('#p/' + b.dataset.p) } })
-      $('#go-set').onclick = function () { go('#settings') }
-    })
+    stoOpen = true; location.replace('#settings/acc')
   }
 
   // ---- Admin: who uses RoarTransfer Studio and how (Alex, 7 Nov) ----
   function renderAdmin() {
-    setTop(['Admin'])
-    var view = $('#view'); view.innerHTML = '<div class="spin"></div>'
-    api('admin-stats').then(function (d) {
-      if (d.error) { view.innerHTML = errorBox(d.error === 'not allowed' ? 'Only RoarTransfer Studio’s admins see this page.' : d.error); return }
-      var t = d.totals, days = d.days || [], top = Math.max(1, days.reduce(function (a, x) { return Math.max(a, x.uploads + x.notes) }, 0))
-      var kpi = function (n, l, s2) { return '<div class="kpi glass"><b>' + n + '</b><span>' + l + '</span>' + (s2 ? '<small>' + s2 + '</small>' : '') + '</div>' }
-      var kt = d.kinds, kb = Math.max(1, kt.audio.bytes + kt.video.bytes + kt.image.bytes)
-      view.innerHTML = '<div class="head"><div><h1>Admin</h1><div class="sub">Everyone on RoarTransfer Studio, what they use and how · ' + new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</div></div><div class="tools"><button class="btn" id="ad-re">' + ic('rot') + ' Refresh</button></div></div>' +
-        '<div class="kpis">' + kpi(t.accounts, 'Accounts', t.active7 + ' active this week') + kpi(t.projects, 'Projects', t.folders + ' folders · ' + t.playlists + ' playlists') + kpi(t.files, 'Files', t.finals + ' final · ' + t.approved + ' approved') + kpi(size(t.storage), 'Stored') + kpi(t.notes, 'Notes', t.guest_notes + ' from guests') + kpi(t.links, 'Links', t.finals_links + ' Finals links') + '</div>' +
-        '<div class="adgrid"><section class="scard glass"><h2>Last 30 days</h2><div class="chart" role="img" aria-label="Uploads and notes per day">' + days.map(function (x) { return '<div class="col" title="' + x.day + ': ' + x.uploads + ' uploads, ' + x.notes + ' notes, ' + x.views + ' link plays/views"><i class="u" style="height:' + (x.uploads / top * 100) + '%"></i><i class="n" style="height:' + (x.notes / top * 100) + '%"></i></div>' }).join('') + '</div><div class="klegend"><span><i style="background:#a78bfa"></i>Uploads</span><span><i style="background:#22d3ee"></i>Notes</span><span>Links: ' + d.link_activity.view + ' opened · ' + d.link_activity.stream + ' played · ' + d.link_activity.download + ' downloaded</span></div></section>' +
-        '<section class="scard glass"><h2>What they upload</h2>' + ['audio', 'video', 'image'].map(function (k) { return '<div class="srow"><div><b><i class="kdot k-' + k + '"></i>' + KIND_PLURAL[k] + '</b><small>' + kt[k].files + ' file' + (kt[k].files === 1 ? '' : 's') + '</small></div><span class="pbar" style="width:40%"><i style="width:' + Math.max(1, kt[k].bytes / kb * 100) + '%"></i></span><span class="mono" style="font-size:13px">' + size(kt[k].bytes) + '</span></div>' }).join('') + '</section></div>' +
-        '<section class="scard glass" style="margin-top:14px"><h2>Accounts</h2><div class="atable"><div class="arow ah"><span>Account</span><span>Joined</span><span>Last active</span><span>Projects</span><span>Uploads</span><span>Notes</span><span>Storage</span></div>' +
-        d.accounts.map(function (a) { return '<div class="arow"><span class="who2"><b>' + esc(a.name || a.email.split('@')[0]) + '</b><small>' + esc(a.email) + '</small></span><span>' + new Date(a.joined).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) + '</span><span>' + (a.last ? ago(a.last) : '—') + '</span><span>' + a.projects + (a.member_of ? ' <small>+' + a.member_of + ' shared</small>' : '') + '</span><span>' + a.uploads + '</span><span>' + a.notes + '</span><span>' + size(a.storage) + '</span></div>' }).join('') + '</div></section>' +
-        '<section class="scard glass" style="margin-top:14px" id="ad-pro"><h2>Studio Pro</h2><div class="spin"></div></section>' +
-        '<section class="scard glass" style="margin-top:14px" id="ad-wl"><h2>Waiting list</h2><div class="spin"></div></section>' +
-        '<section class="scard glass" style="margin-top:14px"><h2>Biggest projects</h2>' + d.top.map(function (p) { return '<div class="srow"><div><b>' + esc(p.title) + '</b><small>' + esc(p.owner) + ' · ' + p.files + ' files · ' + ago(p.updated) + '</small></div><span class="mono" style="font-size:13px">' + size(p.bytes) + '</span></div>' }).join('') + '</section>'
-      $('#ad-re').onclick = renderAdmin
-      adminPro(); adminWait()
-    })
-  }
-  // Admin > Studio Pro (Alex, 8 Nov 2026: "let me make people Pro in the Studio, as in RoarTransfer"): by email, for a month,
-  // a year or always; Studio Pro also gives RoarTransfer Pro to the same date (the roarstudio function, pro-*)
-  function adminPro() {
-    var box = $('#ad-pro'); if (!box) return
-    var months = 1
-    var day = function (iso) { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) }
-    api('pro-list').then(function (d) {
-      if (d.error) { box.innerHTML = '<h2>Studio Pro</h2><p class="muted">' + esc(d.error) + '</p>'; return }
-      var ppl = d.people || []
-      box.innerHTML = '<div class="spread"><h2>Studio Pro</h2><small class="muted">' + ppl.filter(function (p) { return p.pro && !p.admin }).length + ' given · admins are always Pro</small></div>' +
-        '<p class="muted" style="margin:4px 0 12px;font-size:13px">Studio Pro includes RoarTransfer Pro: it is given to the same date (a longer RoarTransfer Pro they already have stays).</p>' +
-        '<div class="progrant"><input class="in" id="pg-em" type="email" placeholder="Their Roar account email" autocomplete="off"><div class="chips" id="pg-m"><button data-m="1" class="on">1 month</button><button data-m="12">1 year</button><button data-m="0">Always</button></div><button class="btn main" id="pg-go">' + ic('star') + ' Make Pro</button></div>' +
-        '<div class="prolist">' + (ppl.length ? ppl.map(function (p) {
-          var st = p.admin ? '<span class="pchip on">Admin · always</span>' : p.pro ? '<span class="pchip on">' + (p.until ? 'Pro until ' + day(p.until) : 'Pro · always') + '</span>' : '<span class="pchip">Ended' + (p.until ? ' ' + day(p.until) : '') + '</span>'
-          var act = p.admin ? '' : p.pro ? '<button class="ico sm" data-rv="' + p.id + '" aria-label="Take Pro away" title="Take Pro away">' + ic('trash') + '</button>' : '<button class="btn" data-ag="' + esc(p.email) + '">Give again</button>'
-          return '<div class="srow"><div><b>' + esc(p.name || p.email.split('@')[0]) + '</b><small>' + esc(p.email) + '</small></div><div class="row" style="gap:8px">' + st + act + '</div></div>'
-        }).join('') : '<p class="muted">Nobody yet.</p>') + '</div>'
-      $('#pg-m', box).onclick = function (e) { var b = e.target.closest('button'); if (!b) return; months = +b.dataset.m; $$('#pg-m button', box).forEach(function (x) { x.classList.toggle('on', x === b) }) }
-      var grant = function (email) {
-        email = String(email || '').trim(); if (!email) { $('#pg-em', box).focus(); return }
-        $('#pg-go', box).disabled = true
-        api('pro-grant', { email: email, months: months }).then(function (r) {
-          $('#pg-go', box).disabled = false
-          if (r.error) { toast(r.error); return }
-          toast(r.transfer === 'kept' ? 'Studio Pro given · their longer RoarTransfer Pro stays' : 'Studio Pro given, with RoarTransfer Pro'); adminPro()
-        })
-      }
-      $('#pg-go', box).onclick = function () { grant($('#pg-em', box).value) }
-      $('#pg-em', box).onkeydown = function (e) { if (e.key === 'Enter') grant(this.value) }
-      $$('[data-ag]', box).forEach(function (b) { b.onclick = function () { $('#pg-em', box).value = b.dataset.ag; grant(b.dataset.ag) } })
-      $$('[data-rv]', box).forEach(function (b) { b.onclick = function () {
-        if (!confirm('Take Studio Pro away now? The RoarTransfer Pro it gave ends too.')) return
-        api('pro-revoke', { id: b.dataset.rv }).then(function (r) { if (r.error) toast(r.error); else { toast('Studio Pro taken away'); adminPro() } })
-      } })
-    })
-  }
-  // the waiting list from the pricing pages (Alex, 8 Nov 2026: "pre-order next to Coming soon")
-  function adminWait() {
-    var box = $('#ad-wl'); if (!box) return
-    api('waitlist-list').then(function (d) {
-      if (d.error) { box.innerHTML = '<h2>Waiting list</h2><p class="muted">' + esc(d.error) + '</p>'; return }
-      var rows = d.rows || [], name = { 'studio-pro': 'Studio Pro', 'transfer-pro': 'RoarTransfer Pro' }
-      var n = function (p) { return rows.filter(function (r) { return r.plan === p }).length }
-      box.innerHTML = '<div class="spread"><h2>Waiting list</h2>' + (rows.length ? '<button class="btn" id="wl-cp">' + ic('copy') + ' Copy emails</button>' : '') + '</div>' +
-        '<p class="muted" style="margin:4px 0 8px;font-size:13px">People who asked to be told when paying opens, from the pricing pages · ' + n('studio-pro') + ' Studio Pro · ' + n('transfer-pro') + ' RoarTransfer Pro</p>' +
-        (rows.length ? rows.map(function (r) { return '<div class="srow"><div><b>' + esc(r.email) + '</b><small>' + name[r.plan] + (r.billing ? ' · ' + (r.billing === 'year' ? 'yearly' : 'monthly') : '') + (r.lang === 'el' ? ' · Greek' : '') + '</small></div><small class="muted">' + ago(r.created_at) + '</small></div>' }).join('') : '<p class="muted">Nobody yet.</p>')
-      var cp = $('#wl-cp', box); if (cp) cp.onclick = function () { copyText(rows.map(function (r) { return r.email }).filter(function (x, i, a) { return a.indexOf(x) === i }).join(', '), 'Emails copied') }
-    })
+    // Studio's admin is a tab of RoarTransfer's Admin, in one page (Alex, 5 Dec)
+    try { sessionStorage.setItem('rt-adm-f', 'studio') } catch (e) {} if (EMB) { toHome('#admin'); return } location.replace('../#admin')
   }
 
   // ---- the bell: what happened in my projects and in the ones shared with me ----
-  var ACT = { note: ['Comments', 'reply'], approve: ['Approvals', 'check'], final: ['Approvals', 'star'], download: ['Downloads', 'down'], stream: ['Streams', 'play'], view: ['Views', 'eye'], version: ['Uploads', 'up'], shared: ['Shared', 'people'] }
-  var BELL_KINDS = ['note', 'approve', 'final', 'version', 'shared', 'download'], bellTimer = null
+  var ACT = { selection: ['Selections', 'heart'], note: ['Comments', 'reply'], approve: ['Approvals', 'check'], final: ['Approvals', 'star'], download: ['Downloads', 'down'], stream: ['Streams', 'play'], view: ['Views', 'eye'], version: ['Uploads', 'up'], shared: ['Shared', 'people'] }
+  var BELL_KINDS = ['selection', 'note', 'approve', 'final', 'version', 'shared', 'download'], bellTimer = null
   function bellCount() {
     if (!session) return
     var seen = store.get('rs-seen') || new Date(Date.now() - 3 * 864e5).toISOString()
@@ -2965,7 +4380,7 @@
   }
   function activityPanel() {
     var filt = 'All', seenBefore = store.get('rs-seen') || new Date(Date.now() - 3 * 864e5).toISOString()
-    var CH = [['All', null], ['Notes', ['note']], ['Approvals', ['approve', 'final']], ['Uploads', ['version']], ['Downloads', ['download']]].concat(me && me.pro ? [['Visits', ['view']]] : [])
+    var CH = [['All', null], ['Selections', ['selection']], ['Notes', ['note']], ['Approvals', ['approve', 'final']], ['Uploads', ['version']], ['Downloads', ['download']]].concat(me && me.pro ? [['Visits', ['view']]] : [])
     var m = modal('<div class="spread"><h2>Notifications</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div><div class="chips" id="ac-f">' + CH.map(function (f, i) { return '<button' + (i ? '' : ' class="on"') + ' data-f="' + f[0] + '">' + f[0] + '</button>' }).join('') + '</div><div id="ac-sum"></div><div class="aclist" id="ac-l"><div class="spin"></div></div>')
     $('.sheet-card', m).classList.add('drawer')
     m.classList.add('side')
@@ -2987,10 +4402,10 @@
           $('#ac-l', m).innerHTML = rows.length ? rows.map(function (e) {
             var p = ps.filter(function (x) { return x.id === e.project_id })[0], t = tt[e.track_id] || 'a file'
             var who = e.actor_name || (ctx && ctx.people && ctx.people[e.actor] && ctx.people[e.actor].name) || 'Someone'
-            var what = e.kind === 'view' ? '<b>' + esc(who) + '</b> opened ' + esc(p.title) + ' from a link' : e.kind === 'note' ? '<b>' + esc(who) + '</b> left a note on ' + esc(t) : e.kind === 'approve' ? '<b>' + esc(who) + '</b> approved ' + esc(t) : e.kind === 'final' ? esc(t) + ' is <b>final</b>' : e.kind === 'download' ? '<b>' + esc(who) + '</b> downloaded ' + esc(t) : e.kind === 'version' ? '<b>' + esc(who) + '</b> uploaded a new version of ' + esc(t) : '<b>' + esc(who) + '</b> added you to ' + esc(p.title)
+            var what = e.kind === 'selection' ? '<b>' + esc(who) + '</b> sent a photo selection' : e.kind === 'view' ? '<b>' + esc(who) + '</b> opened ' + esc(p.title) + ' from a link' : e.kind === 'note' ? '<b>' + esc(who) + '</b> left a note on ' + esc(t) : e.kind === 'approve' ? '<b>' + esc(who) + '</b> approved ' + esc(t) : e.kind === 'final' ? esc(t) + ' is <b>final</b>' : e.kind === 'download' ? '<b>' + esc(who) + '</b> downloaded ' + esc(t) : e.kind === 'version' ? '<b>' + esc(who) + '</b> uploaded a new version of ' + esc(t) : '<b>' + esc(who) + '</b> added you to ' + esc(p.title)
             var day = dayOf(e.created_at), head = day !== last ? '<div class="acday">' + day + '</div>' : ''; last = day
             var isNew = e.created_at > seenBefore
-            return head + '<button class="acrow' + (isNew ? ' new' : '') + '" data-go="' + (e.track_id ? '#t/' + e.track_id : '#p/' + e.project_id) + '"><span class="ico sm k-' + e.kind + '">' + ic((ACT[e.kind] || [0, 'bell'])[1]) + '</span><span class="nm"><span class="tx">' + what + '</span><small>' + esc(p.title) + ' · ' + ago(e.created_at) + '</small>' + (e.body && e.kind === 'note' ? '<q>' + esc(String(e.body).slice(0, 140)) + '</q>' : '') + '</span>' + (isNew ? '<i class="dot" aria-label="New"></i>' : '') + '</button>'
+            return head + '<button class="acrow' + (isNew ? ' new' : '') + '" data-go="' + (e.track_id ? '#t/' + e.track_id : '#p/' + e.project_id) + '"><span class="ico sm k-' + e.kind + '">' + ic((ACT[e.kind] || [0, 'bell'])[1]) + '</span><span class="nm"><span class="tx">' + what + '</span><small>' + esc(p.title) + ' · ' + ago(e.created_at) + '</small>' + (e.body && (e.kind === 'note' || e.kind === 'selection') ? '<q>' + esc(String(e.body).slice(0, 140)) + '</q>' : '') + '</span>' + (isNew ? '<i class="dot" aria-label="New"></i>' : '') + '</button>'
           }).join('') : '<div class="empty" style="padding:30px 10px"><h2 style="font-size:20px">Nothing new</h2><p>Notes, approvals, new versions and downloads by the people you work with show up here.</p></div>'
           $$('[data-go]', m).forEach(function (b) { b.onclick = function () { close(); go(b.dataset.go) } })
         }
@@ -3098,20 +4513,21 @@
     })
   }
 
-  function shareBox(c, track, finals, pl) {
-    // the links people get carry RoarTransfer Studio's own address (Cloudflare sends studio.roartransfer.com to this page)
-    var base = location.hostname === 'roartransfer.com' ? 'https://studio.roartransfer.com/' : location.origin + location.pathname
+  function shareBox(c, track, finals, pl, lib) {
+    // the links people get carry RoarTransfer's address since 1 Dec (studio.roartransfer.com still sends older ones here)
+    var base = location.hostname === 'roartransfer.com' ? 'https://roartransfer.com/studio/' : location.origin + location.pathname
     modal('<div class="spread"><h2>Share ' + (finals ? 'the Finals' : track ? '“' + esc(track.title) + '”' : 'the project') + '</h2><button class="ico sm x" data-x aria-label="Close">' + ic('x') + '</button></div>' +
       '<p class="muted" style="margin:0">' + (finals ? 'One link to the final files of “' + esc(c.project.title) + '”. Anyone with it can look, listen and download, without an account. Files you make final later show up in it too.' : 'Anyone with the link can listen in the browser, without an account.') + '</p>' +
       '<div class="opts"' + (finals ? ' hidden' : '') + '><div class="opt"><span>Comments<small>They can leave notes on the waveform</small></span><button type="button" class="sw" id="s-c" aria-pressed="true" aria-label="Comments"></button></div>' +
       '<div class="opt"><span>Approve<small>They can approve a version</small></span><button type="button" class="sw" id="s-a" aria-pressed="false" aria-label="Approve"></button></div>' +
-      '<div class="opt"><span>Download<small>They can download the files</small></span><button type="button" class="sw" id="s-d" aria-pressed="false" aria-label="Download"></button></div></div>' +
+      '<div class="opt"><span>Download<small>They can download the files. Off, sound, pictures and videos open as a light copy.</small></span><button type="button" class="sw" id="s-d" aria-pressed="false" aria-label="Download"></button></div></div>' +
       '<div class="field"><label>Ends</label><div class="lens-group" id="s-e"><span class="lens"></span><button type="button" class="on" data-d="0">Never</button><button type="button" data-d="1">1 day</button><button type="button" data-d="7">7 days</button><button type="button" data-d="30">30 days</button></div></div>' +
       '<div class="field"><label for="s-p">Password (optional)</label><input class="in" id="s-p" type="text" maxlength="100" autocomplete="off"></div>' +
       '<div id="s-out" hidden style="display:grid;gap:8px"><div class="linkbox"><input id="s-link" readonly><button class="btn sm main" id="s-copy">' + ic('copy') + ' Copy</button></div></div>' +
       '<div class="row end"><button class="btn main" id="s-go">Make the link</button></div><div id="s-old"></div>', function (m) {
       var st = c.studio || {}
       if (!finals && !pl) { $('#s-c', m).setAttribute('aria-pressed', st.link_comment !== false); $('#s-a', m).setAttribute('aria-pressed', st.link_approve !== false); $('#s-d', m).setAttribute('aria-pressed', !!st.link_download) }
+      if (lib) { $('.opts', m).hidden = true; $('#s-c', m).setAttribute('aria-pressed', 'false'); $('#s-a', m).setAttribute('aria-pressed', 'false'); $('#s-d', m).setAttribute('aria-pressed', 'false'); $('h2', m).textContent = 'Send “' + lib.name + '” for selection'; $('p.muted', m).textContent = 'Your client opens the link, taps the heart on the photos they want and sends you the selection. No account needed. You get it here and by email. Watermark and downloads follow the folder’s settings.' }
       if (pl) { $('#s-c', m).closest('.opt').hidden = true; $('#s-a', m).closest('.opt').hidden = true; $('#s-d', m).setAttribute('aria-pressed', !!st.link_download); $('h2', m).textContent = 'Share “' + pl.title + '”'; $('p.muted', m).textContent = 'Anyone with the link can play the playlist in order, without an account.' }
       $$('.sw', m).forEach(function (s) { s.onclick = function () { s.setAttribute('aria-pressed', s.getAttribute('aria-pressed') !== 'true') } })
       var eg = $('#s-e', m); setTimeout(function () { lens(eg) }, 30)
@@ -3119,19 +4535,19 @@
       var on = function (id) { return $(id, m).getAttribute('aria-pressed') === 'true' }
       $('#s-go', m).onclick = function () {
         this.disabled = true
-        api('share-create', { project: c.project.id, kind: finals ? 'finals' : pl ? 'playlist' : 'review', playlist: pl ? pl.id : null, track: track ? track.id : null, comment: on('#s-c'), approve: on('#s-a'), download: on('#s-d'), days: Number($('button.on', eg).dataset.d), password: $('#s-p', m).value }).then(function (d) {
+        api('share-create', { project: c.project.id, kind: finals ? 'finals' : pl ? 'playlist' : lib ? 'select' : 'review', playlist: pl ? pl.id : null, folder: lib ? lib.id : null, track: track ? track.id : null, comment: on('#s-c'), approve: lib ? false : on('#s-a'), download: lib ? false : on('#s-d'), days: Number($('button.on', eg).dataset.d), password: $('#s-p', m).value }).then(function (d) {
           $('#s-go', m).disabled = false
           if (!d.token) { toast(d.error || 'Could not make the link'); return }
-          $('#s-out', m).hidden = false; $('#s-link', m).value = base + '?s=' + d.token; $('#s-link', m).select(); oldLinks()
+          $('#s-out', m).hidden = false; $('#s-link', m).value = base + '?s=' + d.token; $('#s-link', m).select(); oldLinks(); if (!finals && (lib || !on('#s-d'))) lightFill(c, true)
         })
       }
       $('#s-copy', m).onclick = function () { copyText($('#s-link', m).value, 'Link copied') }
       function oldLinks() {
-        var q = sb.from('roarstudio_shares').select('*').eq('project_id', c.project.id).order('created_at', { ascending: false })
+        var q = sb.from('roarstudio_shares').select('token, kind, track_id, playlist_id, folder_id, can_comment, can_approve, can_download, has_password, expires_at, created_at').eq('project_id', c.project.id).order('created_at', { ascending: false })
         q.then(function (r) {
-          var rows = (r.data || []).filter(function (s) { return pl ? s.kind === 'playlist' && s.playlist_id === pl.id : finals ? s.kind === 'finals' : s.kind === 'review' && (track ? s.track_id === track.id : !s.track_id) })
+          var rows = (r.data || []).filter(function (s) { return lib ? s.kind === 'select' && s.folder_id === lib.id : pl ? s.kind === 'playlist' && s.playlist_id === pl.id : finals ? s.kind === 'finals' : s.kind === 'review' && (track ? s.track_id === track.id : !s.track_id) })
           $('#s-old', m).innerHTML = rows.length ? '<div class="field"><label>Links made</label><div class="people">' + rows.map(function (s) {
-            var what = [s.can_comment ? 'comments' : '', s.can_approve ? 'approve' : '', s.can_download ? 'download' : '', s.password_hash ? 'password' : ''].filter(Boolean).join(', ') || 'listen only'
+            var what = [s.can_comment ? 'comments' : '', s.can_approve ? 'approve' : '', s.can_download ? 'download' : '', s.has_password ? 'password' : ''].filter(Boolean).join(', ') || 'listen only'
             var ended = s.expires_at && new Date(s.expires_at) < new Date()
             return '<div class="person"><div class="nm"><b class="mono" style="font-size:12.5px">?s=' + esc(s.token) + '</b><span>' + esc(what) + ' · ' + (ended ? 'ended' : s.expires_at ? 'ends ' + new Date(s.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'no end') + '</span></div><button class="ico sm" data-cp="' + s.token + '" aria-label="Copy link">' + ic('copy') + '</button><button class="ico sm danger" data-sd="' + s.token + '" aria-label="Delete link">' + ic('trash') + '</button></div>'
           }).join('') + '</div></div>' : ''
@@ -3157,12 +4573,26 @@
         if (d.studio && d.studio.backdrop) { document.body.style.setProperty('--bd', 'url(' + cssu(d.studio.backdrop) + ')'); document.body.classList.add('custom-bd') }
         ctx = { project: d.project, tracks: d.tracks || [], versions: d.versions || [], comments: d.comments || [], people: {}, peopleList: [], role: 'guest', picks: d.picks || [] }
         var start = function () { if (d.kind === 'review' && d.tracks && d.tracks.length === 1 && !location.hash) { location.replace('#t/' + d.tracks[0].id); return } renderShare() }
-        if (viewerWm() && !store.get('rs-guest')) { view.innerHTML = ''; prompt1('Your name', 'This studio shows your name on what you watch', '', 'Continue', function (v) { store.set('rs-guest', String(v).trim().slice(0, 60) || 'Guest'); start() }); return }
+        if (viewerWm() && !store.get('rs-guest')) {
+          // closed without a name, the page keeps a way to go on (it stayed empty)
+          var askIt = function () { prompt1('Your name', 'This studio shows your name on what you watch', '', 'Continue', function (v) { store.set('rs-guest', String(v).trim().slice(0, 60) || 'Guest'); start() }) }
+          setTop([]); view.innerHTML = '<div class="empty glass"><h2>' + esc(d.project && d.project.title || 'RoarTransfer Studio') + '</h2><p>Write your name to open it.</p><button class="btn main" id="ask-nm">Continue</button></div>'
+          $('#ask-nm').onclick = askIt; askIt(); return
+        }
         start()
+      }).catch(function () {
+        // no connection: say so, with a way to try again (it left an empty page)
+        setTop([]); view.innerHTML = '<div class="empty glass"><h2>No connection</h2><p>Check your internet and try again.</p><button class="btn" data-again>Try again</button></div>'
       })
       return
     }
     if (share.data.kind === 'finals') return drawFinals(ctx)
+    if (share.data.kind === 'select' && !document.documentElement.classList.contains('no-save')) {
+      document.documentElement.classList.add('no-save')
+      var stop = function (e) { if (e.target.closest && e.target.closest('img, video, canvas, .th, .still, .pwrap, .selth')) e.preventDefault() }
+      document.addEventListener('contextmenu', stop, true); document.addEventListener('dragstart', stop, true)
+    }
+    if (share.data.kind === 'select') return drawSelection(ctx, null)
     if (share.data.kind === 'playlist') return drawPlaylist(ctx, { id: share.data.playlist && share.data.playlist.id, title: (share.data.playlist && share.data.playlist.title) || 'Playlist', items: ctx.tracks.map(function (t) { return t.id }) })
     var r = route()
     if (r.kind === 't') return renderTrack(r.id)
@@ -3185,7 +4615,7 @@
     '<button class="ico sm" id="mini-open" aria-label="Open its page" title="Open its page">' + ic('next') + '</button><button class="ico sm" id="mini-x" aria-label="Stop and close" title="Stop and close">' + ic('x') + '</button>'
   document.body.appendChild(mini)
   function onTrackPage() { var r = route(); return cur.meta && r.kind === 't' && r.id === cur.meta.track && $('#wv') }
-  function onPlaylist() { return !!$('#plist') }
+  function onPlaylist() { return !!$('#nowbar') }
   ;(function miniTick() {
     var want = !!(cur.version && cur.meta && audio.src && (!audio.paused || audio.currentTime > 0.5) && !onTrackPage() && !onPlaylist())
     if (want && mini.hidden) { mini.hidden = false; requestAnimationFrame(function () { mini.classList.add('on') }) }
@@ -3214,17 +4644,21 @@
   function refreshSession() { sb.auth.getSession().then(function (r) { onSession(r.data.session) }) }
   function loadMe(s) {
     var md = s.user.user_metadata || {}
-    me = { name: md.name || md.full_name || (s.user.email || '').split('@')[0], avatar: md.avatar_url || null, prefs: {}, studio: null }
+    // the picture kept on this device shows at once; the account's answer follows (Alex, 5 Dec: "after a refresh it shows AK again")
+    var kept = null; try { kept = JSON.parse(localStorage.getItem('rs-me') || 'null') } catch (e) {}
+    if (kept && kept.u !== s.user.id) kept = null
+    me = { name: (kept && kept.name) || md.name || md.full_name || (s.user.email || '').split('@')[0], avatar: (kept && kept.avatar) || md.avatar_url || null, prefs: {}, studio: null }
     sb.rpc('roarstudio_me').then(function (r) {
       var d = r.data && r.data[0]; if (!me || !d) return
       if (d.display_name) me.name = d.display_name
       if (d.avatar_url) me.avatar = d.avatar_url
-      paintMe()
+      try { localStorage.setItem('rs-me', JSON.stringify({ u: s.user.id, name: me.name, avatar: me.avatar })) } catch (e) {}
+      paintMe(); mePic()
     })
     sb.from('roarstudio_prefs').select('*').eq('user_id', s.user.id).maybeSingle().then(function (r) { if (me && r.data) me.prefs = r.data })
     sb.from('roarstudio_studios').select('*').eq('owner', s.user.id).maybeSingle().then(function (r) { if (me) me.studio = r.data || null })
     setTimeout(function () { api('admin-check').then(function (d) { if (me) me.admin = !!d.admin }) }, 300)
-    setTimeout(function () { api('pro-me').then(function (d) { if (!me) return; me.pro = !!d.pro; if (me.pro && BELL_KINDS.indexOf('view') < 0) { BELL_KINDS.push('view'); bellCount() } }) }, 400)
+    setTimeout(function () { api('pro-me').then(function (d) { if (!me) return; me.pro = !!d.pro || isPro === true; if (me.pro && BELL_KINDS.indexOf('view') < 0) { BELL_KINDS.push('view'); bellCount() } }) }, 400)
   }
   // a new session goes on only at the level its account asks for: one with a verified authenticator types its code first
   function onSession(s) {
