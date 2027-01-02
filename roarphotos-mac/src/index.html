@@ -36,10 +36,8 @@
     </div>
     <button class="btn upd" id="upd" hidden></button>
     <div class="foot">
-      <p data-t="Your photos stay on your Mac."></p>
-      <div class="seg small" id="lang"><button data-lang="en">English</button><button data-lang="el">Ελληνικά</button></div>
-      <button class="btn small" id="sub" data-t="Subscription" hidden></button>
-      <small id="ver"></small>
+      <button class="btn" id="set-open"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg><span data-t="Settings"></span></button>
+      <small data-t="Your photos stay on your Mac."></small>
     </div>
   </aside>
 
@@ -112,6 +110,13 @@
 </div>
 
 <div class="modal" id="modal" hidden><div class="card" id="modal-card"></div></div>
+<div class="modal" id="set" hidden><div class="card" role="dialog" aria-labelledby="set-h">
+  <h4 id="set-h" data-t="Settings"></h4>
+  <section><h5 data-t="Version"></h5><p id="ver"></p><p class="st" id="up-st" aria-live="polite"></p><button class="btn" id="up-go"></button></section>
+  <section id="sub-box" hidden><h5 data-t="Subscription"></h5><p id="sub-st"></p><button class="btn" id="sub"></button></section>
+  <section><h5 data-t="Language"></h5><div class="seg small" id="lang"><button data-lang="en">English</button><button data-lang="el">Ελληνικά</button></div></section>
+  <button class="btn wide" id="set-x" data-t="Close"></button>
+</div></div>
 <div class="modal" id="lic" hidden><div class="card" id="lic-card"></div></div>
 <div class="menu" id="menu" hidden></div>
 <div class="toast" id="toast" hidden></div>

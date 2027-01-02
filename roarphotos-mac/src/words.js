@@ -1,5 +1,11 @@
 // RoarPhotos in Greek. English is written in the code and is the key here; a new text goes through t() and gets its line.
 window.EL = {
+  'Settings': 'Ρυθμίσεις', 'Version': 'Έκδοση', 'Language': 'Γλώσσα', 'Active': 'Ενεργή', 'It updates by itself.': 'Ενημερώνεται μόνο του.',
+  'Check for updates': 'Έλεγχος για ενημέρωση', 'Looking for a new version…': 'Ψάχνω για νέα έκδοση…', 'You have the newest version.': 'Έχεις την τελευταία έκδοση.',
+  'Version {v} is here.': 'Η έκδοση {v} κατέβηκε.', 'Version {v} is out.': 'Βγήκε η έκδοση {v}.',
+  'It could not look for a new version. Check the internet and try again.': 'Δεν μπόρεσε να ψάξει. Δες αν έχεις internet και ξαναδοκίμασε.',
+  'Not yet. Your photos are open to you without it.': 'Όχι ακόμα. Οι φωτογραφίες σου ανοίγουν και χωρίς αυτήν.', 'Not active. Your photos are open to you.': 'Ανενεργή. Οι φωτογραφίες σου ανοίγουν κανονικά.',
+  'See it or change it': 'Δες την ή άλλαξέ την', 'Subscribe or put in your key': 'Συνδρομή ή κλειδί', 'The update is not ready yet.': 'Η ενημέρωση δεν είναι έτοιμη ακόμα.',
   'All': 'Όλα', 'Photos': 'Φωτογραφίες', 'Videos': 'Βίντεο', 'Favourites': 'Αγαπημένα', 'Favourite': 'Αγαπημένο', 'Hidden': 'Κρυμμένα',
   'Albums': 'Άλμπουμ', 'Album': 'Άλμπουμ', 'Folders': 'Φάκελοι', 'Folder': 'Φάκελος', 'None yet': 'Κανένα ακόμα',
   'New album': 'Νέο άλμπουμ', 'New album…': 'Νέο άλμπουμ…', 'Add a folder': 'Πρόσθεσε φάκελο', 'Your photos stay on your Mac.': 'Όλα μένουν στο Mac σου.',

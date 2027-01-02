@@ -42,9 +42,14 @@ offline, first for macOS".
 - The window: `DEMO=<folder> node test/window.test.cjs [folder for pictures]` goes through every screen and action in a
   browser with a made-up library (`test/mock.js`; needs Playwright, and a folder with `items.json`, `p/` and `t/`).
 
+## Settings
+
+One button at the foot of the side, also RoarPhotos > Settings… in the Mac's menu (with Check for Updates… beside it) and ⌘, :
+the version with "Check for updates", which says what it found, the subscription and its key, and the language.
+
 ## Updates
 
-RoarPhotos updates itself (src-tauri/src/update.rs): every two hours it reads latest.json from the release `roarphotos`,
+RoarPhotos updates itself (src-tauri/src/update.rs): every two hours, when its window comes to the front after ten minutes or more, and from Settings, it reads latest.json from the release `roarphotos`,
 downloads RoarPhotos.app.zip with the Mac's curl, unpacks it with ditto, checks that it carries our own signature, and the
 side shows "Restart to update"; restarting (or quitting) swaps the app. Opened outside Applications it offers once per
 start to move itself there. Only the check and the licence key go online; no photo, name or path is sent.

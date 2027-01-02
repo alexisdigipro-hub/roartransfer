@@ -31,6 +31,7 @@ pub struct Updater {
     pub state: Mutex<UpState>,
     ready_app: Mutex<Option<PathBuf>>,
     busy: Mutex<bool>,
+    looked: Mutex<Option<std::time::Instant>>,
 }
 
 fn send(app: &AppHandle, patch: impl FnOnce(&mut UpState)) {
@@ -102,6 +103,7 @@ pub fn check(app: &AppHandle) {
         }
         *b = true;
     }
+    *up.looked.lock().unwrap() = Some(std::time::Instant::now());
     let res = check_inner(app);
     if let Err(err) = res {
         send(app, |s| {
@@ -200,6 +202,15 @@ pub fn start(app: &AppHandle) {
     });
 }
 
+/// The window came to the front: look again if the last time was more than ten minutes ago, so nobody waits hours for a version.
+pub fn front(app: &AppHandle) {
+    let old = app.state::<Updater>().looked.lock().unwrap().map(|t| t.elapsed() > Duration::from_secs(600)).unwrap_or(false);
+    if old {
+        let app = app.clone();
+        std::thread::spawn(move || check(&app));
+    }
+}
+
 /// Opened from the .dmg or Downloads, RoarPhotos cannot update itself: once per start it offers to move to Applications.
 pub fn offer_applications(app: &AppHandle) {
     let Some(me) = bundle() else { return };
@@ -251,9 +262,10 @@ pub fn update_state(up: tauri::State<'_, Updater>) -> UpState {
     up.state.lock().unwrap().clone()
 }
 
+/// Answers when the look is over (a download too), so the window can say what it found.
 #[tauri::command]
-pub fn update_check(app: AppHandle) {
-    std::thread::spawn(move || check(&app));
+pub async fn update_check(app: AppHandle) {
+    let _ = tauri::async_runtime::spawn_blocking(move || check(&app)).await;
 }
 
 #[tauri::command]

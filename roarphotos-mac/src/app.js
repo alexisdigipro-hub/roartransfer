@@ -38,7 +38,7 @@
   // opening, exporting and the Trash never stop, so nobody loses the way to their own photos
 
   S.lic = { selling: false, ok: true, state: 'none' }
-  function gotLic(v) { S.lic = v; $('sub').hidden = !v.selling; if (!$('lic').hidden && !($('lic-key') && $('lic-key').value && !v.ok)) subscription() }
+  function gotLic(v) { S.lic = v; paintSet(); if (!$('lic').hidden && !($('lic-key') && $('lic-key').value && !v.ok)) subscription() }
   function may() { if (!S.lic.selling || S.lic.ok) return true; subscription(); return false }
   var WHY = {
     none: 'Stars, colours, albums and Compare need it. Your photos stay open to you, with or without it.',
@@ -61,7 +61,7 @@
     c.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { inv('licence_go', { to: b.dataset.go }) } })
     $('lic-x').onclick = function () { $('lic').hidden = true }
     if (v.ok) {
-      $('lic-leave').onclick = function () { inv('licence_leave').then(function (x) { S.lic = x; subscription() }, err) }
+      $('lic-leave').onclick = function () { inv('licence_leave').then(function (x) { gotLic(x); subscription() }, err) }
       inv('licence_manage').then(function (m) {
         if (!m || !S.lic.ok || !$('lic-plan')) return
         if (m.plan === 'lifetime') { $('lic-plan').remove(); $('lic-why').textContent = v.key + '\n' + t('It never ends.'); return }
@@ -74,14 +74,14 @@
     } else {
       var use = function () {
         $('lic-ok').disabled = true; $('lic-err').textContent = ''
-        inv('licence_activate', { key: $('lic-key').value }).then(function (x) { S.lic = x; $('lic').hidden = true; toast(t('Thank you. Everything is open.')) }, function (x) { $('lic-ok').disabled = false; err(x) })
+        inv('licence_activate', { key: $('lic-key').value }).then(function (x) { $('lic').hidden = true; gotLic(x); toast(t('Thank you. Everything is open.')) }, function (x) { $('lic-ok').disabled = false; err(x) })
       }
       $('lic-ok').onclick = use
       $('lic-key').onkeydown = function (e) { if (e.key === 'Enter') use() }
     }
   }
   // nothing behind the window hears the keys while it is open
-  document.addEventListener('keydown', function (e) { if ($('lic').hidden) return; if (e.key === 'Escape') $('lic').hidden = true; if (!$('lic').contains(e.target)) e.stopPropagation() }, true)
+  document.addEventListener('keydown', function (e) { if ($('lic').hidden) return; if (e.key === 'Escape') { $('lic').hidden = true; e.stopImmediatePropagation() } if (!$('lic').contains(e.target)) e.stopPropagation() }, true)
 
   // ---------- small helpers: toast, modal, menu
 
@@ -854,17 +854,47 @@
   })
 
   // ---------- updates: RoarPhotos keeps itself up to date (update.rs); a pill shows when there is something to do
-  var upd = null
+  var upd = null, asked = '', version = ''
   function paintUpd(u) {
     upd = u
     var b = $('upd'); if (!u) return
+    if (u.status !== 'checking' && asked) asked = 'done'
+    paintSet()
     var txt = { downloading: t('Getting version {v}…', { v: u.version }), ready: t('Restart to update'), manual: t('Get version {v}', { v: u.version }) }[u.status]
     b.hidden = !txt; b.textContent = txt || ''; b.classList.toggle('wait', u.status === 'downloading')
   }
-  $('upd').addEventListener('click', function () {
-    if ($('upd').classList.contains('wait')) return
-    inv('update_install').catch(function (e) { toast(String(e)) })
-  })
+  function install() { inv('update_install').catch(function (e) { toast(t(String(e))) }) }
+  $('upd').addEventListener('click', function () { if (!$('upd').classList.contains('wait')) install() })
+
+  // ---------- settings: the version and its update, the subscription, the language. ⌘, and the Mac's own menu open it too
+  function paintSet() {
+    var u = upd || { status: 'idle' }, l = S.lic, go = $('up-go'), has = u.status === 'ready' || u.status === 'manual', busy = u.status === 'checking' || u.status === 'downloading' || asked === 'wait'
+    $('ver').textContent = 'RoarPhotos ' + version
+    $('up-st').textContent = u.status === 'downloading' ? t('Getting version {v}…', { v: u.version }) : u.status === 'ready' ? t('Version {v} is here.', { v: u.version })
+      : u.status === 'manual' ? t('Version {v} is out.', { v: u.version }) : busy ? t('Looking for a new version…') : u.status === 'error' ? t('It could not look for a new version. Check the internet and try again.')
+      : asked ? t('You have the newest version.') : t('It updates by itself.')
+    go.textContent = u.status === 'ready' ? t('Restart to update') : u.status === 'manual' ? t('Get version {v}', { v: u.version }) : t('Check for updates')
+    go.disabled = busy; go.classList.toggle('main', has)
+    $('sub-box').hidden = !l.selling
+    $('sub-st').textContent = l.ok ? t('Active') : t(l.state === 'none' ? 'Not yet. Your photos are open to you without it.' : 'Not active. Your photos are open to you.')
+    $('sub').textContent = t(l.ok ? 'See it or change it' : 'Subscribe or put in your key')
+  }
+  function look() {
+    asked = 'wait'; paintSet()
+    inv('update_check').then(function () { return inv('update_state') }).then(paintUpd).catch(function () { asked = ''; paintSet() })
+  }
+  function settings(andLook) { closeMenu(); paintSet(); $('set').hidden = false; $('set-x').focus({ preventScroll: true }); if (andLook) look() }
+  $('set-open').onclick = function () { settings() }
+  $('set-x').onclick = function () { $('set').hidden = true }
+  $('set').onclick = function (e) { if (e.target === $('set')) $('set').hidden = true }
+  $('up-go').onclick = function () { if (upd && (upd.status === 'ready' || upd.status === 'manual')) install(); else look() }
+  T.event.listen('settings', function (e) { settings(e.payload === 'update') })
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey && e.key === ',') { e.preventDefault(); e.stopPropagation(); return settings() }
+    if ($('set').hidden || !$('lic').hidden) return
+    if (e.key === 'Escape') $('set').hidden = true
+    e.stopPropagation()
+  }, true)
   T.event.listen('update', function (e) { paintUpd(e.payload) })
   $('sub').onclick = subscription
   T.event.listen('licence', function (e) { gotLic(e.payload) })
@@ -879,6 +909,7 @@
     document.querySelectorAll('[data-tip]').forEach(function (e) { e.title = t(e.dataset.tip); e.setAttribute('aria-label', e.title) })
     document.querySelectorAll('[data-lang]').forEach(function (b) { b.classList.toggle('on', b.dataset.lang === keep.lang) })
     $('sel-fav').title = t('Favourite') + ' (F)'
+    paintSet()
   }
   document.querySelectorAll('[data-lang]').forEach(function (b) { b.onclick = async function () { keep.lang = b.dataset.lang; save(); words(); paintFilters(); paintUpd(upd); await side(); load(true) } })
 
@@ -886,7 +917,7 @@
 
   ;(async function () {
     var i = await inv('info')
-    S.thumbs = i.thumbs; S.busy = i.busy; $('ver').textContent = 'RoarPhotos ' + i.version
+    S.thumbs = i.thumbs; S.busy = i.busy; version = i.version
     words()
     paintFilters()
     await side()
