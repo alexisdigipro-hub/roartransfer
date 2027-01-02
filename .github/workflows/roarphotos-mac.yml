@@ -1,0 +1,43 @@
+# RoarPhotos for the Mac: tests it and proves it builds, on a Mac at GitHub. The .dmg kept on the run's page is not signed.
+# The one people download is built, signed and sent to Apple for its check by roarphotos-mac.yml in the repository roarme,
+# where the Apple key is (2 Jan 2027).
+name: RoarPhotos (Mac)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'roarphotos-mac/**'
+      - '!roarphotos-mac/RELEASE'
+      - '.github/workflows/roarphotos-mac.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: roarphotos-mac
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rust for Apple silicon and Intel
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: roarphotos-mac/src-tauri
+      - name: Tests
+        working-directory: roarphotos-mac/src-tauri
+        run: cargo test
+      - run: npm ci || npm install
+      - name: Build (one app for every Mac)
+        run: npx tauri build --target universal-apple-darwin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RoarPhotos-mac
+          path: roarphotos-mac/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error

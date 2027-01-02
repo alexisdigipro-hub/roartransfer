@@ -1,0 +1,48 @@
+# RoarPhotos for the Mac, online: takes the signed files of the version written in roarphotos-mac/RELEASE from roarme's
+# pre-release `roarphotos-signed`, checks that they are ours and that Apple has passed them, and puts them on the release
+# `roarphotos`: the Lab's download, and what the app's own updater reads.
+name: RoarPhotos online
+
+on:
+  push:
+    branches: [claude/pensive-lamport-bf7hcl, main]
+    paths: ['roarphotos-mac/RELEASE']
+
+permissions:
+  contents: write
+
+jobs:
+  online:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The signed files
+        run: |
+          V="$(tr -d '[:space:]' < roarphotos-mac/RELEASE)"; echo "V=$V" >> "$GITHUB_ENV"
+          mkdir f && cd f
+          for n in RoarPhotos.dmg RoarPhotos.app.zip latest.json; do
+            curl -fsSL -o "$n" "https://github.com/alexisdigipro-hub/roarme/releases/download/roarphotos-signed/$n.signed"
+          done
+          test "$(node -p "require('./latest.json').version")" = "$V"
+      - name: Ours, and passed by Apple
+        working-directory: f
+        run: |
+          set -x
+          ditto -x -k RoarPhotos.app.zip z
+          mkdir m; hdiutil attach -nobrowse -readonly -mountpoint "$PWD/m" RoarPhotos.dmg >/dev/null
+          xcrun stapler validate RoarPhotos.dmg
+          for A in z/RoarPhotos.app m/RoarPhotos.app; do
+            codesign --verify --deep --strict -R '=anchor apple generic and certificate leaf[subject.OU] = "U56B8UZ9SQ"' "$A"
+            spctl -a -vvv -t exec "$A"
+            test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$A/Contents/Info.plist")" = "$V"
+          done
+          hdiutil detach "$PWD/m" -force >/dev/null
+      # the zip first and latest.json last, so an app never reads a version whose zip is not there yet
+      - name: Online
+        working-directory: f
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload roarphotos RoarPhotos.dmg RoarPhotos.app.zip -R "$GITHUB_REPOSITORY" --clobber
+          gh release upload roarphotos latest.json -R "$GITHUB_REPOSITORY" --clobber
+          gh release edit roarphotos -R "$GITHUB_REPOSITORY" --title "RoarPhotos for Mac $V" --notes "RoarPhotos, the offline photo and video library for the Mac. Universal (Apple silicon and Intel). Signed and notarized by Apple: it opens with no warning."

@@ -4,6 +4,7 @@ roartransfer.com: send files up to 5 GB free with one short link anyone can down
 
 - `llms.txt` describes the service in plain text for AI assistants; `robots.txt` names the AI crawlers as welcome.
 
+- `roarphotos-mac/`: RoarPhotos, a photo and video library for the Mac that works offline (Tauri; its own README). Built at GitHub by `.github/workflows/roarphotos-mac.yml`.
 - One plain page (`index.html`), served by GitHub Pages at roartransfer.com (`CNAME`).
 - **Small files (3 Dec 2026):** the pages load `home.min.js`, `home.min.css`, `studio/app.min.js` and `studio/style.min.css`, made by `sh build.sh` (esbuild) from the readable files. Edit `home.js`, `home.css`, `studio/app.js`, `studio/style.css`, then run `sh build.sh` before every commit: it rewrites the four copies and their `?v=` fingerprints in `index.html` and `studio/index.html`. Never edit a `.min` file. Background stills are served whole on every device (phone copies were tried on 3 Dec and taken back on 4 Dec: too soft).
 - **Links without Download (28 Dec 2026):** in Studio, a link that may not download plays a light copy of a sound or a picture (`studio/light.js`, made in the browser of the owner or an editor, kept next to the original as `<key>.light`). A video too (28 Dec 2026): `studio/light-video.js`, a worker, writes it again as 720p H.264 at 2.5 Mbps with every frame at its own time; the Studio page has to stay open, a line under the uploads says how far it is. What the browser cannot read (ProRes, .mxf, .webm) gets no copy and the line says so; its links play the original.
