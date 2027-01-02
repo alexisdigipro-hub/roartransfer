@@ -25,7 +25,7 @@
   }
   function set(k) { return function (a) { a.ids.forEach(function (i) { find(i)[k] = a.value }) } }
   var C = {
-    info: function () { return { thumbs: '/t', busy: !!window.BUSY, version: '1.0.0' } },
+    info: function () { return { thumbs: '/t', busy: !!window.BUSY, version: window.VER || '1.0.0' } },
     query: function (a) { return shown(a.filter).map(function (m) { return { id: m.id, k: m.kind[0], t: m.taken, r: m.rating, l: m.label, f: m.fav, d: m.duration, th: m.thumb, e: m.ext } }) },
     item: function (a) { return Object.assign({}, find(a.id), { albums: alb.filter(function (x) { return x.ids.indexOf(a.id) >= 0 }).map(function (x) { return x.id }) }) },
     counts: function () { return { all: M.length, photos: 0, videos: 0, favs: shown({ view: 'favs' }).length, hidden: shown({ view: 'hidden' }).length } },

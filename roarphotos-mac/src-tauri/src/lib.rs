@@ -402,6 +402,22 @@ async fn export(app: AppHandle, st: State<'_, AppState>, ids: Vec<i64>) -> Res<O
     Ok(Some(json!({ "copied": n, "dest": dest.to_string_lossy() })))
 }
 
+/// The Mac's own menu, with Settings and Check for Updates where every Mac app has them: under its name, after About.
+fn mac_menu(app: &AppHandle) -> tauri::Result<()> {
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+    if !cfg!(target_os = "macos") {
+        return Ok(());
+    }
+    let m = Menu::default(app)?;
+    if let Some(own) = m.items()?.first().and_then(|i| i.as_submenu().cloned()) {
+        own.insert(&MenuItem::with_id(app, "update", "Check for Updates…", true, None::<&str>)?, 1)?;
+        own.insert(&PredefinedMenuItem::separator(app)?, 2)?;
+        own.insert(&MenuItem::with_id(app, "settings", "Settings…", true, Some("Cmd+,"))?, 3)?;
+    }
+    app.set_menu(m)?;
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -429,7 +445,18 @@ pub fn run() {
             start_job(app.handle());
             update::offer_applications(app.handle());
             update::start(app.handle());
+            mac_menu(app.handle())?;
             Ok(())
+        })
+        .on_menu_event(|app, e| match e.id().as_ref() {
+            "settings" => { let _ = app.emit("settings", ""); }
+            "update" => { let _ = app.emit("settings", "update"); }
+            _ => {}
+        })
+        .on_window_event(|w, e| {
+            if let tauri::WindowEvent::Focused(true) = e {
+                update::front(w.app_handle());
+            }
         })
         .invoke_handler(tauri::generate_handler![
             info, sources, pick_folder, pictures, add_source, remove_source, rescan, query, item, counts, cameras,
