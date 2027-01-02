@@ -40,6 +40,10 @@
     move_to_trash: function (a) { M = M.filter(function (m) { return a.ids.indexOf(m.id) < 0 }); return a.ids.length },
     export: function (a) { return { copied: a.ids.length, dest: '/Users/you/Desktop/Selects' } }, preview: function (a) { return '/p/' + a.id + '.jpg' },
     pick_folder: function () { return '/Volumes/NEW' }, pictures: function () { return '/Users/you/Pictures' }, add_source: function (a) { if (window.REFUSE) throw window.REFUSE; src.push({ id: src.length + 1, path: a.path, online: true }) },
+    licence_state: function () { return window.LIC || { selling: false, ok: true, state: 'none', key: '' } },
+    licence_activate: function (a) { if (a.key !== 'RFX-ABCD-EFGH-JKLM-NPQR') throw 'This licence key does not exist.'; return (window.LIC = { selling: true, ok: true, state: 'active', key: 'RFX-••••-••••-••••-NPQR' }) },
+    licence_leave: function () { return (window.LIC = { selling: true, ok: false, state: 'none', key: '' }) },
+    licence_manage: function () { return window.PLAN || { plan: 'month', renews_at: '2027-02-02T10:00:00Z' } }, licence_resume: function () { window.PLAN = null },
     update_state: function () { return window.UPD || { status: 'idle', version: '' } }
   }
   window.__TAURI__ = { core: { invoke: async function (c, a) { calls.push([c, a]); return C[c] ? C[c](a) : null }, convertFileSrc: function (p) { return p } }, event: { listen: function (n, f) { (L[n] = L[n] || []).push(f) } } }

@@ -1,5 +1,6 @@
 // RoarPhotos: a photo library for the Mac that never leaves the Mac.
 mod db;
+mod licence;
 mod meta;
 mod scan;
 mod thumb;
@@ -117,6 +118,11 @@ fn job(app: &AppHandle, db_path: &Path, thumbs: &Path) -> Res<()> {
 
 // ---- commands
 
+/// Stars, colours and albums are the subscription's; the window shows it when it reads this word.
+fn work(l: &State<'_, licence::Licence>) -> Res<()> {
+    if l.may() { Ok(()) } else { Err("licence".into()) }
+}
+
 #[tauri::command]
 async fn info(app: AppHandle, st: State<'_, AppState>) -> Res<serde_json::Value> {
     Ok(json!({
@@ -215,18 +221,21 @@ async fn cameras(st: State<'_, AppState>) -> Res<Vec<String>> {
 }
 
 #[tauri::command]
-async fn set_rating(st: State<'_, AppState>, ids: Vec<i64>, value: i64) -> Res<()> {
+async fn set_rating(st: State<'_, AppState>, l: State<'_, licence::Licence>, ids: Vec<i64>, value: i64) -> Res<()> {
+    work(&l)?;
     db::set_field(&mut st.conn.lock().unwrap(), &ids, "rating", Value::Integer(value.clamp(0, 5))).map_err(e)
 }
 
 #[tauri::command]
-async fn set_label(st: State<'_, AppState>, ids: Vec<i64>, value: String) -> Res<()> {
+async fn set_label(st: State<'_, AppState>, l: State<'_, licence::Licence>, ids: Vec<i64>, value: String) -> Res<()> {
+    work(&l)?;
     let v = if ["red", "yellow", "green", "blue", "purple"].contains(&value.as_str()) { value } else { String::new() };
     db::set_field(&mut st.conn.lock().unwrap(), &ids, "label", Value::Text(v)).map_err(e)
 }
 
 #[tauri::command]
-async fn set_fav(st: State<'_, AppState>, ids: Vec<i64>, value: bool) -> Res<()> {
+async fn set_fav(st: State<'_, AppState>, l: State<'_, licence::Licence>, ids: Vec<i64>, value: bool) -> Res<()> {
+    work(&l)?;
     db::set_field(&mut st.conn.lock().unwrap(), &ids, "fav", Value::Integer(value as i64)).map_err(e)
 }
 
@@ -275,7 +284,8 @@ async fn albums(st: State<'_, AppState>) -> Res<Vec<db::Album>> {
 }
 
 #[tauri::command]
-async fn album_create(st: State<'_, AppState>, name: String, ids: Vec<i64>) -> Res<i64> {
+async fn album_create(st: State<'_, AppState>, l: State<'_, licence::Licence>, name: String, ids: Vec<i64>) -> Res<i64> {
+    work(&l)?;
     let c = st.conn.lock().unwrap();
     let name = name.trim();
     let name = if name.is_empty() { "New album" } else { name };
@@ -288,7 +298,8 @@ async fn album_create(st: State<'_, AppState>, name: String, ids: Vec<i64>) -> R
 }
 
 #[tauri::command]
-async fn album_rename(st: State<'_, AppState>, id: i64, name: String) -> Res<()> {
+async fn album_rename(st: State<'_, AppState>, l: State<'_, licence::Licence>, id: i64, name: String) -> Res<()> {
+    work(&l)?;
     let name = name.trim().to_string();
     if name.is_empty() {
         return Ok(());
@@ -298,13 +309,15 @@ async fn album_rename(st: State<'_, AppState>, id: i64, name: String) -> Res<()>
 }
 
 #[tauri::command]
-async fn album_delete(st: State<'_, AppState>, id: i64) -> Res<()> {
+async fn album_delete(st: State<'_, AppState>, l: State<'_, licence::Licence>, id: i64) -> Res<()> {
+    work(&l)?;
     st.conn.lock().unwrap().execute("DELETE FROM albums WHERE id = ?", params![id]).map_err(e)?;
     Ok(())
 }
 
 #[tauri::command]
-async fn album_add(st: State<'_, AppState>, id: i64, ids: Vec<i64>) -> Res<()> {
+async fn album_add(st: State<'_, AppState>, l: State<'_, licence::Licence>, id: i64, ids: Vec<i64>) -> Res<()> {
+    work(&l)?;
     let mut c = st.conn.lock().unwrap();
     let tx = c.transaction().map_err(e)?;
     for m in ids {
@@ -314,7 +327,8 @@ async fn album_add(st: State<'_, AppState>, id: i64, ids: Vec<i64>) -> Res<()> {
 }
 
 #[tauri::command]
-async fn album_remove(st: State<'_, AppState>, id: i64, ids: Vec<i64>) -> Res<()> {
+async fn album_remove(st: State<'_, AppState>, l: State<'_, licence::Licence>, id: i64, ids: Vec<i64>) -> Res<()> {
+    work(&l)?;
     let mut c = st.conn.lock().unwrap();
     let tx = c.transaction().map_err(e)?;
     for m in ids {
@@ -411,6 +425,7 @@ pub fn run() {
                 busy: Arc::new(AtomicBool::new(false)),
                 again: Arc::new(AtomicBool::new(false)),
             });
+            licence::start(app.handle(), dir.join("licence.json"));
             start_job(app.handle());
             update::offer_applications(app.handle());
             update::start(app.handle());
@@ -420,7 +435,9 @@ pub fn run() {
             info, sources, pick_folder, pictures, add_source, remove_source, rescan, query, item, counts, cameras,
             set_rating, set_label, set_fav, set_hidden, move_to_trash, albums, album_create, album_rename,
             album_delete, album_add, album_remove, preview, reveal, open_file, open_folder, export,
-            update::update_state, update::update_check, update::update_install
+            update::update_state, update::update_check, update::update_install,
+            licence::licence_state, licence::licence_activate, licence::licence_leave, licence::licence_manage,
+            licence::licence_resume, licence::licence_go
         ])
         .build(tauri::generate_context!())
         .expect("RoarPhotos could not start")

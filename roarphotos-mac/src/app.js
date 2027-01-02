@@ -34,6 +34,55 @@
     secs: [], tileEl: new Map(), busy: false, vi: -1, info: !!keep.info
   }
 
+  // ---------- the subscription (licence.rs). Stars, colours, albums and Compare are its work; seeing, searching, hiding,
+  // opening, exporting and the Trash never stop, so nobody loses the way to their own photos
+
+  S.lic = { selling: false, ok: true, state: 'none' }
+  function gotLic(v) { S.lic = v; $('sub').hidden = !v.selling; if (!$('lic').hidden && !($('lic-key') && $('lic-key').value && !v.ok)) subscription() }
+  function may() { if (!S.lic.selling || S.lic.ok) return true; subscription(); return false }
+  var WHY = {
+    none: 'Stars, colours, albums and Compare need it. Your photos stay open to you, with or without it.',
+    ended: 'Your subscription has ended. Your photos, stars and albums are all here. Subscribe again and the rest opens by itself.',
+    revoked: 'This licence is no longer active. Your photos stay open to you.',
+    device: 'This Mac was taken off your licence. Put the key in again to use it here.',
+    unknown: 'The store does not know this key. Put it in again, as it is in the email.',
+    offline: 'RoarPhotos has not reached the store for two weeks. Go online once and it opens by itself.'
+  }
+  function subscription() {
+    var v = S.lic, c = $('lic-card'), day = function (x) { return new Date(x).toLocaleDateString(LOC(), { day: 'numeric', month: 'long', year: 'numeric' }) }
+    c.innerHTML = '<h4>' + esc(t(v.ok ? 'Your subscription' : 'RoarPhotos by subscription')) + '</h4><p id="lic-why">' + esc(v.ok ? v.key : t(WHY[v.state] || WHY.none)) + '</p>' +
+      (v.ok ? '<div class="row2" id="lic-plan"><button class="btn" data-go="card">' + esc(t('Change the card')) + '</button><button class="btn" data-go="cancel">' + esc(t('Cancel it')) + '</button></div>' +
+        '<div class="row2"><button class="btn" id="lic-leave">' + esc(t('Remove from here')) + '</button><button class="btn" id="lic-x">' + esc(t('Close')) + '</button></div>'
+        : '<button class="btn main wide" data-go="shop">' + esc(t('See it on roarstars.com')) + '</button><p class="or">' + esc(t('You have a key? It came by email.')) + '</p>' +
+        '<input id="lic-key" spellcheck="false" autocomplete="off" placeholder="RFX-XXXX-XXXX-XXXX-XXXX"><div class="row2"><button class="btn" id="lic-x">' + esc(t('Not now')) + '</button><button class="btn" id="lic-ok">' + esc(t('Use the key')) + '</button></div>') +
+      '<p class="err" id="lic-err" aria-live="polite"></p>'
+    $('lic').hidden = false
+    var err = function (x) { $('lic-err').textContent = t(String(x)) }
+    c.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { inv('licence_go', { to: b.dataset.go }) } })
+    $('lic-x').onclick = function () { $('lic').hidden = true }
+    if (v.ok) {
+      $('lic-leave').onclick = function () { inv('licence_leave').then(function (x) { S.lic = x; subscription() }, err) }
+      inv('licence_manage').then(function (m) {
+        if (!m || !S.lic.ok || !$('lic-plan')) return
+        if (m.plan === 'lifetime') { $('lic-plan').remove(); $('lic-why').textContent = v.key + '\n' + t('It never ends.'); return }
+        if (m.cancels_at) {
+          $('lic-why').textContent = v.key + '\n' + t('It stops on {day}.', { day: day(m.cancels_at) })
+          var b = c.querySelector('[data-go=cancel]'); b.textContent = t('Keep it')
+          b.onclick = function () { inv('licence_resume').then(subscription, err) }
+        } else if (m.renews_at) $('lic-why').textContent = v.key + '\n' + t('It renews on {day}.', { day: day(m.renews_at) })
+      }).catch(function () {})
+    } else {
+      var use = function () {
+        $('lic-ok').disabled = true; $('lic-err').textContent = ''
+        inv('licence_activate', { key: $('lic-key').value }).then(function (x) { S.lic = x; $('lic').hidden = true; toast(t('Thank you. Everything is open.')) }, function (x) { $('lic-ok').disabled = false; err(x) })
+      }
+      $('lic-ok').onclick = use
+      $('lic-key').onkeydown = function (e) { if (e.key === 'Enter') use() }
+    }
+  }
+  // nothing behind the window hears the keys while it is open
+  document.addEventListener('keydown', function (e) { if ($('lic').hidden) return; if (e.key === 'Escape') $('lic').hidden = true; if (!$('lic').contains(e.target)) e.stopPropagation() }, true)
+
   // ---------- small helpers: toast, modal, menu
 
   var toastT
@@ -141,8 +190,8 @@
       b.oncontextmenu = function (e) {
         e.preventDefault()
         menu(e.clientX, e.clientY, [
-          { label: t('Rename…'), fn: async function () { var n = await modal({ title: t('Rename album'), input: a.name, ok: t('Save') }); if (n) { await inv('album_rename', { id: a.id, name: n }); side(); if (S.album === a.id) title() } } },
-          { label: t('Delete album'), danger: true, fn: async function () { if (await modal({ title: t('Delete “{name}”?', { name: a.name }), text: t('Only the album goes. The photos stay as they are.'), ok: t('Delete') })) { await inv('album_delete', { id: a.id }); if (S.album === a.id) go('all'); else side() } } }
+          { label: t('Rename…'), fn: async function () { if (!may()) return; var n = await modal({ title: t('Rename album'), input: a.name, ok: t('Save') }); if (n) { await inv('album_rename', { id: a.id, name: n }); side(); if (S.album === a.id) title() } } },
+          { label: t('Delete album'), danger: true, fn: async function () { if (may() && await modal({ title: t('Delete “{name}”?', { name: a.name }), text: t('Only the album goes. The photos stay as they are.'), ok: t('Delete') })) { await inv('album_delete', { id: a.id }); if (S.album === a.id) go('all'); else side() } } }
         ])
       }
       al.appendChild(b)
@@ -413,6 +462,7 @@
     repaint(ids); paintSel()
   }
   async function rate(ids, v) {
+    if (!may()) return
     if (!ids.length) return
     await inv('set_rating', { ids: ids, value: v })
     patch(ids, function (it) { it.r = v })
@@ -420,6 +470,7 @@
     viewerSync()
   }
   async function label(ids, v) {
+    if (!may()) return
     if (!ids.length) return
     var all = ids.every(function (id) { return S.items[S.at.get(id)].l === v })
     if (all) v = ''
@@ -429,6 +480,7 @@
     viewerSync()
   }
   async function fav(ids) {
+    if (!may()) return
     if (!ids.length) return
     var v = !ids.every(function (id) { return S.items[S.at.get(id)].f })
     await inv('set_fav', { ids: ids, value: v })
@@ -462,6 +514,7 @@
     if (r) toast(t1(r.copied, '1 copy in {to}', '{n} copies in {to}').replace('{to}', r.dest.split('/').pop()), 3600)
   }
   function albumMenu(x, y) {
+    if (!may()) return
     var ids = target(); if (!ids.length) return
     var list = S.albums.map(function (a) {
       return { label: a.name, fn: async function () { await inv('album_add', { id: a.id, ids: ids }); toast(t('Added to “{name}”', { name: a.name })); side() } }
@@ -475,6 +528,7 @@
     menu(x, y, list)
   }
   async function unalbum() {
+    if (!may()) return
     var ids = target(); if (!ids.length || S.view !== 'album') return
     await inv('album_remove', { id: S.album, ids: ids })
     S.sel.clear(); side(); load(true)
@@ -543,6 +597,7 @@
   function bad(err) { var m = String(err); return m === 'no-folder' ? t('The folder was not found') : m.indexOf('inside:') === 0 ? t('Already in the library, inside {name}', { name: m.slice(7) }) : m }
   $('src-add').onclick = addFolder
   $('album-new').onclick = async function () {
+    if (!may()) return
     var ids = Array.from(S.sel)
     var n = await modal({ title: t('New album'), text: ids.length ? t1(ids.length, 'The chosen one goes in it.', 'The {n} you chose go in it.') : t('Then choose photos and press Album.'), input: '', ok: t('Create') })
     if (n == null) return
@@ -708,7 +763,7 @@
 
   var cmp = { ids: [], zoom: false }
   async function compare() {
-    var ids = target().slice(0, 4); if (ids.length < 2) return
+    var ids = target().slice(0, 4); if (ids.length < 2 || !may()) return
     cmp.ids = ids; cmp.zoom = false
     var g = $('c-grid'); g.innerHTML = ''
     g.style.gridTemplateColumns = ids.length === 2 ? '1fr 1fr' : ids.length === 3 ? '1fr 1fr 1fr' : '1fr 1fr'
@@ -811,6 +866,9 @@
     inv('update_install').catch(function (e) { toast(String(e)) })
   })
   T.event.listen('update', function (e) { paintUpd(e.payload) })
+  $('sub').onclick = subscription
+  T.event.listen('licence', function (e) { gotLic(e.payload) })
+  inv('licence_state').then(gotLic).catch(function () {})
   inv('update_state').then(paintUpd).catch(function () {})
 
   // ---------- language: the words that stand in index.html, then everything drawn from here

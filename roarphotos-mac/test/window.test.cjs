@@ -45,6 +45,23 @@ const shot = (p, n) => OUT && p.screenshot({ path: `${OUT}/${n}.png` })
   // nobody's library yet: English for a stranger, the two ways in, no folder twice
   a = await open({ win: { EMPTY: true } }); p = a.pg; await shot(p, 'empty'); assert((await p.locator('#empty').innerText()).includes('in one place')); await p.click('#e-pics'); await p.waitForTimeout(300); assert.equal((await p.evaluate(() => CALLS.find((c) => c[0] === 'add_source')[1].path)), '/Users/you/Pictures'); await a.end()
   a = await open({ win: { EMPTY: true, REFUSE: 'inside:/Volumes/SHOOTS' } }); p = a.pg; await p.click('#e-add'); await p.waitForTimeout(300); assert((await p.locator('#toast').innerText()).startsWith('Already in the library')); assert.deepEqual(a.errors, []); await a.end()
+  // the subscription: what it holds asks for it, what belongs to the person never does
+  const none = { selling: true, ok: false, state: 'none', key: '' }
+  a = await open({ lang: 'en', win: { LIC: none } }); p = a.pg
+  const did = (c) => p.evaluate((c) => CALLS.some((x) => x[0] === c), c), lic = p.locator('#lic'), shut = async () => { assert(await lic.isVisible()); await p.click('#lic-x'); assert(await lic.isHidden()) }
+  await p.locator('.t').nth(0).locator('.ck').click({ force: true }); await p.locator('.t').nth(2).click({ modifiers: ['Shift'] })
+  await p.keyboard.press('4'); await p.waitForTimeout(200); await shot(p, 'sub-none'); await shut(); await p.keyboard.press('7'); await shut(); await p.keyboard.press('f'); await shut(); await p.keyboard.press('c'); await shut(); await p.click('#sel-album'); await shut(); await p.click('#album-new'); await shut()
+  for (const c of ['set_rating', 'set_label', 'set_fav', 'album_create']) assert(!await did(c), c)
+  await p.click('#sel-export'); await p.waitForTimeout(200); assert(await did('export') && await lic.isHidden()); await p.keyboard.press('h'); await p.waitForTimeout(200); assert(await did('set_hidden') && await lic.isHidden())
+  await p.locator('.t').nth(0).click(); await p.waitForTimeout(200); assert(await p.locator('#viewer').isVisible()); await p.keyboard.press('Escape')
+  await p.click('#sub'); await p.fill('#lic-key', 'RFX-ZZZZ-ZZZZ-ZZZZ-ZZZZ'); await p.click('#lic-ok'); await p.waitForTimeout(200); assert.equal(await p.locator('#lic-err').innerText(), 'This licence key does not exist.')
+  await p.fill('#lic-key', 'RFX-ABCD-EFGH-JKLM-NPQR'); await p.keyboard.press('Enter'); await p.waitForTimeout(300); assert(await lic.isHidden())
+  await p.locator('.t').nth(0).locator('.ck').click({ force: true }); await p.keyboard.press('4'); await p.waitForTimeout(200); assert(await did('set_rating'))
+  await p.click('#sub'); await p.waitForTimeout(300); assert((await lic.innerText()).includes('renews on 2 February 2027')); await shot(p, 'sub-on')
+  await p.evaluate(() => { window.PLAN = { plan: 'month', cancels_at: '2027-02-02T10:00:00Z' } }); await p.click('#lic-x'); await p.click('#sub'); await p.waitForTimeout(200); assert((await lic.innerText()).includes('stops on')); await p.click('#lic [data-go=cancel]'); await p.waitForTimeout(300); assert((await lic.innerText()).includes('renews'))
+  await p.click('#lic-leave'); await p.waitForTimeout(200); assert((await lic.innerText()).includes('by subscription')); assert.deepEqual(a.errors, []); await a.end()
+  a = await open({ lang: 'el', win: { LIC: { ...none, state: 'ended' } } }); await a.pg.click('#sub'); await a.pg.waitForTimeout(400); await shot(a.pg, 'sub-el'); assert((await a.pg.locator('#lic').innerText()).includes('έληξε')); await a.end()
+  a = await open({ lang: 'en' }); assert(await a.pg.locator('#sub').isHidden()); await a.end()
   // someone who had RoarPhotos before, when it was only Greek, still finds it Greek
   a = await open({ lang: '' }); p = a.pg; await p.evaluate(() => localStorage.setItem('rp', '{"tile":200}')); await p.reload(); await p.waitForTimeout(500); assert.equal(await p.locator('#title').innerText(), 'Όλα'); await a.end()
   console.log('ok')

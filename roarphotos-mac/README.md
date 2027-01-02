@@ -47,7 +47,13 @@ offline, first for macOS".
 RoarPhotos updates itself (src-tauri/src/update.rs): every two hours it reads latest.json from the release `roarphotos`,
 downloads RoarPhotos.app.zip with the Mac's curl, unpacks it with ditto, checks that it carries our own signature, and the
 side shows "Restart to update"; restarting (or quitting) swaps the app. Opened outside Applications it offers once per
-start to move itself there. Only the check goes online; no photo, name or path is sent.
+start to move itself there. Only the check and the licence key go online; no photo, name or path is sent.
+
+## The subscription
+
+`src-tauri/src/licence.rs`, the same rules as RoarMorph's src/licence.js. `SELLING` is false until the order can be paid on
+roarstars.com: until then everything is open. Stars, colours, albums and Compare need it; seeing, searching, hiding, opening,
+exporting and the Trash never do, so nobody loses the way to their own photos.
 
 ## Next
 
