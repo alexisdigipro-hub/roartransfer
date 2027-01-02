@@ -5,14 +5,25 @@
   var inv = function (c, a) { return T.core.invoke(c, a || {}) }
   var fileUrl = function (p) { return T.core.convertFileSrc(p) }
   var $ = function (id) { return document.getElementById(id) }
-  var nf = function (n) { return Number(n || 0).toLocaleString('el-GR') }
+  var nf = function (n) { return Number(n || 0).toLocaleString(LOC()) }
 
   var LABELS = ['red', 'yellow', 'green', 'blue', 'purple']
-  var LABEL_NAME = { red: 'Κόκκινο', yellow: 'Κίτρινο', green: 'Πράσινο', blue: 'Μπλε', purple: 'Μωβ' }
-  var MONTHS = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος']
-  var VIEW_NAME = { all: 'Όλα', photos: 'Φωτογραφίες', videos: 'Βίντεο', favs: 'Αγαπημένα', hidden: 'Κρυμμένα' }
+  var LABEL_NAME = { red: 'Red', yellow: 'Yellow', green: 'Green', blue: 'Blue', purple: 'Purple' }
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  var VIEW_NAME = { all: 'All', photos: 'Photos', videos: 'Videos', favs: 'Favourites', hidden: 'Hidden' }
+  var STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 6 6.500.8-4.800 4.500 1.200 6.500L12 17.200l-5.700 3.200 1.200-6.500L2.700 9.400l6.500-.8z"/></svg>'
+  var FOLDER = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'
 
   var keep = (function () { try { return JSON.parse(localStorage.getItem('rp') || '{}') } catch (e) { return {} } })()
+  // English is the app's own language, Greek the choice (words.js). Whoever had RoarPhotos while it spoke only Greek keeps Greek
+  if (!keep.lang) { keep.lang = localStorage.getItem('rp') || (navigator.language || '').slice(0, 2) === 'el' ? 'el' : 'en'; save() }
+  function LOC() { return keep.lang === 'el' ? 'el-GR' : 'en-GB' }
+  function t(s, v) {
+    var x = keep.lang === 'el' ? window.EL[s] || s : s
+    return v ? x.replace(/\{(\w+)\}/g, function (_, k) { return k in v ? v[k] : _ }) : x
+  }
+  // one or many: t1(n, 'One photo', '{n} photos')
+  function t1(n, one, many) { return t(n === 1 ? one : many, { n: nf(n) }) }
   function save() { try { localStorage.setItem('rp', JSON.stringify(keep)) } catch (e) {} }
 
   var S = {
@@ -37,8 +48,8 @@
       var m = $('modal'), c = $('modal-card')
       c.innerHTML = '<h4>' + esc(o.title) + '</h4>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') +
         (o.input != null ? '<input id="m-in" spellcheck="false">' : '') +
-        '<div class="row"><button class="btn ghost" id="m-no">' + esc(o.no || 'Άκυρο') + '</button>' +
-        '<button class="btn" id="m-ok">' + esc(o.ok || 'OK') + '</button></div>'
+        '<div class="row2"><button class="btn" id="m-no">' + esc(o.no || t('Cancel')) + '</button>' +
+        '<button class="btn main" id="m-ok">' + esc(o.ok || 'OK') + '</button></div>'
       m.hidden = false
       var inp = $('m-in')
       if (inp) { inp.value = o.input; setTimeout(function () { inp.focus(); inp.select() }, 30) } else setTimeout(function () { $('m-ok').focus() }, 30)
@@ -75,17 +86,17 @@
   // ---------- dates
 
   function parts(t) { return { y: +t.slice(0, 4), m: +t.slice(5, 7), d: +t.slice(8, 10) } }
-  function dayTitle(t) {
-    var p = parts(t), dt = new Date(p.y, p.m - 1, p.d), now = new Date()
+  function dayTitle(at) {
+    var p = parts(at), dt = new Date(p.y, p.m - 1, p.d), now = new Date()
     var today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
     var diff = Math.round((today - dt) / 864e5)
-    if (diff === 0) return 'Σήμερα'
-    if (diff === 1) return 'Χθες'
-    return dt.toLocaleDateString('el-GR', { weekday: 'short', day: 'numeric', month: 'long', year: p.y === now.getFullYear() ? undefined : 'numeric' })
+    if (diff === 0) return t('Today')
+    if (diff === 1) return t('Yesterday')
+    return dt.toLocaleDateString(LOC(), { weekday: 'short', day: 'numeric', month: 'long', year: p.y === now.getFullYear() ? undefined : 'numeric' })
   }
   function longDate(t) {
     var p = parts(t), dt = new Date(p.y, p.m - 1, p.d, +t.slice(11, 13), +t.slice(14, 16))
-    return dt.toLocaleDateString('el-GR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + t.slice(11, 16)
+    return dt.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + t.slice(11, 16)
   }
   function dur(s) {
     if (s == null) return ''
@@ -120,9 +131,9 @@
   async function side() {
     var r = await Promise.all([inv('counts'), inv('albums'), inv('sources'), inv('cameras')])
     S.counts = r[0]; S.albums = r[1]; S.sources = r[2]
-    ;['all', 'photos', 'videos', 'favs', 'hidden'].forEach(function (k) { $('n-' + k).textContent = S.counts[k] ? nf(S.counts[k]) : '' })
+    ;['favs', 'hidden'].forEach(function (k) { $('n-' + k).textContent = S.counts[k] ? nf(S.counts[k]) : '' })
     var al = $('albums'); al.innerHTML = ''
-    if (!S.albums.length) al.innerHTML = '<div class="hint">Κανένα ακόμα</div>'
+    if (!S.albums.length) al.innerHTML = '<div class="hint">' + t('None yet') + '</div>'
     S.albums.forEach(function (a) {
       var b = document.createElement('div'); b.className = 'row' + (S.view === 'album' && S.album === a.id ? ' on' : '')
       b.innerHTML = '<span class="cov"' + (a.cover ? ' style="background-image:url(\'' + thumbUrl(a.cover) + '\')"' : '') + '></span><span class="nm">' + esc(a.name) + '</span><span class="n">' + (a.count ? nf(a.count) : '') + '</span>'
@@ -130,48 +141,46 @@
       b.oncontextmenu = function (e) {
         e.preventDefault()
         menu(e.clientX, e.clientY, [
-          { label: 'Μετονομασία…', fn: async function () { var n = await modal({ title: 'Μετονομασία άλμπουμ', input: a.name, ok: 'Αποθήκευση' }); if (n) { await inv('album_rename', { id: a.id, name: n }); side(); if (S.album === a.id) title() } } },
-          { label: 'Διαγραφή άλμπουμ', danger: true, fn: async function () { if (await modal({ title: 'Διαγραφή «' + a.name + '»;', text: 'Σβήνεται μόνο το άλμπουμ. Οι φωτογραφίες μένουν όπως είναι.', ok: 'Διαγραφή' })) { await inv('album_delete', { id: a.id }); if (S.album === a.id) go('all'); else side() } } }
+          { label: t('Rename…'), fn: async function () { var n = await modal({ title: t('Rename album'), input: a.name, ok: t('Save') }); if (n) { await inv('album_rename', { id: a.id, name: n }); side(); if (S.album === a.id) title() } } },
+          { label: t('Delete album'), danger: true, fn: async function () { if (await modal({ title: t('Delete “{name}”?', { name: a.name }), text: t('Only the album goes. The photos stay as they are.'), ok: t('Delete') })) { await inv('album_delete', { id: a.id }); if (S.album === a.id) go('all'); else side() } } }
         ])
       }
       al.appendChild(b)
     })
     var so = $('sources'); so.innerHTML = ''
-    if (!S.sources.length) so.innerHTML = '<div class="hint">Πρόσθεσε έναν φάκελο</div>'
+    if (!S.sources.length) so.innerHTML = '<div class="hint">' + t('None yet') + '</div>'
     S.sources.forEach(function (s) {
       var nm = s.path.split('/').filter(Boolean).pop() || s.path
       var b = document.createElement('div'); b.className = 'row' + (s.online ? '' : ' off') + (S.view === 'source' && S.source === s.id ? ' on' : '')
-      b.title = s.path + (s.online ? '' : '\nΔεν είναι συνδεδεμένος τώρα')
-      b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="nm">' + esc(nm) + '</span><span class="n">' + (s.count ? nf(s.count) : '') + '</span>'
+      b.title = s.path + (s.online ? '' : '\n' + t('Not connected now'))
+      b.innerHTML = FOLDER + '<span class="nm">' + esc(nm) + '</span><span class="n">' + (s.count ? nf(s.count) : '') + '</span>'
       b.onclick = function () { go('source', s.id) }
       b.oncontextmenu = function (e) {
         e.preventDefault()
         menu(e.clientX, e.clientY, [
-          { label: 'Άνοιγμα στο Finder', fn: function () { inv('open_folder', { path: s.path }) } },
-          { label: 'Σάρωση ξανά', fn: function () { inv('rescan') } },
+          { label: t('Open in Finder'), fn: function () { inv('open_folder', { path: s.path }) } },
+          { label: t('Look for new photos'), fn: function () { inv('rescan') } },
           '-',
-          { label: 'Αφαίρεση από τη βιβλιοθήκη', danger: true, fn: async function () { if (await modal({ title: 'Αφαίρεση «' + nm + '»;', text: 'Τα αρχεία μένουν στον δίσκο, δεν σβήνεται τίποτα. Χάνονται μόνο τα αστέρια, τα χρώματα και τα άλμπουμ τους εδώ.', ok: 'Αφαίρεση' })) { await inv('remove_source', { id: s.id }); if (S.source === s.id) go('all'); else { side(); load(true) } } } }
+          { label: t('Remove from the library'), danger: true, fn: async function () { if (await modal({ title: t('Remove “{name}”?', { name: nm }), text: t('The files stay on the disk. Their stars, colours and places in albums here are lost.'), ok: t('Remove') })) { await inv('remove_source', { id: s.id }); if (S.source === s.id) go('all'); else { side(); load(true) } } } }
         ])
       }
       so.appendChild(b)
     })
     var cam = $('f-cam'), was = cam.value
-    cam.innerHTML = '<option value="">Όλες οι κάμερες</option>' + r[3].map(function (c) { return '<option>' + esc(c) + '</option>' }).join('')
-    cam.value = r[3].indexOf(was) >= 0 ? was : ''
-    document.querySelectorAll('.nav [data-view]').forEach(function (b) { b.classList.toggle('on', b.dataset.view === S.view) })
+    cam.innerHTML = '<option value="">' + t('All cameras') + '</option>' + r[3].map(function (c) { return '<option>' + esc(c) + '</option>' }).join('')
+    cam.value = r[3].indexOf(was) >= 0 ? was : ''; cam.classList.toggle('set', !!cam.value)
+    document.querySelectorAll('[data-view]').forEach(function (b) { b.classList.toggle('on', b.dataset.view === S.view) })
   }
 
   function title() {
-    var t = VIEW_NAME[S.view] || ''
-    if (S.view === 'album') { var a = S.albums.find(function (x) { return x.id === S.album }); t = a ? a.name : 'Άλμπουμ' }
-    if (S.view === 'source') { var s = S.sources.find(function (x) { return x.id === S.source }); t = s ? s.path.split('/').filter(Boolean).pop() : 'Φάκελος' }
-    $('title').textContent = t
+    var n = t(VIEW_NAME[S.view] || '')
+    if (S.view === 'album') { var a = S.albums.find(function (x) { return x.id === S.album }); n = a ? a.name : t('Album') }
+    if (S.view === 'source') { var s = S.sources.find(function (x) { return x.id === S.source }); n = s ? s.path.split('/').filter(Boolean).pop() : t('Folder') }
+    $('title').textContent = n
     var p = 0, v = 0; S.items.forEach(function (it) { if (it.k === 'v') v++; else p++ })
-    var bits = [nf(S.items.length) + (S.items.length === 1 ? ' στοιχείο' : ' στοιχεία')]
-    if (p && v) bits.push(nf(p) + ' φωτ.', nf(v) + ' βίντεο')
-    $('subtitle').textContent = S.items.length ? bits.join(' · ') : ''
+    $('subtitle').textContent = [p && t1(p, '1 photo', '{n} photos'), v && t1(v, '1 video', '{n} videos')].filter(Boolean).join(', ')
     $('sel-unalbum').hidden = S.view !== 'album'
-    $('sel-hide').textContent = S.view === 'hidden' ? 'Επαναφορά' : 'Απόκρυψη'
+    $('sel-hide').textContent = S.view === 'hidden' ? t('Show again') : t('Hide')
   }
 
   function go(view, id) {
@@ -187,7 +196,7 @@
   }, { root: $('scroll'), rootMargin: '1600px 0px' })
 
   function geom() {
-    var w = $('grid').clientWidth || 800, tile = keep.tile || 170, gap = 3
+    var w = $('grid').clientWidth || 800, tile = keep.tile || 170, gap = 6
     var cols = Math.max(1, Math.floor((w + gap) / (tile + gap)))
     var side = (w - gap * (cols - 1)) / cols
     return { cols: cols, side: side, gap: gap }
@@ -197,7 +206,7 @@
     var g = $('grid'); g.innerHTML = ''; io.disconnect(); S.tileEl.clear(); S.secs = []
     var items = S.items, ym = '', y = ''
     var years = []
-    $('empty').hidden = !!items.length
+    $('empty').hidden = !!items.length; $('scroll').classList.toggle('none', !items.length); document.body.classList.toggle('nothing', !items.length && !S.sources.length)
     if (!items.length) { empty(); $('years').innerHTML = ''; title(); return }
     var G = geom()
     var frag = document.createDocumentFragment()
@@ -208,13 +217,13 @@
       if (m !== ym) {
         ym = m
         var h = document.createElement('h2'); h.className = 'month'; h.dataset.ym = m
-        h.textContent = MONTHS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4)
+        h.innerHTML = t(MONTHS[+m.slice(5, 7) - 1]) + ' <b>' + m.slice(0, 4) + '</b>'
         frag.appendChild(h)
         if (m.slice(0, 4) !== y) { y = m.slice(0, 4); years.push({ y: y, el: h }) }
       }
       var sec = document.createElement('div'); sec.className = 'sec'; sec._a = i; sec._b = j
       var n = j - i
-      sec.innerHTML = '<div class="day">' + esc(dayTitle(items[i].t)) + '<small>' + nf(n) + '</small><button class="pick">Επιλογή όλων</button></div>'
+      sec.innerHTML = '<div class="day"><span>' + esc(dayTitle(items[i].t)) + '<small>' + nf(n) + '</small></span><button class="pick">' + t('Select the day') + '</button></div>'
       var tiles = document.createElement('div'); tiles.className = 'tiles'
       var rows = Math.ceil(n / G.cols)
       tiles.style.height = (rows * G.side + (rows - 1) * G.gap) + 'px'
@@ -263,7 +272,8 @@
       }
       var ck = document.createElement('span'); ck.className = 'ck'; d.appendChild(ck)
     }
-    var old = d.querySelectorAll('.dur,.badges,.hrt'); old.forEach(function (x) { x.remove() })
+    var old = d.querySelectorAll('.shade,.dur,.badges,.hrt'); old.forEach(function (x) { x.remove() })
+    if (it.k === 'v' || it.r || it.l) { var sh = document.createElement('span'); sh.className = 'shade'; d.appendChild(sh) }
     if (it.k === 'v') { var du = document.createElement('span'); du.className = 'dur'; du.textContent = dur(it.d); d.appendChild(du) }
     if (it.r || it.l) {
       var b = document.createElement('span'); b.className = 'badges'
@@ -282,21 +292,29 @@
     })
   }
 
+  // the first page, for whoever opens it with nothing in it: two ways in, and what happens to the files
   function empty() {
-    var e = $('empty')
+    var e = $('empty'), h = function (s) { return esc(t(s)).replace(/\*(.+?)\*/, '<b>$1</b>') }
     if (!S.sources.length) {
-      e.innerHTML = '<h2>Οι φωτογραφίες σου, στο Mac σου</h2><p>Διάλεξε έναν φάκελο ή έναν εξωτερικό δίσκο με φωτογραφίες και βίντεο. Το RoarPhotos τα διαβάζει από εκεί που είναι: δεν τα αντιγράφει, δεν τα μετακινεί και δεν τα ανεβάζει πουθενά.</p><button class="btn" id="e-add">Προσθήκη φακέλου</button><p style="margin:16px 0 0;font-size:12px">ή σύρε έναν φάκελο εδώ</p>'
+      e.innerHTML = '<h2>' + h('Your photos and videos,') + '<br>' + h('*in one place*.') + '</h2><p>' + h('Choose where they are. RoarPhotos shows them by date and leaves every file where it is.') + '</p>' +
+        '<div class="drops"><div class="dropc">' + FOLDER + '<b>' + h('A folder or a drive') + '</b><span>' + h('A shoot, an archive, an external drive.') + '</span><button class="btn main" id="e-add">' + h('Choose…') + '</button></div>' +
+        '<div class="dropc"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg><b>' + h('The Pictures folder') + '</b><span>' + h('The one every Mac has.') + '</span><button class="btn" id="e-pics">' + h('Add') + '</button></div></div>' +
+        '<p class="note">' + h('You can also drop a folder anywhere on this window.') + ' ' + APPLE() + '</p>'
       $('e-add').onclick = addFolder
+      $('e-pics').onclick = async function () { var p = await inv('pictures'); if (p) addPath(p) }
     } else if (S.busy && S.view === 'all') {
-      e.innerHTML = '<h2>Διαβάζω τους φακέλους σου…</h2><p>Οι φωτογραφίες εμφανίζονται μόλις βρεθούν.</p>'
+      e.innerHTML = '<h2>' + h('Reading your folders…') + '</h2><p>' + h('Photos show here as they are found.') + '</p>'
     } else {
       var any = S.f.text || S.f.min_rating || S.f.label || S.f.camera
-      e.innerHTML = '<h2>' + (any ? 'Τίποτα με αυτά τα φίλτρα' : 'Άδειο εδώ') + '</h2><p>' +
-        (any ? 'Δοκίμασε λιγότερα φίλτρα ή άλλη αναζήτηση.' : S.view === 'album' ? 'Διάλεξε φωτογραφίες στη βιβλιοθήκη και πάτα «Σε άλμπουμ».' : S.view === 'favs' ? 'Πάτα F ή την καρδιά σε μια φωτογραφία.' : '') + '</p>' +
-        (any ? '<button class="btn ghost" id="e-clear">Καθάρισμα φίλτρων</button>' : '')
+      var say = any ? 'Try fewer filters or another word.' : S.view === 'album' ? 'Choose photos in the library and press Album.' : S.view === 'favs' ? 'Press F on a photo, or the heart.' : S.view === 'hidden' ? 'What you hide waits here.' : ''
+      e.innerHTML = '<h2>' + h(any ? 'Nothing matches' : 'Nothing here yet') + '</h2>' + (say ? '<p>' + h(say) + '</p>' : '') +
+        (any ? '<button class="btn" id="e-clear">' + h('Clear the filters') + '</button>' : say ? '' : '<p>' + APPLE() + '</p><button class="btn main" id="e-add">' + h('Add a folder') + '</button>')
       if (any) $('e-clear').onclick = clearFilters
+      else if (!say) $('e-add').onclick = addFolder
     }
   }
+  // the one thing that surprises people: what Apple's Photos keeps is inside its own library, which no other app should touch
+  function APPLE() { return esc(t('Photos kept inside Apple’s Photos app do not show: export them to a folder first (File, Export).')) }
 
   var reflowT
   addEventListener('resize', function () { clearTimeout(reflowT); reflowT = setTimeout(reflow, 120) })
@@ -324,7 +342,7 @@
     var n = S.sel.size
     $('selbar').hidden = !n
     if (!n) return
-    $('sel-n').textContent = n === 1 ? '1 επιλεγμένο' : nf(n) + ' επιλεγμένα'
+    $('sel-n').textContent = t1(n, '1 selected', '{n} selected')
     var its = Array.from(S.sel).map(function (id) { return S.items[S.at.get(id)] })
     var r = its.every(function (x) { return x.r === its[0].r }) ? its[0].r : 0
     var l = its.every(function (x) { return x.l === its[0].l }) ? its[0].l : ''
@@ -359,16 +377,16 @@
       for (k = sec._a; k < sec._b; k++) { if (all) S.sel.delete(S.items[k].id); else S.sel.add(S.items[k].id) }
       paintSel(); return
     }
-    var t = e.target.closest('.t'); if (!t) return
-    var i = S.at.get(+t.dataset.id)
+    var el = e.target.closest('.t'); if (!el) return
+    var i = S.at.get(+el.dataset.id)
     if (e.shiftKey) select(i, 'range')
     else if (e.metaKey || e.target.classList.contains('ck') || S.sel.size) select(i, 'toggle')
     else { S.cur = i; openViewer(i) }
   })
   $('grid').addEventListener('contextmenu', function (e) {
-    var t = e.target.closest('.t'); if (!t) return
+    var el = e.target.closest('.t'); if (!el) return
     e.preventDefault()
-    var id = +t.dataset.id, i = S.at.get(id)
+    var id = +el.dataset.id, i = S.at.get(id)
     if (!S.sel.has(id)) select(i)
     itemMenu(e.clientX, e.clientY)
   })
@@ -376,15 +394,15 @@
   function itemMenu(x, y) {
     var ids = target(), one = ids.length === 1 ? ids[0] : null
     var list = []
-    if (one) list.push({ label: 'Άνοιγμα', fn: function () { openViewer(S.at.get(one)) } },
-      { label: 'Εμφάνιση στο Finder', fn: function () { inv('reveal', { id: one }) } },
-      { label: 'Άνοιγμα με την προεπιλεγμένη εφαρμογή', fn: function () { inv('open_file', { id: one }) } }, '-')
-    list.push({ label: 'Σε άλμπουμ…', fn: function () { albumMenu(x, y) } })
-    if (S.view === 'album') list.push({ label: 'Βγάλε από το άλμπουμ', fn: unalbum })
-    if (ids.length >= 2 && ids.length <= 4) list.push({ label: 'Σύγκριση', fn: compare })
-    list.push({ label: 'Εξαγωγή αντιγράφων…', fn: exportSel }, '-',
-      { label: S.view === 'hidden' ? 'Επαναφορά' : 'Απόκρυψη', fn: hide },
-      { label: 'Μεταφορά στον Κάδο', danger: true, fn: trash })
+    if (one) list.push({ label: t('Open'), fn: function () { openViewer(S.at.get(one)) } },
+      { label: t('Show in Finder'), fn: function () { inv('reveal', { id: one }) } },
+      { label: t('Open in its own app'), fn: function () { inv('open_file', { id: one }) } }, '-')
+    list.push({ label: t('Add to album…'), fn: function () { albumMenu(x, y) } })
+    if (S.view === 'album') list.push({ label: t('Take out of the album'), fn: unalbum })
+    if (ids.length >= 2 && ids.length <= 4) list.push({ label: t('Compare'), fn: compare })
+    list.push({ label: t('Export copies…'), fn: exportSel }, '-',
+      { label: S.view === 'hidden' ? t('Show again') : t('Hide'), fn: hide },
+      { label: t('Move to Trash'), danger: true, fn: trash })
     menu(x, y, list)
   }
 
@@ -423,37 +441,36 @@
     var ids = target(); if (!ids.length) return
     var v = S.view !== 'hidden'
     await inv('set_hidden', { ids: ids, value: v })
-    toast(v ? (ids.length === 1 ? 'Κρύφτηκε. Θα το βρεις στα Κρυμμένα.' : nf(ids.length) + ' κρύφτηκαν. Θα τα βρεις στα Κρυμμένα.') : 'Επανήλθαν στη βιβλιοθήκη.')
+    toast(v ? t1(ids.length, 'Hidden. It is under Hidden.', '{n} hidden. They are under Hidden.') : t('Back in the library.'))
     S.sel.clear(); side(); load(true)
   }
   async function trash() {
     var ids = target(); if (!ids.length) return
     var ok = await modal({
-      title: ids.length === 1 ? 'Στον Κάδο;' : nf(ids.length) + ' αρχεία στον Κάδο;',
-      text: 'Τα αρχεία πάνε στον Κάδο του Mac, από εκεί τα επαναφέρεις αν το μετανιώσεις.', ok: 'Στον Κάδο'
+      title: t1(ids.length, 'Move this file to the Trash?', 'Move {n} files to the Trash?'),
+      text: t('The original leaves its folder. You can put it back from the Mac’s Trash.'), ok: t('Move to Trash')
     })
     if (!ok) return
     var n = await inv('move_to_trash', { ids: ids })
-    toast(n === ids.length ? 'Μεταφέρθηκαν στον Κάδο.' : nf(n) + ' από ' + nf(ids.length) + ' πήγαν στον Κάδο. Τα υπόλοιπα δεν σβήνονται (δίσκος μόνο για ανάγνωση;).')
+    toast(n === ids.length ? t('In the Trash.') : t('{n} of {all} went to the Trash. The rest cannot be deleted, their drive may be read only.', { n: nf(n), all: nf(ids.length) }))
     S.sel.clear(); side(); await load(true)
     if (!$('viewer').hidden) { if (!S.items.length) closeViewer(); else { S.vi = Math.min(S.vi, S.items.length - 1); drawViewer() } }
   }
   async function exportSel() {
     var ids = target(); if (!ids.length) return
-    toast('Διάλεξε τον φάκελο όπου θα πάνε τα αντίγραφα')
     var r = await inv('export', { ids: ids })
-    if (r) toast(nf(r.copied) + ' αντίγραφα στο ' + r.dest.split('/').pop(), 3600)
+    if (r) toast(t1(r.copied, '1 copy in {to}', '{n} copies in {to}').replace('{to}', r.dest.split('/').pop()), 3600)
   }
   function albumMenu(x, y) {
     var ids = target(); if (!ids.length) return
     var list = S.albums.map(function (a) {
-      return { label: a.name, fn: async function () { await inv('album_add', { id: a.id, ids: ids }); toast('Μπήκαν στο «' + a.name + '»'); side() } }
+      return { label: a.name, fn: async function () { await inv('album_add', { id: a.id, ids: ids }); toast(t('Added to “{name}”', { name: a.name })); side() } }
     })
     if (list.length) list.push('-')
-    list.push({ label: 'Νέο άλμπουμ…', fn: async function () {
-      var n = await modal({ title: 'Νέο άλμπουμ', text: nf(ids.length) + (ids.length === 1 ? ' στοιχείο θα μπει μέσα.' : ' στοιχεία θα μπουν μέσα.'), input: '', ok: 'Δημιουργία' })
+    list.push({ label: t('New album…'), fn: async function () {
+      var n = await modal({ title: t('New album'), text: t1(ids.length, 'The chosen one goes in it.', 'The {n} you chose go in it.'), input: '', ok: t('Create') })
       if (n == null) return
-      await inv('album_create', { name: n, ids: ids }); toast('Το άλμπουμ φτιάχτηκε'); side()
+      await inv('album_create', { name: n.trim() || t('New album'), ids: ids }); toast(t('Album created')); side()
     } })
     menu(x, y, list)
   }
@@ -475,7 +492,7 @@
   function stars(el, v, fn) {
     el.innerHTML = ''
     for (var i = 1; i <= 5; i++) (function (i) {
-      var b = document.createElement('button'); b.textContent = '★'; b.title = i + (i === 1 ? ' αστέρι' : ' αστέρια') + ' (' + i + ')'
+      var b = document.createElement('button'); b.innerHTML = STAR; b.title = (el.id === 'f-stars' ? t1(i, '1 star or more', '{n} stars or more') : t1(i, '1 star', '{n} stars') + ' (' + i + ')')
       if (i <= v) b.className = 'on'
       b.onclick = function (e) { e.stopPropagation(); fn(i === v ? 0 : i) }
       el.appendChild(b)
@@ -484,7 +501,7 @@
   function labels(el, v, fn) {
     el.innerHTML = ''
     LABELS.forEach(function (l, i) {
-      var b = document.createElement('button'); b.className = 'l-' + l + (l === v ? ' on' : ''); b.title = LABEL_NAME[l] + (i < 4 ? ' (' + (i + 6) + ')' : '')
+      var b = document.createElement('button'); b.innerHTML = '<i class="l-' + l + '"></i>'; b.className = l === v ? 'on' : ''; b.title = t(LABEL_NAME[l]) + (i < 4 ? ' (' + (i + 6) + ')' : '')
       b.onclick = function (e) { e.stopPropagation(); fn(l) }
       el.appendChild(b)
     })
@@ -496,15 +513,15 @@
     stars($('f-stars'), S.f.min_rating, function (v) { S.f.min_rating = v; paintFilters(); load() })
     labels($('f-label'), S.f.label, function (l) { S.f.label = S.f.label === l ? '' : l; paintFilters(); load() })
     $('sort').classList.toggle('asc', S.f.asc)
-    $('sort').title = S.f.asc ? 'Παλαιότερα πρώτα' : 'Νεότερα πρώτα'
+    $('sort').title = t(S.f.asc ? 'Oldest first' : 'Newest first')
   }
   function clearFilters() {
     S.f.text = ''; S.f.min_rating = 0; S.f.label = ''; S.f.camera = ''
-    $('q').value = ''; $('f-cam').value = ''; paintFilters(); load()
+    $('q').value = ''; $('f-cam').value = ''; $('f-cam').classList.remove('set'); paintFilters(); load()
   }
   var qT
   $('q').addEventListener('input', function () { clearTimeout(qT); qT = setTimeout(function () { S.f.text = $('q').value; load() }, 220) })
-  $('f-cam').onchange = function () { S.f.camera = $('f-cam').value; load() }
+  $('f-cam').onchange = function () { S.f.camera = $('f-cam').value; $('f-cam').classList.toggle('set', !!S.f.camera); load() }
   $('sort').onclick = function () { S.f.asc = !S.f.asc; keep.asc = S.f.asc; save(); paintFilters(); load() }
   $('zoom').value = keep.tile || 170
   document.documentElement.style.setProperty('--tile', (keep.tile || 170) + 'px')
@@ -515,28 +532,32 @@
 
   // ---------- sidebar
 
-  document.querySelectorAll('.nav [data-view]').forEach(function (b) { b.onclick = function () { go(b.dataset.view) } })
+  document.querySelectorAll('[data-view]').forEach(function (b) { b.onclick = function () { go(b.dataset.view) } })
   async function addFolder() {
-    var p = await inv('pick_folder'); if (!p) return
-    try { await inv('add_source', { path: p }); toast('Διαβάζω τον φάκελο…'); side(); load() } catch (err) { toast(String(err), 4000) }
+    var p = await inv('pick_folder'); if (p) addPath(p)
   }
+  async function addPath(p) {
+    try { await inv('add_source', { path: p }); S.busy = true; toast(t('Reading the folder…')); side(); load() } catch (err) { toast(bad(err), 4000) }
+  }
+  // what add_source answers when it cannot: a word, or a word and the folder that already holds it
+  function bad(err) { var m = String(err); return m === 'no-folder' ? t('The folder was not found') : m.indexOf('inside:') === 0 ? t('Already in the library, inside {name}', { name: m.slice(7) }) : m }
   $('src-add').onclick = addFolder
   $('album-new').onclick = async function () {
     var ids = Array.from(S.sel)
-    var n = await modal({ title: 'Νέο άλμπουμ', text: ids.length ? nf(ids.length) + ' επιλεγμένα θα μπουν μέσα.' : 'Μετά διάλεξε φωτογραφίες και πάτα «Σε άλμπουμ».', input: '', ok: 'Δημιουργία' })
+    var n = await modal({ title: t('New album'), text: ids.length ? t1(ids.length, 'The chosen one goes in it.', 'The {n} you chose go in it.') : t('Then choose photos and press Album.'), input: '', ok: t('Create') })
     if (n == null) return
-    var id = await inv('album_create', { name: n, ids: ids }); go('album', id)
+    var id = await inv('album_create', { name: n.trim() || t('New album'), ids: ids }); go('album', id)
   }
 
   // folders dropped on the window join the library
-  T.event.listen('tauri://drag-enter', function () { if (!document.querySelector('.drop-hint')) document.body.insertAdjacentHTML('beforeend', '<div class="drop-hint">Άφησε τον φάκελο για να μπει στη βιβλιοθήκη</div>') })
+  T.event.listen('tauri://drag-enter', function () { if (!document.querySelector('.drop-hint')) document.body.insertAdjacentHTML('beforeend', '<div class="drop-hint">' + t('Drop the folder to add it') + '</div>') })
   T.event.listen('tauri://drag-leave', function () { var d = document.querySelector('.drop-hint'); if (d) d.remove() })
   T.event.listen('tauri://drag-drop', async function (e) {
     var d = document.querySelector('.drop-hint'); if (d) d.remove()
     var paths = (e.payload && e.payload.paths) || [], added = 0, err = ''
-    for (var i = 0; i < paths.length; i++) { try { await inv('add_source', { path: paths[i] }); added++ } catch (x) { err = String(x) } }
-    if (added) { toast(added === 1 ? 'Ο φάκελος μπήκε στη βιβλιοθήκη' : added + ' φάκελοι μπήκαν στη βιβλιοθήκη'); side() }
-    else if (err) toast(err.indexOf('δεν βρέθηκε') >= 0 ? 'Σύρε φακέλους, όχι μεμονωμένα αρχεία' : err, 4000)
+    for (var i = 0; i < paths.length; i++) { try { await inv('add_source', { path: paths[i] }); added++ } catch (x) { err = x } }
+    if (added) { S.busy = true; toast(t1(added, 'The folder is in the library', '{n} folders are in the library')); side(); if (!S.items.length) load() }
+    else if (err) toast(err === 'no-folder' ? t('Drop folders, not single files') : bad(err), 4000)
   })
 
   // ---------- background job: scan and thumbnails
@@ -546,14 +567,14 @@
     var p = e.payload, j = $('job')
     if (p.phase === 'scan') {
       S.busy = true; j.hidden = false
-      $('job-t').textContent = 'Σάρωση «' + p.source + '» · ' + nf(p.done) + ' / ' + nf(p.total)
+      $('job-t').textContent = t('Reading {name}', { name: p.source }) + ', ' + nf(p.done) + ' / ' + nf(p.total)
       $('job-bar').style.width = (p.total ? p.done / p.total * 100 : 0) + '%'
       // while a first big folder is read, show what is found every few seconds (only at the top, so nothing jumps)
       if (Date.now() - lastLoad > 5000 && $('scroll').scrollTop < 40 && $('viewer').hidden) { lastLoad = Date.now(); load(); side() }
     } else if (p.phase === 'done') {
       S.busy = false; j.hidden = true; side(); if (!S.items.length) load()
     } else if (p.phase === 'error') {
-      toast('Κάτι δεν πήγε καλά στη σάρωση: ' + p.error, 5000)
+      toast(t('The folder could not be read: {why}', { why: p.error }), 5000)
     }
   })
   T.event.listen('changed', function () { if ($('viewer').hidden) { lastLoad = Date.now(); side(); load(true) } })
@@ -561,7 +582,7 @@
     var p = e.payload, j = $('job')
     S.busy = p.done < p.total
     j.hidden = !S.busy
-    $('job-t').textContent = 'Μικρογραφίες · ' + nf(p.done) + ' / ' + nf(p.total)
+    $('job-t').textContent = t('Small pictures') + ', ' + nf(p.done) + ' / ' + nf(p.total)
     $('job-bar').style.width = (p.done / p.total * 100) + '%'
     p.ids.forEach(function (x) {
       var i = S.at.get(x[0]); if (i == null) return
@@ -604,13 +625,13 @@
     if (it.k === 'v') {
       var v = document.createElement('video'); v.controls = true; v.autoplay = true; v.playsInline = true
       v.src = fileUrl(path)
-      v.onerror = function () { st.innerHTML = '<div class="msg">Αυτό το βίντεο δεν παίζει εδώ.<br><br><button class="btn ghost" id="v-ext">Άνοιγμα στο QuickTime</button></div>'; $('v-ext').onclick = function () { inv('open_file', { id: it.id }) } }
+      v.onerror = function () { st.innerHTML = '<div class="msg">' + t('This video does not play here.') + '<button class="btn" id="v-ext">' + t('Open in its own app') + '</button></div>'; $('v-ext').onclick = function () { inv('open_file', { id: it.id }) } }
       st.appendChild(v)
     } else {
       if (it.th === 1) { var low = new Image(); low.className = 'low'; low.src = thumbUrl(it.id); st.appendChild(low) }
       var img = new Image(); img.draggable = false
       img.onload = function () { if (low) low.remove() }
-      img.onerror = function () { if (low) { low.style.filter = 'none'; low.style.opacity = 1 } else st.innerHTML = '<div class="msg">Δεν μπορώ να δείξω αυτό το αρχείο.</div>' }
+      img.onerror = function () { if (low) { low.style.filter = 'none'; low.style.opacity = 1 } else st.innerHTML = '<div class="msg">' + t('This file cannot be shown.') + '</div>' }
       img.src = fileUrl(path)
       img.onclick = function (e) { zoomAt(img, e) }
       st.appendChild(img)
@@ -641,28 +662,29 @@
     var it = S.items[S.vi]; if (!it) return
     stars($('v-stars'), it.r, function (v) { rate([it.id], v) })
     labels($('v-labels'), it.l, function (l) { label([it.id], l) })
-    $('v-fav').classList.toggle('on', it.f)
+    $('v-fav').classList.toggle('on', it.f); $('v-info').classList.toggle('on', S.info)
     var m = await inv('item', { id: it.id }).catch(function () { return null })
     if (!m || S.items[S.vi] !== it) return
-    $('v-name').innerHTML = esc(m.name) + '<small>' + nf(S.vi + 1) + ' / ' + nf(S.items.length) + '</small>'
+    $('v-name').innerHTML = esc(m.name) + '<small>' + t('{n} of {all}', { n: nf(S.vi + 1), all: nf(S.items.length) }) + '</small>'
     if (S.info) drawInfo(m)
   }
   function drawInfo(m) {
     var exp = [m.fnum ? 'f/' + (Math.round(m.fnum * 10) / 10) : '', m.exposure || '', m.iso ? 'ISO ' + m.iso : '', m.focal ? Math.round(m.focal) + 'mm' : ''].filter(Boolean)
-    var al = m.albums.map(function (id) { var a = S.albums.find(function (x) { return x.id === id }); return a ? '<span>' + esc(a.name) + '</span>' : '' }).join('')
+    var al = m.albums.map(function (id) { var a = S.albums.find(function (x) { return x.id === id }); return a ? a.name : '' }).filter(Boolean).join(', ')
+    var OUT = '<svg viewBox="0 0 24 24"><path d="M8 16 17 7M9.500 7H17v7.500"/></svg>'.replace(/500/g, '5')
     var rows = [
-      ['Κάμερα', m.camera], ['Φακός', m.lens],
-      ['Διάσταση', m.width && m.height ? m.width + ' × ' + m.height + (m.kind === 'photo' ? ' · ' + (m.width * m.height / 1e6).toFixed(1) + ' MP' : '') : ''],
-      ['Διάρκεια', m.duration ? dur(m.duration) : ''],
-      ['Μέγεθος', size(m.size) + ' · ' + m.ext.toUpperCase()],
-      ['Φάκελος', m.folder],
-      ['Τοποθεσία', m.lat != null ? '<a id="i-map">' + m.lat.toFixed(5) + ', ' + m.lon.toFixed(5) + '</a>' : ''],
-      ['Άλμπουμ', al ? '<div class="albs">' + al + '</div>' : '']
+      ['Camera', m.camera], ['Lens', m.lens],
+      ['Size', m.width && m.height ? m.width + ' × ' + m.height + (m.kind === 'photo' ? ', ' + (m.width * m.height / 1e6).toFixed(1) + ' MP' : '') : ''],
+      ['Length', m.duration ? dur(m.duration) : ''],
+      ['File', m.ext.toUpperCase() + ', ' + size(m.size)],
+      ['Folder', m.folder],
+      ['Place', m.lat != null ? '<button class="lnk" id="i-map">' + m.lat.toFixed(4) + ', ' + m.lon.toFixed(4) + OUT + '</button>' : ''],
+      ['Albums', al]
     ].filter(function (r) { return r[1] })
     $('info').innerHTML = '<h3>' + esc(m.name) + '</h3><div class="when">' + esc(longDate(m.taken)) + '</div>' +
       (exp.length ? '<div class="exp">' + exp.map(function (x) { return '<span>' + esc(x) + '</span>' }).join('') + '</div>' : '') +
-      '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + (r[0] === 'Τοποθεσία' || r[0] === 'Άλμπουμ' ? r[1] : esc(r[1])) + '</dd>' }).join('') + '</dl>' +
-      '<div class="acts"><button id="i-finder">Στο Finder</button><button id="i-open">Άνοιγμα με…</button><button id="i-album">Σε άλμπουμ</button><button id="i-hide">' + (m.hidden ? 'Επαναφορά' : 'Απόκρυψη') + '</button><button id="i-trash">Κάδος</button></div>'
+      '<dl>' + rows.map(function (r) { return '<div><dt>' + t(r[0]) + '</dt><dd>' + (r[0] === 'Place' ? r[1] : r[0] === 'Folder' ? esc(r[1]).replace(/\//g, '/<wbr>') : esc(r[1])) + '</dd></div>' }).join('') + '</dl>' +
+      '<div class="acts"><button class="btn" id="i-finder">' + t('Finder') + '</button><button class="btn" id="i-open">' + t('Open') + '</button><button class="btn" id="i-album">' + t('Album') + '</button><button class="btn" id="i-hide">' + (m.hidden ? t('Show again') : t('Hide')) + '</button><button class="btn" id="i-trash">' + t('Trash') + '</button></div>'
     $('i-finder').onclick = function () { inv('reveal', { id: m.id }) }
     $('i-open').onclick = function () { inv('open_file', { id: m.id }) }
     $('i-album').onclick = function (e) { S.sel = new Set([m.id]); albumMenu(e.clientX - 160, e.clientY + 14) }
@@ -699,7 +721,7 @@
       img.src = it.k === 'v' ? thumbUrl(id) : fileUrl(await inv('preview', { id: id }))
       cell.appendChild(img)
       var cap = document.createElement('div'); cap.className = 'cap'
-      cap.innerHTML = '<span class="nm"></span><div class="stars"></div><div class="labels"></div>'
+      cap.innerHTML = '<span class="nm"></span><div class="r"><div class="stars"></div><div class="labels"></div></div>'
       cell.appendChild(cap)
       g.appendChild(cell)
       paintCap(cell, it)
@@ -777,9 +799,11 @@
   })
 
   // ---------- updates: RoarPhotos keeps itself up to date (update.rs); a pill shows when there is something to do
+  var upd = null
   function paintUpd(u) {
+    upd = u
     var b = $('upd'); if (!u) return
-    var txt = { downloading: 'Κατεβαίνει η έκδοση ' + u.version + '…', ready: 'Επανεκκίνηση για ενημέρωση', manual: 'Νέα έκδοση ' + u.version + ': Κατέβασέ την' }[u.status]
+    var txt = { downloading: t('Getting version {v}…', { v: u.version }), ready: t('Restart to update'), manual: t('Get version {v}', { v: u.version }) }[u.status]
     b.hidden = !txt; b.textContent = txt || ''; b.classList.toggle('wait', u.status === 'downloading')
   }
   $('upd').addEventListener('click', function () {
@@ -789,11 +813,23 @@
   T.event.listen('update', function (e) { paintUpd(e.payload) })
   inv('update_state').then(paintUpd).catch(function () {})
 
+  // ---------- language: the words that stand in index.html, then everything drawn from here
+  function words() {
+    document.documentElement.lang = keep.lang
+    document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = t(e.dataset.t) })
+    document.querySelectorAll('[data-ph]').forEach(function (e) { e.placeholder = t(e.dataset.ph) })
+    document.querySelectorAll('[data-tip]').forEach(function (e) { e.title = t(e.dataset.tip); e.setAttribute('aria-label', e.title) })
+    document.querySelectorAll('[data-lang]').forEach(function (b) { b.classList.toggle('on', b.dataset.lang === keep.lang) })
+    $('sel-fav').title = t('Favourite') + ' (F)'
+  }
+  document.querySelectorAll('[data-lang]').forEach(function (b) { b.onclick = async function () { keep.lang = b.dataset.lang; save(); words(); paintFilters(); paintUpd(upd); await side(); load(true) } })
+
   // ---------- start
 
   ;(async function () {
     var i = await inv('info')
-    S.thumbs = i.thumbs; S.busy = i.busy
+    S.thumbs = i.thumbs; S.busy = i.busy; $('ver').textContent = 'RoarPhotos ' + i.version
+    words()
     paintFilters()
     await side()
     await load()

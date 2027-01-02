@@ -4,6 +4,10 @@ A photo and video library for the Mac that works without internet. Alex, 27 Nov 
 offline, first for macOS".
 
 - Tauri 2: Rust behind (`src-tauri/`), one plain page in front (`src/index.html`, `app.css`, `app.js`, no build step).
+- The look is RoarKit's (2 Jan 2027): black, glass, white light on what is chosen, red only on the one main action.
+- English and Greek (`src/words.js`): English for a new user unless the Mac is in Greek; someone who had it when it was
+  only Greek keeps Greek. The choice is at the foot of the side. New words go in `words.js` too.
+- It ships empty: no folder, photo, account or path inside. An update never touches the library.
 - The photos stay where they are. You give it folders or drives (the + by Folders, or drag a folder onto the window);
   it reads them and keeps its own SQLite library (`library.db`), thumbnails and RAW previews in
   `~/Library/Application Support/com.themadlions.roarphotos/`. Nothing is copied, moved or uploaded.
@@ -15,7 +19,7 @@ offline, first for macOS".
   videos; RAW files get a 3000 px JPEG for the big view, made once.
 - The window: the grid by day and month with the years on the right, Photos / Videos / Favourites / Hidden, albums,
   folders, search (name, folder, camera, lens, date), filters (stars, colour, camera), newest or oldest first, tile size.
-  Click opens, ⌘-click or the circle selects, Shift-click a range, "Επιλογή όλων" per day.
+  Click opens, ⌘-click or the circle selects, Shift-click a range, "Select the day" per day.
 - Keys (Lightroom's): 0-5 stars, 6 red, 7 yellow, 8 green, 9 blue, F favourite, H hide, E export, C compare,
   ⌘⌫ to the Mac's Trash, arrows, Enter/Space opens, I info, Esc.
 - Compare: 2 to 4 side by side, a click shows 100% at the same spot in all of them, the mouse moves them together.
@@ -35,12 +39,14 @@ offline, first for macOS".
      checks the signature again and puts them on the release `roarphotos`.
   The Lab's link stays https://hub.themadlions.com/get/roartransfer/roarphotos/RoarPhotos.dmg
 - Tests: `cd src-tauri && cargo test` (EXIF from a real JPEG, a hand-made MOV, a scan that keeps ratings).
+- The window: `DEMO=<folder> node test/window.test.cjs [folder for pictures]` goes through every screen and action in a
+  browser with a made-up library (`test/mock.js`; needs Playwright, and a folder with `items.json`, `p/` and `t/`).
 
 ## Updates
 
 RoarPhotos updates itself (src-tauri/src/update.rs): every two hours it reads latest.json from the release `roarphotos`,
 downloads RoarPhotos.app.zip with the Mac's curl, unpacks it with ditto, checks that it carries our own signature, and the
-side shows "Επανεκκίνηση για ενημέρωση"; restarting (or quitting) swaps the app. Opened outside Applications it offers once per
+side shows "Restart to update"; restarting (or quitting) swaps the app. Opened outside Applications it offers once per
 start to move itself there. Only the check goes online; no photo, name or path is sent.
 
 ## Next

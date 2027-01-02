@@ -118,11 +118,11 @@ fn job(app: &AppHandle, db_path: &Path, thumbs: &Path) -> Res<()> {
 // ---- commands
 
 #[tauri::command]
-async fn info(st: State<'_, AppState>) -> Res<serde_json::Value> {
+async fn info(app: AppHandle, st: State<'_, AppState>) -> Res<serde_json::Value> {
     Ok(json!({
         "thumbs": st.thumbs.to_string_lossy(),
         "busy": st.busy.load(Ordering::SeqCst),
-        "version": env!("CARGO_PKG_VERSION"),
+        "version": app.package_info().version.to_string(),
     }))
 }
 
@@ -141,18 +141,24 @@ async fn pick_folder(app: AppHandle) -> Res<Option<String>> {
         .map(|p| p.to_string_lossy().to_string()))
 }
 
+// The Pictures folder every Mac has, for the first page.
+#[tauri::command]
+async fn pictures(app: AppHandle) -> Res<String> {
+    Ok(app.path().picture_dir().map_err(e)?.to_string_lossy().to_string())
+}
+
 #[tauri::command]
 async fn add_source(app: AppHandle, st: State<'_, AppState>, path: String) -> Res<()> {
     let p = PathBuf::from(&path);
     if !p.is_dir() {
-        return Err("Ο φάκελος δεν βρέθηκε".into());
+        return Err("no-folder".into());
     }
     {
         let c = st.conn.lock().unwrap();
         let all = db::sources(&c).map_err(e)?;
         // a folder inside one already in the library would show its photos twice
         if let Some(s) = all.iter().find(|s| p.starts_with(&s.path)) {
-            return Err(format!("Είναι ήδη μέσα στη βιβλιοθήκη, στο {}", s.path));
+            return Err(format!("inside:{}", s.path));
         }
         c.execute("INSERT INTO sources (path, added) VALUES (?, ?)", params![path, db::now()]).map_err(e)?;
         let new_id = c.last_insert_rowid();
@@ -272,7 +278,7 @@ async fn albums(st: State<'_, AppState>) -> Res<Vec<db::Album>> {
 async fn album_create(st: State<'_, AppState>, name: String, ids: Vec<i64>) -> Res<i64> {
     let c = st.conn.lock().unwrap();
     let name = name.trim();
-    let name = if name.is_empty() { "Νέο άλμπουμ" } else { name };
+    let name = if name.is_empty() { "New album" } else { name };
     c.execute("INSERT INTO albums (name, created) VALUES (?, ?)", params![name, db::now()]).map_err(e)?;
     let id = c.last_insert_rowid();
     for m in ids {
@@ -411,7 +417,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            info, sources, pick_folder, add_source, remove_source, rescan, query, item, counts, cameras,
+            info, sources, pick_folder, pictures, add_source, remove_source, rescan, query, item, counts, cameras,
             set_rating, set_label, set_fav, set_hidden, move_to_trash, albums, album_create, album_rename,
             album_delete, album_add, album_remove, preview, reveal, open_file, open_folder, export,
             update::update_state, update::update_check, update::update_install
