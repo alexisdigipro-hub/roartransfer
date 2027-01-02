@@ -28,18 +28,20 @@ offline, first for macOS".
 - At GitHub: every push that touches `roarphotos-mac/` is tested and built on a Mac (`.github/workflows/roarphotos-mac.yml`,
   not signed, only a check).
 - A new version for people (signed with our Developer ID and notarized by Apple since 2 Jan 2027, so it opens with no
-  warning): Run workflow on "RoarPhotos for Mac" in the repository **roarme** (`roarphotos-mac.yml` there, because the Apple
-  key is in that repository's secrets). It builds this branch and puts the .dmg, the zip and latest.json on roarme's release
-  `roarphotos`. The Lab's link: https://hub.themadlions.com/get/roarme/roarphotos/RoarPhotos.dmg
+  warning), two steps:
+  1. Run workflow "RoarPhotos for Mac", with publish, in the repository **roarme** (`roarphotos-mac.yml` there, because the
+     Apple key is in that repository's secrets). It builds this branch as 0.2.<run>, signs it and checks it.
+  2. Write that version in `roarphotos-mac/RELEASE` and push. `.github/workflows/roarphotos-release.yml` takes the files,
+     checks the signature again and puts them on the release `roarphotos`.
+  The Lab's link stays https://hub.themadlions.com/get/roartransfer/roarphotos/RoarPhotos.dmg
 - Tests: `cd src-tauri && cargo test` (EXIF from a real JPEG, a hand-made MOV, a scan that keeps ratings).
 
 ## Updates
 
-RoarPhotos updates itself (src-tauri/src/update.rs): every two hours it reads latest.json from roarme's release `roarphotos`,
+RoarPhotos updates itself (src-tauri/src/update.rs): every two hours it reads latest.json from the release `roarphotos`,
 downloads RoarPhotos.app.zip with the Mac's curl, unpacks it with ditto, checks that it carries our own signature, and the
 side shows "Επανεκκίνηση για ενημέρωση"; restarting (or quitting) swaps the app. Opened outside Applications it offers once per
-start to move itself there. Versions are 0.2.<run>. The versions up to 0.1.5 look at roartransfer's release `roarphotos`, whose
-latest.json points to the new place for good: never delete it. Only the check goes online; no photo, name or path is sent.
+start to move itself there. Only the check goes online; no photo, name or path is sent.
 
 ## Next
 

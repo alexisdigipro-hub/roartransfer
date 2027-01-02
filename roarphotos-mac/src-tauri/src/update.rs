@@ -1,6 +1,5 @@
-// RoarPhotos updates itself, like the other Roar apps. It reads latest.json from the release `roarphotos` of the repository
-// roarme (written there by .github/workflows/roarphotos-mac.yml, which signs the app and has Apple check it: the signing key
-// is in that repository),
+// RoarPhotos updates itself, like the other Roar apps. It reads latest.json from the GitHub release `roarphotos`
+// (the files are signed with our Developer ID and notarized by Apple: README.md, Build),
 // downloads the new app as a zip in the background with the Mac's own curl, unpacks it with ditto, and the
 // window shows "Restart to update". Restarting (or simply quitting) swaps the app: a small script waits for
 // RoarPhotos to close, puts the new app where the old one was and (on restart) opens it. Where the app may not
@@ -14,8 +13,8 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
-const LATEST: &str = "https://github.com/alexisdigipro-hub/roarme/releases/download/roarphotos/latest.json";
-const DMG: &str = "https://hub.themadlions.com/get/roarme/roarphotos/RoarPhotos.dmg";
+const LATEST: &str = "https://github.com/alexisdigipro-hub/roartransfer/releases/download/roarphotos/latest.json";
+const DMG: &str = "https://hub.themadlions.com/get/roartransfer/roarphotos/RoarPhotos.dmg";
 /// Only an app signed by us (our Apple team) ever takes this one's place.
 const OURS: &str = "=anchor apple generic and certificate leaf[subject.OU] = \"U56B8UZ9SQ\"";
 const EVERY: Duration = Duration::from_secs(2 * 3600);

@@ -8,6 +8,7 @@ on:
   push:
     paths:
       - 'roarphotos-mac/**'
+      - '!roarphotos-mac/RELEASE'
       - '.github/workflows/roarphotos-mac.yml'
 
 permissions:
