@@ -1,4 +1,11 @@
-# RoarTransfer · handover (30 December 2026)
+# RoarTransfer · handover (2 January 2027)
+
+## 2 January 2027: in a window of the Roar Account
+
+- Alex: every web app opens in a window of the account's home (themadlions.com/account/os/), already signed in. This site is shown there in a
+  frame (home.js, `oneIn`): it asks the page around it who the account is, answers only https://themadlions.com, and takes the same one-time
+  ticket as before. In the frame it follows the account, also when that signs out. In its own tab nothing changed.
+- cloudflare/worker.js: frame-ancestors is this site and https://themadlions.com, nobody else. Put online the same day.
 
 ## 30 December 2026: one sign-in from the Roar Account
 
