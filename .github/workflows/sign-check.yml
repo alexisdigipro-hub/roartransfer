@@ -1,0 +1,15 @@
+name: Is Apple's key here
+on:
+  push:
+    branches: [claude/photos-sign-check]
+permissions: {}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          A: ${{ secrets.ASC_KEY_ID }}
+          B: ${{ secrets.ASC_ISSUER_ID }}
+          C: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          [ -n "$A" ] && [ -n "$B" ] && [ -n "$C" ]
