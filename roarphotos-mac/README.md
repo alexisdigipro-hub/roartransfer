@@ -51,8 +51,8 @@ start to move itself there. Only the check and the licence key go online; no pho
 
 ## The subscription
 
-`src-tauri/src/licence.rs`, the same rules as RoarMorph's src/licence.js. `SELLING` is false until the order can be paid on
-roarstars.com: until then everything is open. Stars, colours, albums and Compare need it; seeing, searching, hiding, opening,
+`src-tauri/src/licence.rs`, the same rules as RoarMorph's src/licence.js. `SELLING` turns it on (since 2 Jan 2027, with the order on
+roarstars.com). Stars, colours, albums and Compare need it; seeing, searching, hiding, opening,
 exporting and the Trash never do, so nobody loses the way to their own photos.
 
 ## Next

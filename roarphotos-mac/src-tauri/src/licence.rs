@@ -18,9 +18,8 @@ use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 
-/// false until the order can be paid on roarstars.com: everything is open and nothing of this shows. True the day the sale
-/// opens, never before, or those who have RoarPhotos are asked for something they cannot buy.
-pub const SELLING: bool = false;
+/// On sale on roarstars.com since 2 Jan 2027. false opens everything again and hides the subscription.
+pub const SELLING: bool = true;
 
 const PRODUCT: &str = "roarphotos";
 const PAGE: &str = "https://roarstars.com/products/roarphotos/#plans";
